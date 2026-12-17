@@ -10,7 +10,7 @@
 |---|---|---|
 | **Tài liệu thiết kế (`docs/01`–`09`)** | **Hoàn tất** | Chuẩn hóa theo kiến trúc Modular Monolith (tham chiếu TOEIC E-Learning) |
 | **Backend Flask (`be_nckh/`)** | **Baseline nguyên trạng** | 34 endpoints + Swagger `/swagger/`, không chỉnh sửa |
-| **Backend Spring Boot (`backend_recomendation_system/`)** | **Đã triển khai & Pass H2 Tests** | Java 17 + Spring Boot `3.5.6`, 6 modules + core, `5/5` tests PASS |
+| **Backend Spring Boot (`backend_recomendation_system/`)** | **Đã triển khai & Pass H2 Tests** | Java 17 + Spring Boot `3.5.6`, 6 modules + core + `database/init_database.sql` + `static/images/` (96 ảnh), `6/6` tests PASS |
 | **Frontend Flutter (`fe_nckh/`)** | **Đã refactor Feature-First & Pass Analyze/Test** | Kiến trúc `app/`, `core/`, `shared/`, `features/` (6 features); `flutter analyze`: 0 issues, `flutter test`: 1/1 passed |
 | **AI Service (`food-ai-service`)** | **Chưa clone vào workspace này** | Model `RF-DETR-Medium v5` (`best_soup.pth`) đã hoàn tất huấn luyện & đánh giá |
 
@@ -50,3 +50,8 @@
   - `fe_nckh/`: Tạo `core/network/api_client.dart` (`ApiClient`) gọi thẳng `ApiConfig.baseUrl`; bỏ `candidateBaseUrls` và các vòng lặp `_getWithFallback` ở 5 services; hợp nhất `RecipeItem` và `RecipeApiService` vào `Recipe` và `RecipeService` (cập nhật `HomeScreen` + barrel `recipe.dart`); bỏ `scanDemo()`, `_fetchIngredientsFallback`, `_fetchStepsFallback` và multi-key guessing trong `RecipeService` / `ChatService`.
   - `backend_recomendation_system/`: Xóa `ImageMagicByteValidator.guessMimeTypeByExtension` không dùng; đơn giản hóa `AiServiceClient.buildEndpoint` và log cảnh báo rõ ràng tại `ensureAiSession`.
   - Kiểm chứng sau chỉnh sửa: `flutter analyze` (`No issues found!`), `flutter test` (`1/1 passed`), `mvn -f backend_recomendation_system\pom.xml test -o` (`BUILD SUCCESS`, `5/5 passed`).
+- **2026-12-17 (Chuẩn hóa DB & Static Assets tại `backend_recomendation_system/`):**
+  - Đổi tên thư mục `be_spring/` → `backend_recomendation_system/` và cập nhật toàn bộ tài liệu + `application.properties`.
+  - Di chuyển `src/images/` → `static/images/` (96 ảnh `.jpg`, phục vụ trực tiếp qua `/static/images/*`) và `src/data_book.json` → `database/data_book.json` để giữ `src/` đúng chuẩn Maven (`main/`, `test/`).
+  - Tạo [`database/generate_init_sql.py`](../backend_recomendation_system/database/generate_init_sql.py) và sinh [`database/init_database.sql`](../backend_recomendation_system/database/init_database.sql): tự tạo DB `nckh`, đủ 7 bảng chuẩn hóa khớp 100% JPA entities (`ddl-auto=validate`), bổ sung đủ `32` alias tiếng Anh `RF-DETR` + từ đồng nghĩa Nam Bộ, sửa 18 lỗi OCR/Unicode NFD, gắn `is_popular` (12) & `is_featured` (8).
+  - Bổ sung `InitDatabaseSqlValidationTest` và chạy `mvn -f backend_recomendation_system\pom.xml test -o`: **`BUILD SUCCESS`**, **`6/6` tests PASS**.

@@ -11,7 +11,7 @@ main_code/
 ├── README.md              # File giới thiệu này
 ├── docs/                  # Bộ đặc tả chuẩn hóa 01..09 (Kiến trúc Modular Monolith, DB, API, Flow, Security...)
 ├── be_nckh/               # Backend Flask + SQLAlchemy + MySQL (baseline đang chạy)
-├── backend_recomendation_system/             # (Dự kiến) Backend Java Spring Boot Modular Monolith thay thế be_nckh
+├── backend_recomendation_system/  # Backend Java Spring Boot Modular Monolith (database/ + static/images/ + 6 modules)
 └── fe_nckh/               # Frontend Flutter Mobile/Web App (Dart ^3.11.1, GoRouter)
 ```
 

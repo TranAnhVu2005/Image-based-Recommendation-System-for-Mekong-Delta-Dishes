@@ -10,8 +10,9 @@
 |---|---|
 | Tên database | `nckh` |
 | Engine / Charset | `InnoDB` / `utf8mb4` (`utf8mb4_unicode_ci`) |
-| Nguồn dữ liệu | `data_book.json` (`96` công thức, `47` nguyên liệu, `498` `recipe_ingredients`, `148` `recipe_steps`, `5` `ingredient_categories`) |
-| File SQL chuẩn | [`be_nckh/database.sql`](../be_nckh/database.sql) |
+| Nguồn dữ liệu | [`backend_recomendation_system/database/data_book.json`](../backend_recomendation_system/database/data_book.json) (`96` công thức, `47` nguyên liệu + đủ `32` RF-DETR aliases, `498` `recipe_ingredients`, `148` `recipe_steps`, `5` `ingredient_categories`) |
+| File SQL khởi tạo chuẩn (end-to-end) | [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) (sinh tự động bằng [`generate_init_sql.py`](../backend_recomendation_system/database/generate_init_sql.py); bản dump cũ tham chiếu: [`be_nckh/database.sql`](../be_nckh/database.sql)) |
+| Ảnh món ăn tĩnh | `backend_recomendation_system/static/images/` (`96` ảnh `.jpg`, phục vụ tại `/static/images/<file>.jpg`) |
 
 ```mermaid
 erDiagram

@@ -13,13 +13,17 @@
 
 ## 2. Khởi tạo Database (`nckh`)
 
-1. Tạo database `nckh` (`utf8mb4_unicode_ci`) trên MySQL/MariaDB.
-2. Import dump chuẩn từ [`be_nckh/database.sql`](../be_nckh/database.sql):
-   ```powershell
-   # Ví dụ với XAMPP:
-   C:\xampp\mysql\bin\mysql.exe -u root nckh < be_nckh\database.sql
-   ```
-   *(Chi tiết bảng và migration xem [`be_nckh/docs/DATABASE.md`](../be_nckh/docs/DATABASE.md)).*
+File SQL khởi tạo hoàn chỉnh từ đầu tới cuối nằm tại [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) (tự tạo database `nckh`, tạo đủ 7 bảng chuẩn hóa, nạp 5 danh mục, 47 nguyên liệu kèm đủ 32 alias tiếng Anh của `RF-DETR`, 96 công thức khớp 96 ảnh tại `backend_recomendation_system/static/images/`, 498 định lượng và 148 bước nấu):
+
+- **Cách 1 — MySQL Workbench / DBeaver / phpMyAdmin:** Mở file `backend_recomendation_system/database/init_database.sql` và chạy toàn bộ script từ đầu tới cuối.
+- **Cách 2 — Terminal (MySQL / MariaDB CLI):**
+  ```powershell
+  Get-Content backend_recomendation_system\database\init_database.sql -Raw | mysql -u root -p --default-character-set=utf8mb4
+  ```
+- **Sinh lại script sau khi chỉnh sửa `data_book.json`:**
+  ```powershell
+  python backend_recomendation_system\database\generate_init_sql.py
+  ```
 
 ---
 
