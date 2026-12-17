@@ -101,6 +101,7 @@ class RecipeSuggestion {
     this.substitutions = const <String>[],
     this.instructions = const <String>[],
     this.alternativeRecipes = const <AlternativeRecipe>[],
+    this.source,
     this.error = false,
     this.errorMessage,
   });
@@ -117,6 +118,7 @@ class RecipeSuggestion {
   final List<String> substitutions;
   final List<String> instructions;
   final List<AlternativeRecipe> alternativeRecipes;
+  final String? source;
   final bool error;
   final String? errorMessage;
 
@@ -184,6 +186,8 @@ class RecipeSuggestion {
       return <AlternativeRecipe>[];
     }
 
+    final String rawSource = (json['source'] ?? '').toString().trim();
+
     return RecipeSuggestion(
       bestRecipe: bestRecipeName,
       recipeId: recipeId,
@@ -197,6 +201,7 @@ class RecipeSuggestion {
       substitutions: parseStringList(json['substitutions']),
       instructions: parseStringList(json['instructions']),
       alternativeRecipes: parseAlternatives(json['alternative_recipes']),
+      source: rawSource.isNotEmpty ? rawSource : null,
       error: json['error'] == true,
       errorMessage:
           json['message']?.toString() ?? json['error_message']?.toString(),
@@ -217,6 +222,7 @@ class RecipeSuggestion {
       'substitutions': substitutions,
       'instructions': instructions,
       'alternative_recipes': alternativeRecipes.map((e) => e.toJson()).toList(),
+      if (source != null) 'source': source,
       'error': error,
       'error_message': errorMessage,
     };

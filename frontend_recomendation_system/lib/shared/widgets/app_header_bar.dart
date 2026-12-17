@@ -15,6 +15,8 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
     this.showSettingsAction = true,
     this.showHistoryAction = false,
     this.onBackPressed,
+    this.onHistoryPressed,
+    this.onSettingsPressed,
   });
 
   final String title;
@@ -25,9 +27,11 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showSettingsAction;
   final bool showHistoryAction;
   final VoidCallback? onBackPressed;
+  final VoidCallback? onHistoryPressed;
+  final VoidCallback? onSettingsPressed;
 
   @override
-  Size get preferredSize => const Size.fromHeight(98);
+  Size get preferredSize => const Size.fromHeight(102);
 
   @override
   Widget build(BuildContext context) {
@@ -36,7 +40,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x260E4F28),
+            color: Color(0x330B2E19),
             blurRadius: 16,
             offset: Offset(0, 6),
           ),
@@ -48,45 +52,46 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           width: double.infinity,
           child: Stack(
             children: <Widget>[
+              // Ảnh nền mâm cơm truyền thống hiển thị tự nhiên, rõ nét
               Positioned.fill(
                 child: Image.asset(
                   AppAssets.feastBanner,
                   fit: BoxFit.cover,
-                  alignment: Alignment.center,
-                  cacheWidth: 960,
-                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
-                ),
-              ),
-              const Positioned.fill(
-                child: DecoratedBox(
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                      colors: <Color>[
-                        Color(0xDE16A34A),
-                        Color(0xE815803D),
-                        Color(0xEE14532D),
-                      ],
-                      stops: <double>[0.0, 0.55, 1.0],
+                  alignment: const Alignment(0, -0.15),
+                  cacheWidth: 1080,
+                  filterQuality: FilterQuality.medium,
+                  errorBuilder: (_, _, _) => const DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: <Color>[Color(0xFF16A34A), Color(0xFF14532D)],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
                     ),
                   ),
                 ),
               ),
-              const Positioned(
-                right: -24,
-                top: -28,
-                child: _GlowBubble(size: 96, opacity: 0.12),
-              ),
-              const Positioned(
-                left: -34,
-                bottom: -48,
-                child: _GlowBubble(size: 130, opacity: 0.08),
+              // Lớp phủ tối-xanh nhẹ giúp ảnh mâm cơm hiện rõ mà chữ trắng vẫn sắc nét
+              const Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: <Color>[
+                        Color(0x78071B0F),
+                        Color(0x52092213),
+                        Color(0xBD0A2B18),
+                      ],
+                      stops: <double>[0.0, 0.45, 1.0],
+                    ),
+                  ),
+                ),
               ),
               SafeArea(
                 bottom: false,
                 child: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 14),
                   child: Row(
                     children: <Widget>[
                       if (showBackButton)
@@ -106,32 +111,35 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                         )
                       else if (showBrandLogo)
                         Container(
-                          width: 42,
-                          height: 42,
+                          width: 46,
+                          height: 46,
                           decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(13),
+                            color: Colors.white,
+                            shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0x80FFFFFF),
-                              width: 1.2,
+                              color: const Color(0xE6FEF3C7),
+                              width: 1.8,
                             ),
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
-                                color: Color(0x2E000000),
-                                blurRadius: 8,
-                                offset: Offset(0, 2),
+                                color: Color(0x40000000),
+                                blurRadius: 10,
+                                offset: Offset(0, 3),
                               ),
                             ],
                           ),
-                          child: ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: Image.asset(
-                              AppAssets.appLogo,
-                              fit: BoxFit.cover,
-                              cacheWidth: 128,
-                              errorBuilder: (_, _, _) => Icon(
-                                leadingIcon,
-                                size: 20,
-                                color: Colors.white,
+                          child: ClipOval(
+                            child: Transform.scale(
+                              scale: 1.24,
+                              child: Image.asset(
+                                AppAssets.appLogo,
+                                fit: BoxFit.cover,
+                                cacheWidth: 160,
+                                errorBuilder: (_, _, _) => Icon(
+                                  leadingIcon,
+                                  size: 20,
+                                  color: const Color(0xFF15803D),
+                                ),
                               ),
                             ),
                           ),
@@ -141,10 +149,10 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: const Color(0x2EFFFFFF),
+                            color: const Color(0x47000000),
                             borderRadius: BorderRadius.circular(13),
                             border: Border.all(
-                              color: const Color(0x4DFFFFFF),
+                              color: const Color(0x5CFFFFFF),
                               width: 0.9,
                             ),
                           ),
@@ -168,10 +176,17 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
                                 color: Colors.white,
-                                fontSize: 19.5,
+                                fontSize: 20,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
                                 height: 1.15,
+                                shadows: const <Shadow>[
+                                  Shadow(
+                                    color: Color(0x73000000),
+                                    blurRadius: 6,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 2),
@@ -180,10 +195,17 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: GoogleFonts.inter(
-                                color: const Color(0xEBFFFFFF),
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
+                                color: const Color(0xF5FFFFFF),
+                                fontSize: 12.2,
+                                fontWeight: FontWeight.w500,
                                 height: 1.3,
+                                shadows: const <Shadow>[
+                                  Shadow(
+                                    color: Color(0x66000000),
+                                    blurRadius: 4,
+                                    offset: Offset(0, 1),
+                                  ),
+                                ],
                               ),
                             ),
                           ],
@@ -194,15 +216,19 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                         _HeaderIconButton(
                           tooltip: 'Lịch sử quét',
                           icon: Icons.history_rounded,
-                          onPressed: () => context.push('/history-recognize'),
+                          onPressed:
+                              onHistoryPressed ??
+                              () => context.push('/history-recognize'),
                         ),
                       ],
                       if (showSettingsAction) ...<Widget>[
                         const SizedBox(width: 6),
                         _HeaderIconButton(
-                          tooltip: 'Cài đặt hệ thống',
-                          icon: Icons.tune_rounded,
-                          onPressed: () => context.push('/settings'),
+                          tooltip: 'Cài đặt',
+                          icon: Icons.settings_outlined,
+                          onPressed:
+                              onSettingsPressed ??
+                              () => context.push('/settings'),
                         ),
                       ],
                     ],
@@ -236,31 +262,12 @@ class _HeaderIconButton extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: const Color(0x2EFFFFFF),
+        backgroundColor: const Color(0x47000000),
         foregroundColor: Colors.white,
         minimumSize: const Size(40, 40),
-        side: const BorderSide(color: Color(0x4DFFFFFF), width: 0.9),
+        side: const BorderSide(color: Color(0x5CFFFFFF), width: 0.9),
       ),
       icon: Icon(icon, size: iconSize),
-    );
-  }
-}
-
-class _GlowBubble extends StatelessWidget {
-  const _GlowBubble({required this.size, required this.opacity});
-
-  final double size;
-  final double opacity;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: opacity),
-        shape: BoxShape.circle,
-      ),
     );
   }
 }

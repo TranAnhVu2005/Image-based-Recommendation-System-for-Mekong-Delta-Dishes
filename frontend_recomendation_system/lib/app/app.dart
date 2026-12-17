@@ -19,7 +19,7 @@ class MyApp extends StatelessWidget {
     );
 
     return MaterialApp.router(
-      title: 'Bếp Quê AI',
+      title: 'Bếp Quê',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,

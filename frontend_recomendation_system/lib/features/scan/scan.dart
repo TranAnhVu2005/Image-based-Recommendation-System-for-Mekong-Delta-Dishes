@@ -4,3 +4,4 @@ export 'data/services/scan_api_service.dart';
 export 'data/services/scan_local_storage_service.dart';
 export 'presentation/screens/history_recognize_screen.dart';
 export 'presentation/screens/scan_screen.dart';
+export 'presentation/widgets/scan_bounding_box_overlay.dart';

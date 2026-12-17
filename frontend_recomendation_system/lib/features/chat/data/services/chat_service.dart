@@ -66,9 +66,15 @@ class ChatService {
   Future<List<ChatMessage>> sendMessage({
     required String sessionId,
     required String content,
+    String? userId,
   }) async {
+    final String effectiveUserId =
+        (userId != null && userId.trim().isNotEmpty)
+            ? userId.trim()
+            : ApiConfig.defaultUserId;
     final Map<String, dynamic> body = await ApiClient.postJson(
       '${ApiConfig.chatSessionsPath}/${Uri.encodeComponent(sessionId)}${ApiConfig.chatMessagesSuffix}',
+      headers: <String, String>{'X-User-Id': effectiveUserId},
       body: <String, String>{'content': content},
       expectedStatus: 200,
       client: _client,

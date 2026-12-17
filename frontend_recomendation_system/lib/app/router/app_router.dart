@@ -5,9 +5,9 @@ import 'package:fe/core/utils/ingredient_match_utils.dart';
 import 'package:fe/features/chat/chat.dart';
 import 'package:fe/features/home/home.dart';
 import 'package:fe/features/pantry/pantry.dart';
-import 'package:fe/features/profile/profile.dart';
 import 'package:fe/features/recipe/recipe.dart';
 import 'package:fe/features/scan/scan.dart';
+import 'package:fe/features/settings/settings.dart';
 import 'package:fe/shared/widgets/app_bottom_nav_bar.dart';
 import 'package:fe/shared/widgets/app_header_bar.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
@@ -15,9 +15,9 @@ import 'package:fe/shared/widgets/app_screen_background.dart';
 class AppRoutes {
   static const String home = '/home';
   static const String recipe = '/recipe';
-  static const String search = '/search';
+  static const String scan = '/scan';
   static const String pantry = '/pantry';
-  static const String favorites = '/favorites';
+  static const String chat = '/chat';
   static const String settings = '/settings';
   static const String detailRecipeBase = '/detail-recipe';
   static const String detailRecipe = '/detail-recipe/:recipeId';
@@ -66,6 +66,8 @@ class AppRoutes {
                 leadingIcon: _iconForIndex(index),
                 showBrandLogo: index == 0,
                 showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
+                onHistoryPressed: () => context.push(historyRecognize),
+                onSettingsPressed: () => context.push(settings),
               ),
               body: navigationShell,
               bottomNavigationBar: AppBottomNavBar(
@@ -108,7 +110,7 @@ class AppRoutes {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
-                path: search,
+                path: scan,
                 builder: (BuildContext context, GoRouterState state) =>
                     const ScanScreen(),
               ),
@@ -128,7 +130,7 @@ class AppRoutes {
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
-                path: favorites,
+                path: chat,
                 builder: (BuildContext context, GoRouterState state) =>
                     const ChatScreen(),
               ),
@@ -136,7 +138,15 @@ class AppRoutes {
           ),
         ],
       ),
-      // Redirect cũ /profile → /settings để không gãy deep-link
+      // Redirect các đường dẫn legacy để không gãy deep-link
+      GoRoute(
+        path: '/search',
+        redirect: (_, _) => scan,
+      ),
+      GoRoute(
+        path: '/favorites',
+        redirect: (_, _) => chat,
+      ),
       GoRoute(
         path: '/profile',
         redirect: (_, _) => settings,
@@ -200,28 +210,28 @@ class AppRoutes {
   static String _titleForIndex(int index) {
     switch (index) {
       case 0:
-        return 'Bếp Quê AI';
+        return 'Bếp Quê';
       case 1:
         return 'Kho công thức';
       case 2:
-        return 'Quét nguyên liệu AI';
+        return 'Quét nguyên liệu';
       case 3:
         return 'Tủ lạnh nguyên liệu';
       case 4:
-        return 'Trợ lý Chat AI';
+        return 'Trợ lý Bếp Quê';
       default:
-        return 'Bếp Quê AI';
+        return 'Bếp Quê';
     }
   }
 
   static String _subtitleForIndex(int index) {
     switch (index) {
       case 0:
-        return 'Món ngon truyền thống ĐBSCL mỗi ngày';
+        return 'Hương vị miền Tây • Món ngon mỗi ngày';
       case 1:
         return '96 công thức ẩm thực truyền thống Việt Nam';
       case 2:
-        return 'Nhận diện nguyên liệu qua ảnh & gợi ý món ngay';
+        return 'Chụp ảnh nhận diện nguyên liệu & gợi ý món';
       case 3:
         return 'Nguyên liệu có sẵn trong bếp • gợi ý 1 chạm';
       case 4:

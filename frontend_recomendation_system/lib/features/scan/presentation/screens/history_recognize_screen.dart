@@ -92,7 +92,7 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
               context.pop();
               return;
             }
-            context.go(AppRoutes.search);
+            context.go(AppRoutes.scan);
           },
         ),
         body: RefreshIndicator(
@@ -115,13 +115,13 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
                       _timeFilter = filter;
                     });
                   },
-                  onScanMore: () => context.go('/search'),
+                  onScanMore: () => context.go(AppRoutes.scan),
                 ),
               const SizedBox(height: 14),
               SizedBox(
                 width: double.infinity,
                 child: FilledButton.icon(
-                  onPressed: () => context.go('/search'),
+                  onPressed: () => context.go(AppRoutes.scan),
                   style: FilledButton.styleFrom(
                     backgroundColor: const Color(0xFF16A34A),
                     minimumSize: const Size(0, 48),

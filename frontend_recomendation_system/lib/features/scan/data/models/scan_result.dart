@@ -5,6 +5,8 @@ class ScanDetection {
     required this.detectedName,
     required this.confidence,
     required this.matched,
+    this.labelEn,
+    this.bbox,
     this.ingredientId,
     this.ingredientName,
     this.ingredientIcon,
@@ -16,12 +18,36 @@ class ScanDetection {
   final String detectedName;
   final double confidence;
   final bool matched;
+  final String? labelEn;
+  final List<double>? bbox;
   final String? ingredientId;
   final String? ingredientName;
   final String? ingredientIcon;
   final String? ingredientImageUrl;
   final String? ingredientCategoryName;
   final bool isManual;
+
+  bool get hasValidBbox => bbox != null && bbox!.length == 4;
+
+  static List<double>? _parseBbox(dynamic raw) {
+    if (raw is! List || raw.length != 4) {
+      return null;
+    }
+    final List<double> coords = <double>[];
+    for (final dynamic value in raw) {
+      if (value is num) {
+        coords.add(value.toDouble());
+      } else {
+        final double? parsed = double.tryParse(value.toString());
+        if (parsed == null) return null;
+        coords.add(parsed);
+      }
+    }
+    if (coords[2] <= coords[0] || coords[3] <= coords[1]) {
+      return null;
+    }
+    return coords;
+  }
 
   factory ScanDetection.fromJson(Map<String, dynamic> json) {
     final dynamic confidenceRaw = json['confidence'];
@@ -45,6 +71,7 @@ class ScanDetection {
             '')
         .toString();
 
+    final String? rawLabelEn = json['label_en']?.toString().trim();
     final bool manualParsed =
         json['is_manual'] == true || json['isManual'] == true;
 
@@ -52,6 +79,10 @@ class ScanDetection {
       detectedName: rawName,
       confidence: normalizedConfidence,
       matched: json['matched'] == true,
+      labelEn: (rawLabelEn != null && rawLabelEn.isNotEmpty)
+          ? rawLabelEn
+          : null,
+      bbox: _parseBbox(json['bbox']),
       ingredientId: ingredient == null
           ? null
           : (ingredient['id'] ?? '').toString(),
@@ -76,6 +107,8 @@ class ScanDetection {
       'detected_name': detectedName,
       'confidence': confidence,
       'matched': matched,
+      if (labelEn != null) 'label_en': labelEn,
+      if (bbox != null) 'bbox': bbox,
       'is_manual': isManual,
       'ingredient': <String, dynamic>{
         'id': ingredientId,
@@ -93,11 +126,19 @@ class ScanResult {
     required this.scanId,
     required this.items,
     this.recipeSuggestion,
+    this.modelName,
+    this.inferenceTimeMs,
+    this.imageWidth,
+    this.imageHeight,
   });
 
   final String scanId;
   final List<ScanDetection> items;
   final RecipeSuggestion? recipeSuggestion;
+  final String? modelName;
+  final double? inferenceTimeMs;
+  final int? imageWidth;
+  final int? imageHeight;
 
   factory ScanResult.fromJson(Map<String, dynamic> json) {
     final List<dynamic> rawItems =
@@ -113,6 +154,32 @@ class ScanResult {
       suggestion = RecipeSuggestion.fromJson(suggestionRaw);
     }
 
+    int? parsePositiveInt(dynamic raw) {
+      final int? parsed = raw is num
+          ? raw.toInt()
+          : int.tryParse((raw ?? '').toString().trim());
+      return (parsed != null && parsed > 0) ? parsed : null;
+    }
+
+    double? parseDouble(dynamic raw) {
+      if (raw is num) return raw.toDouble();
+      if (raw == null) return null;
+      return double.tryParse(raw.toString().trim());
+    }
+
+    final String rawModel =
+        (json['model_name'] ?? json['model'] ?? json['vision_provider'] ?? '')
+            .toString()
+            .trim();
+
+    int? width;
+    int? height;
+    final dynamic imageSizeRaw = json['image_size'];
+    if (imageSizeRaw is Map<String, dynamic>) {
+      width = parsePositiveInt(imageSizeRaw['width']);
+      height = parsePositiveInt(imageSizeRaw['height']);
+    }
+
     return ScanResult(
       scanId: (json['id'] ?? '').toString(),
       items: rawItems
@@ -120,6 +187,10 @@ class ScanResult {
           .map(ScanDetection.fromJson)
           .toList(),
       recipeSuggestion: suggestion,
+      modelName: rawModel.isNotEmpty ? rawModel : null,
+      inferenceTimeMs: parseDouble(json['inference_time_ms']),
+      imageWidth: width,
+      imageHeight: height,
     );
   }
 
@@ -128,11 +199,23 @@ class ScanResult {
       'id': scanId,
       'ingredients': items.map((ScanDetection item) => item.toJson()).toList(),
       'recipe_suggestion': recipeSuggestion?.toJson(),
+      if (modelName != null) 'model_name': modelName,
+      if (inferenceTimeMs != null) 'inference_time_ms': inferenceTimeMs,
+      if (imageWidth != null && imageHeight != null)
+        'image_size': <String, int>{
+          'width': imageWidth!,
+          'height': imageHeight!,
+        },
     };
   }
 
   bool get hasRecipeSuggestion =>
       recipeSuggestion != null && recipeSuggestion!.hasRecipe;
+
+  bool get hasBoundingBoxes =>
+      imageWidth != null &&
+      imageHeight != null &&
+      items.any((ScanDetection item) => item.hasValidBbox);
 
   List<String> get matchedIngredientNames {
     return items

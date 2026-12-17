@@ -11,7 +11,7 @@ void main() {
       await tester.pump();
 
       expect(find.byType(MaterialApp), findsOneWidget);
-      expect(find.text('Bếp Quê AI'), findsOneWidget);
+      expect(find.text('Bếp Quê'), findsOneWidget);
 
       // Streamlined 5 core bottom tabs
       expect(find.text('Trang chủ'), findsOneWidget);

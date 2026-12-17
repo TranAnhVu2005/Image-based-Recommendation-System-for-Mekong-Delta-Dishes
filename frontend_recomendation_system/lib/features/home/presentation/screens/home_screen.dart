@@ -130,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _SearchBox(onTap: _openHomeSearch),
             const SizedBox(height: 16),
             _ScanCtaCard(
-              onOpenCamera: () => context.go(AppRoutes.search),
+              onOpenCamera: () => context.go(AppRoutes.scan),
               onOpenPantry: () => context.go(AppRoutes.pantry),
             ),
             const SizedBox(height: 22),
@@ -145,7 +145,7 @@ class _HomeScreenState extends State<HomeScreen> {
             _SectionTitle(
               title: 'Gợi ý hôm nay',
               trailingText: 'Xem thêm',
-              onTrailingTap: () => context.go('/recipe'),
+              onTrailingTap: () => context.go(AppRoutes.recipe),
             ),
             const SizedBox(height: 12),
             if (_loading)
@@ -331,7 +331,7 @@ class _ScanCtaCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 5),
                 Text(
-                  'Ẩm thực truyền thống ĐBSCL',
+                  'Ẩm thực truyền thống miền Tây',
                   style: GoogleFonts.inter(
                     color: Colors.white,
                     fontSize: 11.5,

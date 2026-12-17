@@ -25,7 +25,7 @@ frontend_recomendation_system/lib/
 │   └── router/app_router.dart                 # AppRoutes + GoRouter
 ├── core/
 │   ├── config/
-│   │   ├── app_assets.dart                    # AppAssets (assets/img/app_logo.png, background.jpg, banan.jpg)
+│   │   ├── app_assets.dart                    # AppAssets (assets/img/logo.jpg, background.jpg, banan.jpg)
 │   │   ├── env_config.dart                    # EnvConfig (đọc .env qua flutter_dotenv, ưu tiên --dart-define)
 │   │   └── api_config.dart                    # ApiConfig (baseUrl, timeouts, paths, buildUri)
 │   ├── network/api_client.dart                # ApiClient HTTP dùng chung (không fallback đa host)
@@ -37,19 +37,19 @@ frontend_recomendation_system/lib/
 ├── shared/
 │   └── widgets/
 │       ├── app_bottom_nav_bar.dart            # Bottom nav 5 tab cốt lõi (nút Camera Quét AI nổi bật ở giữa)
-│       ├── app_header_bar.dart                # Header gọn 98px phủ texture banan.jpg, icon ngữ cảnh, nút Lịch sử (tab Quét) & Cài đặt
+│       ├── app_header_bar.dart                # Header gọn 102px phủ ảnh banan.jpg, icon ngữ cảnh, callbacks onHistoryPressed/onSettingsPressed
 │       └── app_screen_background.dart         # AppScreenBackground (nền background.jpg toàn app) & AppFeastBannerCard (banner banan.jpg)
 └── features/
     ├── home/                                  # Trang chủ (home.dart + presentation/screens/home_screen.dart)
     ├── ingredient/                            # Nguyên liệu & danh mục (data/models, data/services)
     ├── pantry/                                # Tủ lạnh nguyên liệu (/api/pantry + gợi ý món từ tủ lạnh — tab chính)
     ├── recipe/                                # Công thức & gợi ý món (data/models, data/services, presentation/screens)
-    ├── scan/                                  # Quét ảnh AI, lưu nhanh vào tủ lạnh & lịch sử quét
-    ├── chat/                                  # Trợ lý AI Chat RAG (data/models, data/services, presentation/screens)
-    └── profile/                               # Màn hình Hệ thống & Tiện ích (SettingsScreen: thống kê bếp, /health, lịch sử, đề tài)
+    ├── scan/                                  # Quét ảnh AI (`scan_screen.dart`, `history_recognize_screen.dart`, `widgets/{scan_hero_card,scan_bounding_box_overlay,scan_ingredient_widgets,scan_recipe_suggestion_section}.dart`)
+    ├── chat/                                  # Trợ lý AI Chat RAG gắn ngữ cảnh Tủ lạnh (`chat_screen.dart`, `widgets/chat_message_bubble.dart`)
+    └── settings/                              # Màn hình Hệ thống & Tiện ích (`settings_screen.dart`, `widgets/settings_widgets.dart`: thống kê bếp, bảng trạng thái 3 tầng Backend & AI Service, lịch sử, đề tài)
 ```
 
-Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `ingredient.dart`, `pantry.dart`, `recipe.dart`, `scan.dart`, `chat.dart`, `profile.dart`) để các module khác giao tiếp qua ranh giới rõ ràng.
+Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `ingredient.dart`, `pantry.dart`, `recipe.dart`, `scan.dart`, `chat.dart`, `settings.dart`) để các module khác giao tiếp qua ranh giới rõ ràng.
 
 ---
 
@@ -60,11 +60,11 @@ Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `in
 ### Tab chính trong `StatefulShellRoute.indexedStack` (giữ trạng thái từng tab, có `AppHeaderBar` & `AppBottomNavBar`)
 | Index | Path | Screen | Tiêu đề | Vai trò |
 |---|---|---|---|---|
-| `0` | `/home` | `HomeScreen` | Trang chủ (`Bếp Quê AI`) | Khám phá: tìm kiếm, Hero Banner (`Quét ảnh AI` + `Tủ lạnh`), 32 nguyên liệu AI, món gợi ý |
+| `0` | `/home` | `HomeScreen` | Trang chủ (`Bếp Quê`) | Khám phá: tìm kiếm, Hero Banner (`Quét ảnh AI` + `Tủ lạnh`), 32 nguyên liệu AI, món gợi ý |
 | `1` | `/recipe` | `RecipeScreen` (hỗ trợ `?ingredient=...`) | Kho công thức | 96 món ăn truyền thống, tìm kiếm & lọc độ khó / nổi bật / nguyên liệu |
-| `2` *(Trung tâm)* | `/search` | `ScanScreen` | Quét nguyên liệu AI | Nút Camera trung tâm nổi bật — nhận diện `RF-DETR-Medium v5`, gợi ý món & lưu nhanh vào tủ lạnh |
+| `2` *(Trung tâm)* | `/scan` | `ScanScreen` | Quét nguyên liệu AI | Nút Camera trung tâm nổi bật — nhận diện `RF-DETR-Medium v5`, gợi ý món & lưu nhanh vào tủ lạnh (redirect `/search` → `/scan`) |
 | `3` | `/pantry` | `PantryScreen` | Tủ lạnh nguyên liệu | Quản lý nguyên liệu sẵn có (`/api/pantry`) & gợi ý món 1 chạm |
-| `4` | `/favorites` | `ChatScreen` | Trợ lý Chat AI | Hỏi đáp nấu ăn RAG & thẻ món ăn tương tác |
+| `4` | `/chat` | `ChatScreen` | Trợ lý Chat AI | Hỏi đáp nấu ăn RAG & thẻ món ăn tương tác (redirect `/favorites` → `/chat`) |
 
 ### Routes ngoài `StatefulShellRoute` (4 màn hình chuyên sâu, không hiện bottom nav gây xao nhãng)
 - `/detail-recipe/:recipeId` (query `matched`, `missing`) → `DetailRecipeScreen` (kèm thanh CTA dính đáy `Bắt đầu nấu`)
@@ -86,7 +86,7 @@ Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `in
 | `recipe` | `RecipeSuggestionApiService` | `POST /api/recipe/suggest` | `ApiClient` → `ApiConfig.baseUrl` (timeout 45s) |
 | `scan` | `ScanApiService` | `POST /api/scan` (`multipart/form-data`, header `X-User-Id`) | `ApiClient` → `ApiConfig.baseUrl` (timeout 60s) |
 | `scan` | `ScanLocalStorageService` | — | Lưu lịch sử quét trên máy qua `shared_preferences` |
-| `chat` | `ChatService` | `/api/chat/sessions`, `/api/chat/sessions/<id>/messages` | `ApiClient` → `ApiConfig.baseUrl` |
+| `chat` | `ChatService` | `/api/chat/sessions`, `/api/chat/sessions/<id>/messages` (kèm header `X-User-Id` để Backend tự nạp Tủ lạnh) | `ApiClient` → `ApiConfig.baseUrl` |
 
 ### Cấu hình `EnvConfig` (`lib/core/config/env_config.dart`), `ApiConfig` & `ApiClient`
 - Khai báo biến môi trường trong `frontend_recomendation_system/.env` (copy từ `.env.example`, đã chặn trong `.gitignore`): `API_BASE_URL`, `API_TIMEOUT_SECONDS`, `API_AI_TIMEOUT_SECONDS`, `API_SCAN_TIMEOUT_SECONDS`.

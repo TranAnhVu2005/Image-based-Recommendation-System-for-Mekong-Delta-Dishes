@@ -31,7 +31,7 @@ class AppBottomNavBar extends StatelessWidget {
       icon: Icons.camera_alt_outlined,
       activeIcon: Icons.camera_alt_rounded,
       label: 'Quét AI',
-      routeName: '/search',
+      routeName: '/scan',
     ),
     _NavItemData(
       icon: Icons.kitchen_outlined,
@@ -43,7 +43,7 @@ class AppBottomNavBar extends StatelessWidget {
       icon: Icons.chat_bubble_outline_rounded,
       activeIcon: Icons.chat_bubble_rounded,
       label: 'Chat AI',
-      routeName: '/favorites',
+      routeName: '/chat',
     ),
   ];
 
