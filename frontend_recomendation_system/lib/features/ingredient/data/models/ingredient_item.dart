@@ -1,3 +1,5 @@
+import 'package:fe/core/utils/ingredient_icon_utils.dart';
+
 class IngredientItem {
   const IngredientItem({
     required this.id,
@@ -21,10 +23,14 @@ class IngredientItem {
         ? json['category'] as Map<String, dynamic>
         : null;
 
+    final String name = (json['name'] ?? '').toString();
     return IngredientItem(
       id: (json['id'] ?? '').toString(),
-      name: (json['name'] ?? '').toString(),
-      icon: (json['icon'] ?? '🥬').toString(),
+      name: name,
+      icon: IngredientIconUtils.resolveIcon(
+        name: name,
+        rawIcon: json['icon']?.toString(),
+      ),
       categoryId: (json['category_id'] ?? '').toString(),
       imageUrl: (json['image_url'] ?? '').toString(),
       categoryName: category == null

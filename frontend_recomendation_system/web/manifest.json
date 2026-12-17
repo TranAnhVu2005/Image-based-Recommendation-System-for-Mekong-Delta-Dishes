@@ -1,11 +1,11 @@
 {
-    "name": "fe",
-    "short_name": "fe",
+    "name": "Bếp Quê AI",
+    "short_name": "Bếp Quê AI",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#16A34A",
+    "theme_color": "#16A34A",
+    "description": "Hệ thống gợi ý công thức nấu ăn truyền thống ĐBSCL qua nhận diện hình ảnh (TSV2026-122).",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

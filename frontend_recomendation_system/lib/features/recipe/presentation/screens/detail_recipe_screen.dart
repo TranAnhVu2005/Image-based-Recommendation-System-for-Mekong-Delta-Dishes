@@ -3,12 +3,14 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/utils/ingredient_match_utils.dart';
+import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
-import 'package:fe/shared/widgets/app_bottom_nav_bar.dart';
+import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class DetailRecipeScreen extends StatefulWidget {
   const DetailRecipeScreen({
@@ -94,58 +96,92 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-        bottomNavigationBar: AppBottomNavBar(currentIndex: 2),
+      return const AppScreenBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          body: Center(child: CircularProgressIndicator()),
+        ),
       );
     }
 
     if (_error != null) {
-      return Scaffold(
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                Text(
-                  _error!,
-                  textAlign: TextAlign.center,
-                  style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
-                ),
-                const SizedBox(height: 12),
-                ElevatedButton(onPressed: _load, child: const Text('Thử lại')),
-              ],
+      return AppScreenBackground(
+        child: Scaffold(
+          backgroundColor: Colors.transparent,
+          appBar: AppBar(
+            backgroundColor: Colors.transparent,
+            elevation: 0,
+            leading: IconButton(
+              icon: const Icon(Icons.arrow_back_ios_new_rounded),
+              onPressed: () {
+                if (context.canPop()) {
+                  context.pop();
+                } else {
+                  context.go(AppRoutes.recipe);
+                }
+              },
+            ),
+          ),
+          body: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    _error!,
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
+                  ),
+                  const SizedBox(height: 12),
+                  ElevatedButton(
+                    onPressed: _load,
+                    child: const Text('Thử lại'),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
-        bottomNavigationBar: const AppBottomNavBar(currentIndex: 2),
       );
     }
 
     final RecipeDetail detail = _detail!;
     final Recipe recipe = detail.recipe;
 
-    return Scaffold(
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: CustomScrollView(
-          slivers: <Widget>[
-            SliverAppBar(
-              expandedHeight: 280,
-              pinned: true,
-              stretch: true,
-              leading: IconButton(
-                icon: const Icon(Icons.arrow_back, color: Colors.white),
-                onPressed: () {
-                  if (context.canPop()) {
-                    context.pop();
-                    return;
-                  }
-                  context.go(AppRoutes.recipe);
-                },
-              ),
-              backgroundColor: const Color(0xFF22C55E),
+    return AppScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        body: RefreshIndicator(
+          onRefresh: _load,
+          child: CustomScrollView(
+            slivers: <Widget>[
+              SliverAppBar(
+                expandedHeight: 280,
+                pinned: true,
+                stretch: true,
+                leading: Padding(
+                  padding: const EdgeInsets.all(8),
+                  child: IconButton(
+                    tooltip: 'Quay lại',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.black.withValues(alpha: 0.36),
+                      foregroundColor: Colors.white,
+                    ),
+                    icon: const Icon(
+                      Icons.arrow_back_ios_new_rounded,
+                      size: 18,
+                    ),
+                    onPressed: () {
+                      if (context.canPop()) {
+                        context.pop();
+                        return;
+                      }
+                      context.go(AppRoutes.recipe);
+                    },
+                  ),
+                ),
+              backgroundColor: const Color(0xFF16A34A),
               flexibleSpace: FlexibleSpaceBar(
                 background: Stack(
                   fit: StackFit.expand,
@@ -184,12 +220,16 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                 Icons.timer,
                                 '${recipe.cookTimeMinutes} phút',
                               ),
-                              if (detail.servings != null)
-                                _metaChip(
-                                  Icons.people,
-                                  '${detail.servings} người',
+                              _metaChip(
+                                Icons.people_outline,
+                                '${detail.servings ?? recipe.servings} người',
+                              ),
+                              _metaChip(
+                                Icons.speed,
+                                RecipeFormatUtils.formatDifficulty(
+                                  recipe.difficulty,
                                 ),
-                              _metaChip(Icons.speed, recipe.difficulty),
+                              ),
                             ],
                           ),
                         ],
@@ -228,7 +268,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEFF6FF),
+                                  color: const Color(0xFFECFDF5),
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
@@ -236,7 +276,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                   style: GoogleFonts.inter(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
-                                    color: const Color(0xFF1D4ED8),
+                                    color: const Color(0xFF15803D),
                                   ),
                                 ),
                               ),
@@ -356,154 +396,137 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    Row(
-                      children: <Widget>[
-                        Text(
-                          'Các bước nấu (${detail.steps.length})',
-                          style: GoogleFonts.inter(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                            color: const Color(0xFF1F2937),
-                          ),
-                        ),
-                        const Spacer(),
-                        TextButton(
-                          onPressed: detail.steps.isEmpty
-                              ? null
-                              : () {
-                                  context.push(
-                                    '${AppRoutes.detailStepBase}/${Uri.encodeComponent(widget.recipeId)}?step=0',
-                                  );
-                                },
-                          child: Text(
-                            'Xem từng bước',
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF22C55E),
-                              fontSize: 14,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
                     _sectionCard(
-                      title: 'Danh sách bước',
-                      child: Column(
-                        children: detail.steps.map((RecipeStep step) {
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Container(
-                                  width: 30,
-                                  height: 30,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFF22C55E),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  alignment: Alignment.center,
-                                  child: Text(
-                                    '${step.stepNumber == 0 ? '?' : step.stepNumber}',
-                                    style: GoogleFonts.inter(
-                                      color: Colors.white,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
+                      title: 'Các bước nấu (${detail.steps.length})',
+                      trailing: detail.steps.isEmpty
+                          ? null
+                          : TextButton(
+                              style: TextButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 4,
                                 ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: <Widget>[
-                                      if (step.title.isNotEmpty)
-                                        Text(
-                                          step.title,
-                                          style: GoogleFonts.inter(
-                                            fontWeight: FontWeight.w600,
-                                            color: const Color(0xFF1F2937),
-                                          ),
-                                        ),
-                                      Text(
-                                        step.description,
-                                        style: GoogleFonts.inter(
-                                          fontSize: 14,
-                                          height: 1.45,
-                                          color: const Color(0xFF374151),
-                                        ),
-                                      ),
-                                      if (step.durationMinutes != null ||
-                                          (step.tip ?? '').isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 6,
-                                          ),
-                                          child: Wrap(
-                                            spacing: 8,
-                                            runSpacing: 6,
-                                            children: <Widget>[
-                                              if (step.durationMinutes != null)
-                                                Text(
-                                                  '${step.durationMinutes} phút',
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 12,
-                                                    color: const Color(
-                                                      0xFF6B7280,
-                                                    ),
-                                                  ),
-                                                ),
-                                              if ((step.tip ?? '').isNotEmpty)
-                                                Text(
-                                                  'Tip: ${step.tip}',
-                                                  style: GoogleFonts.inter(
-                                                    fontSize: 12,
-                                                    color: const Color(
-                                                      0xFF6B7280,
-                                                    ),
-                                                  ),
-                                                ),
-                                            ],
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 52,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFF22C55E),
-                          foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                        ),
-                        onPressed: detail.steps.isEmpty
-                            ? null
-                            : () {
+                                visualDensity: VisualDensity.compact,
+                              ),
+                              onPressed: () {
                                 context.push(
                                   '${AppRoutes.detailStepBase}/${Uri.encodeComponent(widget.recipeId)}?step=0',
                                 );
                               },
-                        child: Text(
-                          'Bắt đầu nấu',
-                          style: GoogleFonts.inter(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ),
+                              child: Text(
+                                'Từng bước',
+                                style: GoogleFonts.inter(
+                                  color: const Color(0xFF16A34A),
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                      child: detail.steps.isEmpty
+                          ? Text(
+                              'Công thức này chưa cập nhật các bước nấu.',
+                              style: GoogleFonts.inter(
+                                fontSize: 13.5,
+                                color: const Color(0xFF6B7280),
+                              ),
+                            )
+                          : Column(
+                              children: detail.steps.map((RecipeStep step) {
+                                return Container(
+                                  margin: const EdgeInsets.only(bottom: 12),
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: <Widget>[
+                                      Container(
+                                        width: 30,
+                                        height: 30,
+                                        decoration: const BoxDecoration(
+                                          color: Color(0xFF16A34A),
+                                          shape: BoxShape.circle,
+                                        ),
+                                        alignment: Alignment.center,
+                                        child: Text(
+                                          '${step.stepNumber == 0 ? '?' : step.stepNumber}',
+                                          style: GoogleFonts.inter(
+                                            color: Colors.white,
+                                            fontWeight: FontWeight.w600,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: <Widget>[
+                                            if (step.title.isNotEmpty)
+                                              Text(
+                                                step.title,
+                                                style: GoogleFonts.inter(
+                                                  fontWeight: FontWeight.w600,
+                                                  color: const Color(
+                                                    0xFF1F2937,
+                                                  ),
+                                                ),
+                                              ),
+                                            Text(
+                                              step.description,
+                                              style: GoogleFonts.inter(
+                                                fontSize: 14,
+                                                height: 1.45,
+                                                color: const Color(0xFF374151),
+                                              ),
+                                            ),
+                                            if (step.durationMinutes != null ||
+                                                (step.tip ?? '').isNotEmpty)
+                                              Padding(
+                                                padding: const EdgeInsets.only(
+                                                  top: 6,
+                                                ),
+                                                child: Wrap(
+                                                  spacing: 8,
+                                                  runSpacing: 6,
+                                                  children: <Widget>[
+                                                    if (step.durationMinutes !=
+                                                        null)
+                                                      Text(
+                                                        '${step.durationMinutes} phút',
+                                                        style:
+                                                            GoogleFonts.inter(
+                                                              fontSize: 12,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFF6B7280,
+                                                                  ),
+                                                            ),
+                                                      ),
+                                                    if ((step.tip ?? '')
+                                                        .isNotEmpty)
+                                                      Text(
+                                                        'Mẹo: ${step.tip}',
+                                                        style:
+                                                            GoogleFonts.inter(
+                                                              fontSize: 12,
+                                                              color:
+                                                                  const Color(
+                                                                    0xFFB45309,
+                                                                  ),
+                                                            ),
+                                                      ),
+                                                  ],
+                                                ),
+                                              ),
+                                          ],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                );
+                              }).toList(),
+                            ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 12),
                   ],
                 ),
               ),
@@ -511,29 +534,89 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: const AppBottomNavBar(currentIndex: 2),
+      bottomNavigationBar: detail.steps.isEmpty
+          ? null
+          : DecoratedBox(
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.96),
+                border: const Border(
+                  top: BorderSide(color: Color(0xFFE2ECE6)),
+                ),
+                boxShadow: const <BoxShadow>[
+                  BoxShadow(
+                    color: Color(0x14000000),
+                    blurRadius: 14,
+                    offset: Offset(0, -3),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                top: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
+                  child: SizedBox(
+                    width: double.infinity,
+                    height: 50,
+                    child: ElevatedButton.icon(
+                      onPressed: () {
+                        context.push(
+                          '${AppRoutes.detailStepBase}/${Uri.encodeComponent(widget.recipeId)}?step=0',
+                        );
+                      },
+                      icon: const Icon(Icons.play_arrow_rounded, size: 22),
+                      label: Text(
+                        'Bắt đầu nấu (${detail.steps.length} bước)',
+                        style: GoogleFonts.inter(
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+      ),
     );
   }
 
-  Widget _sectionCard({required String title, required Widget child}) {
+  Widget _sectionCard({
+    required String title,
+    required Widget child,
+    Widget? trailing,
+  }) {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: Colors.white.withValues(alpha: 0.95),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
+        border: Border.all(color: const Color(0xFFE5ECE7)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x12000000),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            title,
-            style: GoogleFonts.inter(
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
-              color: const Color(0xFF1F2937),
-            ),
+          Row(
+            children: <Widget>[
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.inter(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF1F2937),
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
           ),
           const SizedBox(height: 12),
           child,
@@ -573,14 +656,10 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
       url,
       fit: BoxFit.cover,
       errorBuilder: (context, error, stackTrace) {
-        return Container(
-          color: const Color(0xFFE5E7EB),
-          alignment: Alignment.center,
-          child: const Icon(
-            Icons.broken_image_outlined,
-            size: 36,
-            color: Color(0xFF9CA3AF),
-          ),
+        return Image.asset(
+          AppAssets.feastBanner,
+          fit: BoxFit.cover,
+          cacheWidth: 960,
         );
       },
     );

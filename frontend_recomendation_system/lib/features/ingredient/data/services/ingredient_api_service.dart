@@ -7,10 +7,14 @@ class IngredientApiService {
   static Future<List<IngredientItem>> getRandomIngredients({
     int limit = 12,
     String? categoryId,
+    bool datasetOnly = false,
   }) async {
     final Map<String, String> query = <String, String>{'limit': '$limit'};
     if (categoryId != null && categoryId.isNotEmpty) {
       query['category_id'] = categoryId;
+    }
+    if (datasetOnly) {
+      query['dataset_only'] = 'true';
     }
 
     final Map<String, dynamic> body = await ApiClient.getJson(

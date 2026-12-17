@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
+import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/utils/ingredient_icon_utils.dart';
+import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/recipe/recipe.dart';
+import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -75,11 +78,24 @@ class _HomeScreenState extends State<HomeScreen> {
       debugPrint('[Home] Loading data from ${ApiConfig.baseUrl}');
       final List<dynamic> results =
           await Future.wait<dynamic>(<Future<dynamic>>[
-            IngredientApiService.getRandomIngredients(limit: 12),
+            IngredientApiService.getRandomIngredients(
+              limit: 20,
+              datasetOnly: true,
+            ),
             RecipeService.getRandomRecipes(limit: 4),
           ]);
 
-      final List<IngredientItem> items = results[0] as List<IngredientItem>;
+      final List<IngredientItem> rawItems = results[0] as List<IngredientItem>;
+      final List<IngredientItem> datasetItems = rawItems
+          .where(
+            (IngredientItem item) =>
+                IngredientIconUtils.isDatasetIngredient(item.name),
+          )
+          .take(12)
+          .toList();
+      final List<IngredientItem> items = datasetItems.isNotEmpty
+          ? datasetItems
+          : rawItems.take(12).toList();
       final List<Recipe> recipes = results[1] as List<Recipe>;
 
       debugPrint(
@@ -104,80 +120,57 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFFF1FFF5), Colors.white],
-        ),
-      ),
-      child: SafeArea(
-        top: false,
-        child: RefreshIndicator(
-          onRefresh: _loadHomeData,
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(24, 18, 24, 20),
-            children: <Widget>[
-              Text(
-                'Xin chào! 👋',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF1F2937),
-                  fontSize: 28,
-                  fontWeight: FontWeight.w600,
+    return SafeArea(
+      top: false,
+      child: RefreshIndicator(
+        onRefresh: _loadHomeData,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          children: <Widget>[
+            _SearchBox(onTap: _openHomeSearch),
+            const SizedBox(height: 16),
+            _ScanCtaCard(
+              onOpenCamera: () => context.go(AppRoutes.search),
+              onOpenPantry: () => context.go(AppRoutes.pantry),
+            ),
+            const SizedBox(height: 22),
+            _SectionTitle(
+              title: 'Nguyên liệu chính',
+              trailingText: 'Đổi gợi ý',
+              onTrailingTap: _loadHomeData,
+            ),
+            const SizedBox(height: 12),
+            _buildIngredientsSection(),
+            const SizedBox(height: 24),
+            _SectionTitle(
+              title: 'Gợi ý hôm nay',
+              trailingText: 'Xem thêm',
+              onTrailingTap: () => context.go('/recipe'),
+            ),
+            const SizedBox(height: 12),
+            if (_loading)
+              ...List<Widget>.generate(
+                3,
+                (_) => const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: _RecipeSkeletonCard(),
                 ),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'Hôm nay bạn muốn nấu gì?',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF6B7280),
-                  fontSize: 15,
-                ),
-              ),
-              const SizedBox(height: 18),
-              _SearchBox(onTap: _openHomeSearch),
-              const SizedBox(height: 22),
-              _ScanCtaCard(onOpenCamera: () => context.go('/search')),
-              const SizedBox(height: 26),
-              _SectionTitle(
-                title: 'Nguyên liệu',
-                trailingText: 'Tải lại',
-                onTrailingTap: _loadHomeData,
-              ),
-              const SizedBox(height: 14),
-              _buildIngredientsSection(),
-              const SizedBox(height: 28),
-              _SectionTitle(
-                title: 'Gợi ý hôm nay',
-                trailingText: 'Xem thêm',
-                onTrailingTap: () => context.go('/recipe'),
-              ),
-              const SizedBox(height: 14),
-              if (_loading)
-                ...List<Widget>.generate(
-                  3,
-                  (_) => const Padding(
-                    padding: EdgeInsets.only(bottom: 12),
-                    child: _RecipeSkeletonCard(),
-                  ),
-                )
-              else
-                ..._featuredRecipes.map(
-                  (Recipe recipe) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: _RecipeCard(
-                      recipe: recipe,
-                      onTap: () => context.push(
-                        '${AppRoutes.detailRecipeBase}/${Uri.encodeComponent(recipe.id)}',
-                      ),
+              )
+            else
+              ..._featuredRecipes.map(
+                (Recipe recipe) => Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _RecipeCard(
+                    recipe: recipe,
+                    onTap: () => context.push(
+                      '${AppRoutes.detailRecipeBase}/${Uri.encodeComponent(recipe.id)}',
                     ),
                   ),
                 ),
-              if (!_loading && _featuredRecipes.isEmpty)
-                _EmptyHint(message: 'Chưa có công thức nổi bật từ hệ thống.'),
-            ],
-          ),
+              ),
+            if (!_loading && _featuredRecipes.isEmpty)
+              const _EmptyHint(message: 'Chưa có công thức nổi bật từ hệ thống.'),
+          ],
         ),
       ),
     );
@@ -263,29 +256,40 @@ class _SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
+    return Material(
+      color: Colors.white.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(16),
-      child: Ink(
-        height: 50,
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Row(
-          children: <Widget>[
-            const SizedBox(width: 14),
-            const Icon(Icons.search_rounded, color: Color(0xFF9CA3AF)),
-            const SizedBox(width: 10),
-            Text(
-              'Tìm món ăn hoặc nguyên liệu...',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF9CA3AF),
-                fontSize: 15,
+      elevation: 0,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          height: 50,
+          decoration: BoxDecoration(
+            border: Border.all(color: const Color(0xFFE2EBE5)),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-            ),
-          ],
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              const SizedBox(width: 14),
+              const Icon(Icons.search_rounded, color: Color(0xFF16A34A)),
+              const SizedBox(width: 10),
+              Text(
+                'Tìm món ăn hoặc nguyên liệu...',
+                style: GoogleFonts.inter(
+                  color: const Color(0xFF6B7280),
+                  fontSize: 14.5,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -293,43 +297,63 @@ class _SearchBox extends StatelessWidget {
 }
 
 class _ScanCtaCard extends StatelessWidget {
-  const _ScanCtaCard({required this.onOpenCamera});
+  const _ScanCtaCard({
+    required this.onOpenCamera,
+    required this.onOpenPantry,
+  });
 
   final VoidCallback onOpenCamera;
+  final VoidCallback onOpenPantry;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: <Color>[Color(0xFF22C55E), Color(0xFF0E9F44)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(24),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x3322C55E),
-            blurRadius: 24,
-            offset: Offset(0, 12),
-          ),
-        ],
-      ),
+    return AppFeastBannerCard(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: 0.2),
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(
+                color: Colors.white.withValues(alpha: 0.35),
+              ),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 13,
+                  color: Color(0xFFFEF08A),
+                ),
+                const SizedBox(width: 5),
+                Text(
+                  'Ẩm thực truyền thống ĐBSCL',
+                  style: GoogleFonts.inter(
+                    color: Colors.white,
+                    fontSize: 11.5,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
           Text(
-            'Quét nguyên liệu của bạn',
+            'Quét nguyên liệu,\nlên mâm cơm ngon',
             style: GoogleFonts.inter(
               color: Colors.white,
-              fontSize: 18,
-              fontWeight: FontWeight.w600,
+              fontSize: 21,
+              fontWeight: FontWeight.w700,
+              height: 1.22,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Mở camera, gửi ảnh lên backend để nhận dạng nguyên liệu.',
+            'Chụp ảnh nguyên liệu hoặc mở tủ lạnh để AI gợi ý món ăn đậm vị quê nhà.',
             style: GoogleFonts.inter(
               color: Colors.white.withValues(alpha: 0.92),
               fontSize: 13,
@@ -337,24 +361,57 @@ class _ScanCtaCard extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            child: ElevatedButton.icon(
-              onPressed: onOpenCamera,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white,
-                foregroundColor: const Color(0xFF16A34A),
-                minimumSize: const Size(0, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 3,
+                child: ElevatedButton.icon(
+                  onPressed: onOpenCamera,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF15803D),
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.photo_camera_rounded, size: 19),
+                  label: Text(
+                    'Quét ảnh AI',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+                  ),
                 ),
               ),
-              icon: const Icon(Icons.photo_camera_outlined),
-              label: Text(
-                'Mở trang quét',
-                style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  onPressed: onOpenPantry,
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    foregroundColor: Colors.white,
+                    minimumSize: const Size(0, 46),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    side: BorderSide(
+                      color: Colors.white.withValues(alpha: 0.55),
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(Icons.kitchen_rounded, size: 18),
+                  label: Text(
+                    'Tủ lạnh',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                  ),
+                ),
               ),
-            ),
+            ],
           ),
         ],
       ),
@@ -415,7 +472,7 @@ class _IngredientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white,
+      color: Colors.white.withValues(alpha: 0.94),
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         onTap: onTap,
@@ -424,7 +481,14 @@ class _IngredientCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            border: Border.all(color: const Color(0xFFE5ECE7)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x10000000),
+                blurRadius: 10,
+                offset: Offset(0, 3),
+              ),
+            ],
           ),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -586,7 +650,7 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
                     leading: const Icon(Icons.restaurant_menu),
                     title: Text(item.name),
                     subtitle: Text(
-                      '${item.cookTimeMinutes} phút • ${item.difficulty}',
+                      '${item.cookTimeMinutes} phút • ${RecipeFormatUtils.formatDifficulty(item.difficulty)}',
                     ),
                     onTap: () => widget.onTapRecipe(item),
                   );
@@ -611,69 +675,172 @@ class _RecipeCard extends StatelessWidget {
       rawUrl: recipe.imageUrl,
       recipeName: recipe.name,
     );
+    final String difficultyLabel = RecipeFormatUtils.formatDifficulty(
+      recipe.difficulty,
+    );
+    final Color difficultyBg = RecipeFormatUtils.difficultyBadgeColor(
+      recipe.difficulty,
+    );
+    final Color difficultyFg = RecipeFormatUtils.difficultyTextColor(
+      recipe.difficulty,
+    );
 
     return Material(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(16),
+      color: Colors.white.withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
+          padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
-          ),
-          child: ListTile(
-            leading: ClipRRect(
-              borderRadius: BorderRadius.circular(10),
-              child: imageUrl.isNotEmpty
-                  ? Image.network(
-                      imageUrl,
-                      width: 58,
-                      height: 58,
-                      fit: BoxFit.cover,
-                      errorBuilder:
-                          (BuildContext context, Object error, StackTrace? st) {
-                            return SvgPicture.asset(
-                              'assets/svg/recipe_1.svg',
-                              width: 58,
-                              height: 58,
-                              fit: BoxFit.cover,
-                            );
-                          },
-                    )
-                  : SvgPicture.asset(
-                      'assets/svg/recipe_1.svg',
-                      width: 58,
-                      height: 58,
-                      fit: BoxFit.cover,
-                    ),
-            ),
-            title: Text(
-              recipe.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(fontWeight: FontWeight.w600),
-            ),
-            subtitle: Text(
-              '${recipe.cookTimeMinutes} phút • ${recipe.difficulty}',
-              style: GoogleFonts.inter(fontSize: 12),
-            ),
-            trailing: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: const Color(0xFFECFDF3),
-                borderRadius: BorderRadius.circular(999),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE2ECE6)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x12000000),
+                blurRadius: 12,
+                offset: Offset(0, 4),
               ),
-              child: Text(
-                recipe.isFeatured ? 'Nổi bật' : 'Đề xuất',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF15803D),
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
+            ],
+          ),
+          child: Row(
+            children: <Widget>[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(14),
+                child: imageUrl.isNotEmpty
+                    ? Image.network(
+                        imageUrl,
+                        width: 74,
+                        height: 74,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Image.asset(
+                          AppAssets.feastBanner,
+                          width: 74,
+                          height: 74,
+                          fit: BoxFit.cover,
+                          cacheWidth: 200,
+                        ),
+                      )
+                    : Image.asset(
+                        AppAssets.feastBanner,
+                        width: 74,
+                        height: 74,
+                        fit: BoxFit.cover,
+                        cacheWidth: 200,
+                      ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Row(
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            recipe.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: GoogleFonts.inter(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF111827),
+                              height: 1.25,
+                            ),
+                          ),
+                        ),
+                        if (recipe.isFeatured) ...<Widget>[
+                          const SizedBox(width: 6),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFEF3C7),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: const Icon(
+                              Icons.star_rounded,
+                              size: 13,
+                              color: Color(0xFFD97706),
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 6,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: <Widget>[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: difficultyBg,
+                            borderRadius: BorderRadius.circular(999),
+                          ),
+                          child: Text(
+                            difficultyLabel,
+                            style: GoogleFonts.inter(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: difficultyFg,
+                            ),
+                          ),
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.schedule_rounded,
+                              size: 13.5,
+                              color: Color(0xFF6B7280),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${recipe.cookTimeMinutes} phút',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: const Color(0xFF4B5563),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.people_outline_rounded,
+                              size: 13.5,
+                              color: Color(0xFF6B7280),
+                            ),
+                            const SizedBox(width: 3),
+                            Text(
+                              '${recipe.servings} người',
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                color: const Color(0xFF4B5563),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ],
                 ),
               ),
-            ),
+              const SizedBox(width: 4),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Color(0xFF9CA3AF),
+              ),
+            ],
           ),
         ),
       ),

@@ -7,6 +7,8 @@ class Recipe {
     required this.difficulty,
     required this.cookTimeMinutes,
     required this.isFeatured,
+    this.servings = 2,
+    this.dietTags = const <String>[],
     this.rating,
   });
 
@@ -17,25 +19,35 @@ class Recipe {
   final String difficulty;
   final int cookTimeMinutes;
   final bool isFeatured;
+  final int servings;
+  final List<String> dietTags;
   final double? rating;
 
   factory Recipe.fromJson(Map<String, dynamic> json) {
+    final List<String> parsedTags =
+        (json['diet_tags'] as List<dynamic>? ?? const <dynamic>[])
+            .map((dynamic e) => e.toString().trim())
+            .where((String e) => e.isNotEmpty)
+            .toList();
+
     return Recipe(
       id: (json['id'] ?? json['recipe_id'] ?? '').toString(),
-      name: (json['name'] ?? 'Unknown recipe').toString(),
+      name: (json['name'] ?? 'Món ăn chưa đặt tên').toString(),
       description: (json['description'] ?? '').toString(),
       imageUrl: (json['image_url'] ?? '').toString(),
-      difficulty: (json['difficulty'] ?? 'Medium').toString(),
+      difficulty: (json['difficulty'] ?? 'medium').toString(),
       cookTimeMinutes: _asInt(json['cook_time_minutes']),
       isFeatured: _asBool(json['is_featured']),
+      servings: _asInt(json['servings'], fallback: 2),
+      dietTags: parsedTags,
       rating: _asDoubleOrNull(json['rating']),
     );
   }
 
-  static int _asInt(dynamic value) {
+  static int _asInt(dynamic value, {int fallback = 0}) {
     if (value is int) return value;
     if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
+    return int.tryParse(value?.toString() ?? '') ?? fallback;
   }
 
   static bool _asBool(dynamic value) {

@@ -3,9 +3,12 @@ import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/utils/ingredient_icon_utils.dart';
 import 'package:fe/features/scan/data/models/scan_history_item.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/data/services/scan_local_storage_service.dart';
+import 'package:fe/shared/widgets/app_header_bar.dart';
+import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class HistoryRecognizeScreen extends StatefulWidget {
   const HistoryRecognizeScreen({super.key});
@@ -76,13 +79,15 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF16A34A),
-        foregroundColor: Colors.white,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded),
-          onPressed: () {
+    return AppScreenBackground(
+      child: Scaffold(
+        backgroundColor: Colors.transparent,
+        appBar: AppHeaderBar(
+          title: 'Lịch sử nhận diện',
+          subtitle: 'Theo dõi các phiên quét nguyên liệu',
+          showBackButton: true,
+          showSettingsAction: false,
+          onBackPressed: () {
             if (context.canPop()) {
               context.pop();
               return;
@@ -90,84 +95,51 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
             context.go(AppRoutes.search);
           },
         ),
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Lịch sử nhận diện',
-              style: GoogleFonts.inter(
-                color: Colors.white,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            Text(
-              'Theo dõi các phiên quét nguyên liệu',
-              style: GoogleFonts.inter(
-                color: Colors.white.withValues(alpha: 0.9),
-                fontSize: 11,
-                fontWeight: FontWeight.w400,
-              ),
-            ),
-          ],
-        ),
-        toolbarHeight: 66,
-      ),
-      body: Material(
-        child: Container(
-          decoration: const BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: <Color>[Color(0xFFF5FFF8), Color(0xFFFFFFFF)],
-            ),
-          ),
-          child: RefreshIndicator(
-            onRefresh: _loadData,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              children: <Widget>[
-                _HistorySummary(historyCount: _scanHistory.length),
-                const SizedBox(height: 14),
-                if (_isLoading)
-                  const _HistoryLoadingSkeleton()
-                else if (_error != null)
-                  _ErrorCard(message: _error!, onRetry: _loadData)
-                else
-                  _HistoryView(
-                    items: _filteredHistory,
-                    selectedFilter: _timeFilter,
-                    onFilterChanged: (HistoryTimeFilter filter) {
-                      setState(() {
-                        _timeFilter = filter;
-                      });
-                    },
-                    onScanMore: () => context.go('/search'),
-                  ),
-                const SizedBox(height: 14),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: () => context.go('/search'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: const Color(0xFF22C55E),
-                      minimumSize: const Size(0, 48),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+        body: RefreshIndicator(
+          onRefresh: _loadData,
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
+            children: <Widget>[
+              _HistorySummary(historyCount: _scanHistory.length),
+              const SizedBox(height: 14),
+              if (_isLoading)
+                const _HistoryLoadingSkeleton()
+              else if (_error != null)
+                _ErrorCard(message: _error!, onRetry: _loadData)
+              else
+                _HistoryView(
+                  items: _filteredHistory,
+                  selectedFilter: _timeFilter,
+                  onFilterChanged: (HistoryTimeFilter filter) {
+                    setState(() {
+                      _timeFilter = filter;
+                    });
+                  },
+                  onScanMore: () => context.go('/search'),
+                ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => context.go('/search'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    minimumSize: const Size(0, 48),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
                     ),
-                    icon: const Icon(Icons.qr_code_scanner),
-                    label: Text(
-                      'Quét thêm',
-                      style: GoogleFonts.inter(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w600,
-                      ),
+                  ),
+                  icon: const Icon(Icons.camera_alt_outlined),
+                  label: Text(
+                    'Quét thêm',
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
@@ -310,17 +282,20 @@ class _HistorySessionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final String sessionText = item.scanId.length > 8
-        ? item.scanId.substring(0, 8)
-        : item.scanId;
-
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: Colors.white.withValues(alpha: 0.95),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2ECE6)),
+        boxShadow: const <BoxShadow>[
+          BoxShadow(
+            color: Color(0x10000000),
+            blurRadius: 10,
+            offset: Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -328,24 +303,25 @@ class _HistorySessionCard extends StatelessWidget {
           Row(
             children: <Widget>[
               Container(
-                width: 30,
-                height: 30,
+                width: 32,
+                height: 32,
                 decoration: BoxDecoration(
                   color: const Color(0xFFECFDF3),
-                  borderRadius: BorderRadius.circular(9),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
-                  Icons.history,
+                  Icons.document_scanner_rounded,
                   size: 16,
                   color: Color(0xFF16A34A),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Phiên $sessionText',
+                  '${item.items.length} nguyên liệu đã nhận diện',
                   style: GoogleFonts.inter(
                     color: const Color(0xFF111827),
+                    fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
@@ -354,7 +330,7 @@ class _HistorySessionCard extends StatelessWidget {
                 _formatTime(item.createdAt),
                 style: GoogleFonts.inter(
                   color: const Color(0xFF64748B),
-                  fontSize: 11,
+                  fontSize: 11.5,
                 ),
               ),
             ],
@@ -366,6 +342,10 @@ class _HistorySessionCard extends StatelessWidget {
             children: item.items.map((ScanDetection detection) {
               final String name =
                   detection.ingredientName ?? detection.detectedName;
+              final String icon = IngredientIconUtils.resolveIcon(
+                name: name,
+                rawIcon: detection.ingredientIcon,
+              );
               return Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 10,
@@ -378,7 +358,7 @@ class _HistorySessionCard extends StatelessWidget {
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
-                  '${detection.ingredientIcon ?? ''} $name',
+                  '$icon $name',
                   style: GoogleFonts.inter(
                     color: detection.matched
                         ? const Color(0xFF166534)

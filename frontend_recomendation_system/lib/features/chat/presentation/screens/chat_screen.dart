@@ -4,9 +4,11 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/chat/data/models/chat_models.dart';
 import 'package:fe/features/chat/data/services/chat_service.dart';
+import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -33,9 +35,9 @@ class _ChatScreenState extends State<ChatScreen> {
   // Suggested prompts for users
   final List<String> _suggestedPrompts = <String>[
     '🍳 Tôi có trứng và cà chua, nấu gì?',
-    '🥗 Gợi ý món ăn healthy',
-    '🍲 Công thức nấu phở',
-    '🥘 Món nhanh cho bữa tối',
+    '🍲 Canh chua, canh ngọt giải nhiệt',
+    '🥩 Món kho đậm đà đưa cơm',
+    '🥘 Thực đơn nhanh 20 phút cho bữa tối',
   ];
 
   @override
@@ -260,77 +262,81 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Widget _buildSessionBar() {
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border(bottom: BorderSide(color: Colors.grey.shade200)),
+        color: Colors.white.withValues(alpha: 0.94),
+        border: const Border(bottom: BorderSide(color: Color(0xFFE2ECE6))),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: <Widget>[
-          Row(
-            children: <Widget>[
-              const Icon(
-                Icons.restaurant_menu,
-                color: Color(0xFF22C55E),
-                size: 20,
-              ),
-              const SizedBox(width: 8),
-              Text(
-                'Trợ lý nấu ăn AI',
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF1F2937),
-                ),
-              ),
-              const Spacer(),
-              IconButton(
-                onPressed: _createSession,
-                icon: const Icon(Icons.add_circle_outline),
-                tooltip: 'Tạo phiên mới',
-                iconSize: 20,
-              ),
-              IconButton(
-                onPressed: _currentSessionId == null
-                    ? null
-                    : _deleteCurrentSession,
-                icon: const Icon(Icons.delete_outline),
-                tooltip: 'Xóa phiên hiện tại',
-                iconSize: 20,
-              ),
-            ],
-          ),
-          if (_isLoadingSessions)
-            const LinearProgressIndicator(minHeight: 2)
-          else if (_sessionError != null)
-            Text(
-              _sessionError!,
-              style: GoogleFonts.inter(
-                color: Colors.red.shade600,
-                fontSize: 12,
-              ),
-            )
-          else
-            SingleChildScrollView(
-              scrollDirection: Axis.horizontal,
-              child: Row(
-                children: _sessions.map((ChatSession session) {
-                  final bool selected = _currentSessionId == session.id;
-                  return Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: ChoiceChip(
-                      selected: selected,
-                      label: Text(
-                        session.title,
-                        style: GoogleFonts.inter(fontSize: 12),
-                      ),
-                      onSelected: (_) => _loadMessages(session.id),
+          Expanded(
+            child: _isLoadingSessions
+                ? const LinearProgressIndicator(minHeight: 2)
+                : _sessionError != null
+                ? Text(
+                    _sessionError!,
+                    style: GoogleFonts.inter(
+                      color: Colors.red.shade600,
+                      fontSize: 12,
                     ),
-                  );
-                }).toList(),
-              ),
+                  )
+                : SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: Row(
+                      children: _sessions.map((ChatSession session) {
+                        final bool selected = _currentSessionId == session.id;
+                        return Padding(
+                          padding: const EdgeInsets.only(right: 6),
+                          child: ChoiceChip(
+                            selected: selected,
+                            showCheckmark: false,
+                            selectedColor: const Color(0xFFDCFCE7),
+                            backgroundColor: const Color(0xFFF3F4F6),
+                            side: BorderSide(
+                              color: selected
+                                  ? const Color(0xFF16A34A)
+                                  : Colors.transparent,
+                            ),
+                            visualDensity: VisualDensity.compact,
+                            label: Text(
+                              session.title,
+                              style: GoogleFonts.inter(
+                                fontSize: 12,
+                                fontWeight: selected
+                                    ? FontWeight.w600
+                                    : FontWeight.w500,
+                                color: selected
+                                    ? const Color(0xFF15803D)
+                                    : const Color(0xFF4B5563),
+                              ),
+                            ),
+                            onSelected: (_) => _loadMessages(session.id),
+                          ),
+                        );
+                      }).toList(),
+                    ),
+                  ),
+          ),
+          IconButton(
+            onPressed: _createSession,
+            icon: const Icon(
+              Icons.add_comment_outlined,
+              color: Color(0xFF15803D),
             ),
+            tooltip: 'Tạo cuộc trò chuyện mới',
+            iconSize: 20,
+            visualDensity: VisualDensity.compact,
+          ),
+          IconButton(
+            onPressed: _currentSessionId == null ? null : _deleteCurrentSession,
+            icon: const Icon(
+              Icons.delete_outline_rounded,
+              color: Color(0xFF6B7280),
+            ),
+            tooltip: 'Xóa phiên hiện tại',
+            iconSize: 20,
+            visualDensity: VisualDensity.compact,
+          ),
         ],
       ),
     );
@@ -387,73 +393,96 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget _buildEmptyState() {
     return Center(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.all(24),
+        padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.restaurant_menu,
-                size: 48,
-                color: Color(0xFF22C55E),
+            AppFeastBannerCard(
+              borderRadius: 22,
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: <Widget>[
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: 0.2),
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: Colors.white.withValues(alpha: 0.35),
+                      ),
+                    ),
+                    child: const Icon(
+                      Icons.restaurant_menu_rounded,
+                      size: 32,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  Text(
+                    'Trợ lý Bếp Quê AI',
+                    style: GoogleFonts.inter(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Hỏi mình về công thức truyền thống, cách kết hợp nguyên liệu có sẵn hoặc lên thực đơn cho bữa cơm gia đình nhé!',
+                    textAlign: TextAlign.center,
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      height: 1.45,
+                      color: Colors.white.withValues(alpha: 0.93),
+                    ),
+                  ),
+                ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 20),
             Text(
-              'Xin chào! 👋',
+              'Gợi ý câu hỏi nhanh:',
               style: GoogleFonts.inter(
-                fontSize: 20,
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF1F2937),
+                color: const Color(0xFF4B5563),
               ),
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Tôi là trợ lý nấu ăn AI. Hãy hỏi tôi về công thức, nguyên liệu, hoặc gợi ý món ăn nhé!',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: const Color(0xFF6B7280),
-              ),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              'Gợi ý câu hỏi:',
-              style: GoogleFonts.inter(
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFF9CA3AF),
-              ),
-            ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Wrap(
               spacing: 8,
               runSpacing: 8,
               alignment: WrapAlignment.center,
               children: _suggestedPrompts.map((String prompt) {
-                return InkWell(
-                  onTap: () => _sendMessage(prompt),
+                return Material(
+                  color: Colors.white.withValues(alpha: 0.95),
                   borderRadius: BorderRadius.circular(20),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFF3F4F6),
-                      borderRadius: BorderRadius.circular(20),
-                      border: Border.all(color: const Color(0xFFE5E7EB)),
-                    ),
-                    child: Text(
-                      prompt,
-                      style: GoogleFonts.inter(
-                        fontSize: 13,
-                        color: const Color(0xFF374151),
+                  child: InkWell(
+                    onTap: () => _sendMessage(prompt),
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: const Color(0xFFD1FAE5)),
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0x0E000000),
+                            blurRadius: 8,
+                            offset: Offset(0, 2),
+                          ),
+                        ],
+                      ),
+                      child: Text(
+                        prompt,
+                        style: GoogleFonts.inter(
+                          fontSize: 13,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF1F2937),
+                        ),
                       ),
                     ),
                   ),
@@ -470,27 +499,39 @@ class _ChatScreenState extends State<ChatScreen> {
     return Align(
       alignment: Alignment.centerLeft,
       child: Container(
-        margin: const EdgeInsets.only(bottom: 8),
+        margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
-          color: const Color(0xFFDCFCE7),
-          borderRadius: BorderRadius.circular(14),
+          color: Colors.white.withValues(alpha: 0.96),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: const Color(0xFFD1FAE5)),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x10000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
             const SizedBox(
-              width: 16,
-              height: 16,
+              width: 15,
+              height: 15,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF22C55E)),
+                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
               ),
             ),
             const SizedBox(width: 10),
             Text(
-              'AI đang suy nghĩ...',
-              style: GoogleFonts.inter(color: const Color(0xFF166534)),
+              'Bếp Quê AI đang tư vấn...',
+              style: GoogleFonts.inter(
+                color: const Color(0xFF15803D),
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
             ),
           ],
         ),
@@ -506,16 +547,28 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.85,
+          maxWidth: MediaQuery.of(context).size.width * 0.86,
         ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
         decoration: BoxDecoration(
-          color: isUser ? const Color(0xFF22C55E) : const Color(0xFFDCFCE7),
+          color: isUser
+              ? const Color(0xFF16A34A)
+              : Colors.white.withValues(alpha: 0.97),
+          border: isUser
+              ? null
+              : Border.all(color: const Color(0xFFDCEEE2), width: 1),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x10000000),
+              blurRadius: 8,
+              offset: Offset(0, 2),
+            ),
+          ],
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(14),
-            topRight: const Radius.circular(14),
-            bottomLeft: Radius.circular(isUser ? 14 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 14),
+            topLeft: const Radius.circular(16),
+            topRight: const Radius.circular(16),
+            bottomLeft: Radius.circular(isUser ? 16 : 4),
+            bottomRight: Radius.circular(isUser ? 4 : 16),
           ),
         ),
         child: isUser
@@ -523,7 +576,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 message.content,
                 style: GoogleFonts.inter(
                   color: Colors.white,
-                  fontSize: 15,
+                  fontSize: 14.5,
                   height: 1.45,
                 ),
               )
@@ -535,46 +588,46 @@ class _ChatScreenState extends State<ChatScreen> {
                     data: message.content,
                     styleSheet: MarkdownStyleSheet(
                       p: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 15,
-                        height: 1.45,
+                        color: const Color(0xFF1F2937),
+                        fontSize: 14.5,
+                        height: 1.5,
                       ),
                       strong: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF14532D),
+                        fontSize: 14.5,
+                        fontWeight: FontWeight.w700,
                       ),
                       em: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 15,
+                        color: const Color(0xFF374151),
+                        fontSize: 14.5,
                         fontStyle: FontStyle.italic,
                       ),
                       listBullet: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 15,
+                        color: const Color(0xFF16A34A),
+                        fontSize: 14.5,
                       ),
                       h1: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 18,
+                        color: const Color(0xFF14532D),
+                        fontSize: 17,
                         fontWeight: FontWeight.w700,
                       ),
                       h2: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF15803D),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                       h3: GoogleFonts.inter(
-                        color: const Color(0xFF166534),
-                        fontSize: 16,
+                        color: const Color(0xFF15803D),
+                        fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
                       code: GoogleFonts.firaCode(
                         color: const Color(0xFF166534),
                         fontSize: 13,
-                        backgroundColor: const Color(0xFFBBF7D0),
+                        backgroundColor: const Color(0xFFECFDF5),
                       ),
                       codeblockDecoration: BoxDecoration(
-                        color: const Color(0xFFBBF7D0),
+                        color: const Color(0xFFF0FDF4),
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
@@ -634,13 +687,10 @@ class _ChatScreenState extends State<ChatScreen> {
                   child: Image.network(
                     imageUrl,
                     fit: BoxFit.cover,
-                    errorBuilder: (context, error, stackTrace) => Container(
-                      color: const Color(0xFFDCFCE7),
-                      child: const Icon(
-                        Icons.restaurant,
-                        color: Color(0xFF16A34A),
-                        size: 30,
-                      ),
+                    errorBuilder: (context, error, stackTrace) => Image.asset(
+                      AppAssets.feastBanner,
+                      fit: BoxFit.cover,
+                      cacheWidth: 160,
                     ),
                   ),
                 ),
@@ -821,14 +871,12 @@ class _ChatScreenState extends State<ChatScreen> {
                       child: Image.network(
                         imageUrl,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) => Container(
-                          color: const Color(0xFFDCFCE7),
-                          child: const Icon(
-                            Icons.restaurant,
-                            color: Color(0xFF16A34A),
-                            size: 28,
-                          ),
-                        ),
+                        errorBuilder: (context, error, stackTrace) =>
+                            Image.asset(
+                              AppAssets.feastBanner,
+                              fit: BoxFit.cover,
+                              cacheWidth: 320,
+                            ),
                       ),
                     ),
                   ),
@@ -957,68 +1005,74 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildComposer() {
-    return SafeArea(
-      top: false,
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border(top: BorderSide(color: Colors.grey.shade200)),
-        ),
-        child: Row(
-          children: <Widget>[
-            Expanded(
-              child: TextField(
-                controller: _inputController,
-                textInputAction: TextInputAction.send,
-                onSubmitted: (_) => _sendMessage(),
-                minLines: 1,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText: 'Hỏi về công thức, nguyên liệu...',
-                  hintStyle: GoogleFonts.inter(color: const Color(0xFF9CA3AF)),
-                  filled: true,
-                  fillColor: const Color(0xFFF3F4F6),
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(14),
-                    borderSide: BorderSide.none,
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: 0.96),
+        border: const Border(top: BorderSide(color: Color(0xFFE2ECE6))),
+      ),
+      child: Row(
+        children: <Widget>[
+          Expanded(
+            child: TextField(
+              controller: _inputController,
+              textInputAction: TextInputAction.send,
+              onSubmitted: (_) => _sendMessage(),
+              minLines: 1,
+              maxLines: 4,
+              decoration: InputDecoration(
+                hintText: 'Hỏi về công thức, nguyên liệu...',
+                hintStyle: GoogleFonts.inter(color: const Color(0xFF9CA3AF)),
+                filled: true,
+                fillColor: const Color(0xFFF3F6F4),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 11,
+                ),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(22),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF16A34A),
+                    width: 1.4,
                   ),
                 ),
               ),
             ),
-            const SizedBox(width: 10),
-            SizedBox(
-              width: 48,
-              height: 48,
-              child: ElevatedButton(
-                onPressed: _isSending ? null : () => _sendMessage(),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF22C55E),
-                  foregroundColor: Colors.white,
-                  elevation: 0,
-                  padding: EdgeInsets.zero,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                ),
-                child: _isSending
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const Icon(Icons.send_rounded, size: 20),
+          ),
+          const SizedBox(width: 10),
+          SizedBox(
+            width: 46,
+            height: 46,
+            child: ElevatedButton(
+              onPressed: _isSending ? null : () => _sendMessage(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF16A34A),
+                foregroundColor: Colors.white,
+                elevation: 0,
+                padding: EdgeInsets.zero,
+                shape: const CircleBorder(),
               ),
+              child: _isSending
+                  ? const SizedBox(
+                      width: 18,
+                      height: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Icon(Icons.send_rounded, size: 20),
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

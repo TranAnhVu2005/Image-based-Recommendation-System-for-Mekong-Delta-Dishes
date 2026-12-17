@@ -41,6 +41,7 @@ class RecipeService {
     String? search,
     String? difficulty,
     bool? isFeatured,
+    String? ingredient,
   }) async {
     final Map<String, String> query = <String, String>{
       'page': '$page',
@@ -55,6 +56,9 @@ class RecipeService {
     }
     if (isFeatured != null) {
       query['is_featured'] = isFeatured.toString();
+    }
+    if (ingredient != null && ingredient.trim().isNotEmpty) {
+      query['ingredient'] = ingredient.trim();
     }
 
     final Map<String, dynamic> root = await ApiClient.getJson(

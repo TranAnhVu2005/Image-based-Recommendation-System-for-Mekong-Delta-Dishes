@@ -54,4 +54,9 @@ class ScanLocalStorageService {
     final List<ScanHistoryItem> items = await getScanHistory();
     return items.length;
   }
+
+  static Future<void> clearHistory() async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    await prefs.remove(_scanHistoryKey);
+  }
 }

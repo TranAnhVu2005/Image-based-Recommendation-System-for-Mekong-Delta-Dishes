@@ -17,7 +17,12 @@ class ApiConfig {
     return uri.replace(queryParameters: query);
   }
 
+  static String get defaultUserId =>
+      EnvConfig.getString('DEFAULT_USER_ID', fallback: 'mobile-demo-user');
+
+  static const String healthPath = '/health';
   static const String ingredientsPath = '/api/ingredients';
+  static const String pantryPath = '/api/pantry';
   static const String recipesPath = '/api/recipes';
   static const String recipeSuggestPath = '/api/recipe/suggest';
   static const String scanPath = '/api/scan';

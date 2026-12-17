@@ -1,14 +1,18 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/api_config.dart';
+import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/utils/ingredient_icon_utils.dart';
+import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
+import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/recipe.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/data/services/scan_api_service.dart';
@@ -22,15 +26,15 @@ class ScanScreen extends StatefulWidget {
 }
 
 class _ScanScreenState extends State<ScanScreen> {
-  static const String _demoUserId = 'mobile-demo-user';
+  static String get _demoUserId => ApiConfig.defaultUserId;
 
   final ImagePicker _imagePicker = ImagePicker();
 
   bool _isScanning = false;
   bool _isSuggesting = false;
+  bool _isSavingToPantry = false;
   String? _scanError;
   String? _suggestError;
-  String? _scanSessionId;
   Uint8List? _capturedImageBytes;
   List<ScanDetection> _detected = <ScanDetection>[];
   RecipeSuggestion? _recipeSuggestion;
@@ -119,7 +123,6 @@ class _ScanScreenState extends State<ScanScreen> {
 
       if (!mounted) return;
       setState(() {
-        _scanSessionId = result.scanId;
         _detected = result.items;
         _recipeSuggestion = result.recipeSuggestion;
         _isScanning = false;
@@ -203,7 +206,10 @@ class _ScanScreenState extends State<ScanScreen> {
       );
 
       final String finalName = matchedIngredient?.name ?? clean;
-      final String finalIcon = matchedIngredient?.icon ?? '🥘';
+      final String finalIcon = IngredientIconUtils.resolveIcon(
+        name: finalName,
+        rawIcon: matchedIngredient?.icon,
+      );
 
       final bool alreadyExists = _detected.any((ScanDetection item) {
         if (matchedIngredient != null &&
@@ -572,6 +578,57 @@ class _ScanScreenState extends State<ScanScreen> {
     return input.trim().toLowerCase();
   }
 
+  Future<void> _saveDetectedToPantry() async {
+    if (_isSavingToPantry || _detected.isEmpty) return;
+
+    final List<String> ingredientIds = _detected
+        .map((ScanDetection item) => (item.ingredientId ?? '').trim())
+        .where((String id) => id.isNotEmpty)
+        .toSet()
+        .toList();
+
+    if (ingredientIds.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Chưa có nguyên liệu khớp CSDL để lưu vào tủ lạnh.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      _isSavingToPantry = true;
+    });
+
+    int savedCount = 0;
+    for (final String id in ingredientIds) {
+      try {
+        await PantryApiService.upsertItem(
+          ingredientId: id,
+          quantity: 'Vừa đủ',
+        );
+        savedCount++;
+      } catch (_) {
+        // Continue saving remaining detected items.
+      }
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isSavingToPantry = false;
+    });
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          savedCount > 0
+              ? 'Đã lưu $savedCount nguyên liệu vào Tủ lạnh!'
+              : 'Không lưu được nguyên liệu vào Tủ lạnh.',
+        ),
+      ),
+    );
+  }
+
   void _openRecipeDetail(
     BuildContext context, {
     required String recipeId,
@@ -582,7 +639,7 @@ class _ScanScreenState extends State<ScanScreen> {
       return;
     }
 
-    context.go(
+    context.push(
       AppRoutes.detailRecipeLocation(
         recipeId: recipeId,
         matched: matched,
@@ -593,30 +650,26 @@ class _ScanScreenState extends State<ScanScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: <Color>[Color(0xFFF6FFF9), Color(0xFFEFFAF3)],
-        ),
-      ),
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-        children: <Widget>[
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+      children: <Widget>[
           _ScanHero(
             imageBytes: _capturedImageBytes,
             isScanning: _isScanning,
             onScanNow: _scanWithSystemCamera,
             onPickFromGallery: _scanFromGallery,
           ),
-          const SizedBox(height: 14),
-          _ActionToolbar(
-            canSuggest: !_isScanning && !_isSuggesting && _detected.isNotEmpty,
-            isLoading: _isSuggesting,
-            onSuggest: _refreshRecipeSuggestion,
-            ingredientCount: _detected.length,
-          ),
+          if (_detected.isNotEmpty) ...<Widget>[
+            const SizedBox(height: 12),
+            _ActionToolbar(
+              canSuggest: !_isScanning && !_isSuggesting,
+              isLoading: _isSuggesting,
+              isSavingPantry: _isSavingToPantry,
+              onSuggest: _refreshRecipeSuggestion,
+              onSaveToPantry: _saveDetectedToPantry,
+              ingredientCount: _detected.length,
+            ),
+          ],
           const SizedBox(height: 14),
           if (_scanError != null) ...<Widget>[
             _InlineErrorCard(message: _scanError!),
@@ -624,7 +677,6 @@ class _ScanScreenState extends State<ScanScreen> {
           ],
           _ResultHeader(
             count: _detected.length,
-            sessionId: _scanSessionId,
             isScanning: _isScanning,
             onAddTap: _showAddIngredientModal,
           ),
@@ -712,7 +764,6 @@ class _ScanScreenState extends State<ScanScreen> {
             ),
           ],
         ],
-      ),
     );
   }
 }
@@ -809,32 +860,51 @@ class _ScanHero extends StatelessWidget {
                   colors: <Color>[Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
                 ),
               ),
-              child: imageBytes == null
-                  ? Stack(
-                      children: <Widget>[
-                        Positioned.fill(
-                          child: Container(
-                            color: const Color(0xFFF0FDF4),
-                            child: SvgPicture.asset(
-                              'assets/svg/scan_bg.svg',
-                              fit: BoxFit.cover,
+                child: imageBytes == null
+                    ? Stack(
+                        fit: StackFit.expand,
+                        children: <Widget>[
+                          Image.asset(
+                            AppAssets.feastBanner,
+                            fit: BoxFit.cover,
+                            cacheWidth: 960,
+                            errorBuilder: (_, _, _) => const ColoredBox(
+                              color: Color(0xFFF0FDF4),
                             ),
                           ),
-                        ),
-                        Center(
-                          child: Container(
-                            width: 190,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 12,
-                            ),
+                          const DecoratedBox(
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.9),
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(
-                                color: const Color(0xFFBBF7D0),
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: <Color>[
+                                  Color(0x52092616),
+                                  Color(0x880B331C),
+                                ],
                               ),
                             ),
+                          ),
+                          Center(
+                            child: Container(
+                              width: 215,
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 14,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: 0.93),
+                                borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: const Color(0xFFBBF7D0),
+                                ),
+                                boxShadow: const <BoxShadow>[
+                                  BoxShadow(
+                                    color: Color(0x26000000),
+                                    blurRadius: 14,
+                                    offset: Offset(0, 6),
+                                  ),
+                                ],
+                              ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
@@ -900,63 +970,74 @@ class _ScanHero extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: FilledButton.icon(
-              onPressed: isScanning ? null : onScanNow,
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
-                minimumSize: const Size(0, 50),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          Row(
+            children: <Widget>[
+              Expanded(
+                flex: 3,
+                child: FilledButton.icon(
+                  onPressed: isScanning ? null : onScanNow,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: isScanning
+                      ? const SizedBox(
+                          width: 17,
+                          height: 17,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: Colors.white,
+                          ),
+                        )
+                      : const Icon(Icons.camera_alt_rounded, size: 19),
+                  label: Text(
+                    isScanning ? 'Đang quét...' : 'Chụp ảnh',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
-              icon: isScanning
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : const Icon(Icons.camera_alt_outlined),
-              label: Text(
-                isScanning
-                    ? 'Đang gửi ảnh lên hệ thống...'
-                    : 'Mở camera và quét',
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
+              const SizedBox(width: 10),
+              Expanded(
+                flex: 2,
+                child: OutlinedButton.icon(
+                  onPressed: isScanning ? null : onPickFromGallery,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(0, 48),
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    side: const BorderSide(
+                      color: Color(0xFF16A34A),
+                      width: 1.4,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  icon: const Icon(
+                    Icons.photo_library_outlined,
+                    size: 18,
+                    color: Color(0xFF16A34A),
+                  ),
+                  label: Text(
+                    'Thư viện',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.inter(
+                      color: const Color(0xFF16A34A),
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
                 ),
               ),
-            ),
-          ),
-          const SizedBox(height: 10),
-          // Nút chọn ảnh từ thư viện
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: isScanning ? null : onPickFromGallery,
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                side: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              icon: const Icon(
-                Icons.photo_library_outlined,
-                color: Color(0xFF16A34A),
-              ),
-              label: Text(
-                'Chọn ảnh từ thư viện',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF16A34A),
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
+            ],
           ),
         ],
       ),
@@ -968,52 +1049,91 @@ class _ActionToolbar extends StatelessWidget {
   const _ActionToolbar({
     required this.canSuggest,
     required this.onSuggest,
+    required this.onSaveToPantry,
     this.isLoading = false,
+    this.isSavingPantry = false,
     this.ingredientCount = 0,
   });
 
   final bool canSuggest;
   final bool isLoading;
+  final bool isSavingPantry;
   final VoidCallback onSuggest;
+  final VoidCallback onSaveToPantry;
   final int ingredientCount;
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-        onPressed: canSuggest ? onSuggest : null,
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 48),
-          backgroundColor: const Color(0xFF22C55E),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+    return Row(
+      children: <Widget>[
+        Expanded(
+          flex: 3,
+          child: FilledButton.icon(
+            onPressed: canSuggest ? onSuggest : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 46),
+              backgroundColor: const Color(0xFF16A34A),
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: isLoading
+                ? const SizedBox(
+                    width: 17,
+                    height: 17,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.auto_awesome_rounded, size: 18),
+            label: Text(
+              isLoading ? 'Đang tìm món...' : 'Gợi ý ($ingredientCount NL)',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w700,
+                color: Colors.white,
+                fontSize: 13.5,
+              ),
+            ),
           ),
-          elevation: 1,
         ),
-        icon: isLoading
-            ? const SizedBox(
-                width: 18,
-                height: 18,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : const Icon(Icons.auto_awesome),
-        label: Text(
-          isLoading
-              ? 'Đang gợi ý món...'
-              : (ingredientCount > 0
-                  ? 'Gợi ý món ($ingredientCount nguyên liệu)'
-                  : 'Gợi ý món'),
-          style: GoogleFonts.inter(
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-            fontSize: 15,
+        const SizedBox(width: 10),
+        Expanded(
+          flex: 2,
+          child: OutlinedButton.icon(
+            onPressed: isSavingPantry ? null : onSaveToPantry,
+            style: OutlinedButton.styleFrom(
+              minimumSize: const Size(0, 46),
+              backgroundColor: Colors.white.withValues(alpha: 0.94),
+              foregroundColor: const Color(0xFF15803D),
+              padding: const EdgeInsets.symmetric(horizontal: 10),
+              side: const BorderSide(color: Color(0xFFBBF7D0), width: 1.3),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            icon: isSavingPantry
+                ? const SizedBox(
+                    width: 15,
+                    height: 15,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Icon(Icons.kitchen_outlined, size: 18),
+            label: Text(
+              'Lưu tủ',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.inter(
+                fontWeight: FontWeight.w600,
+                fontSize: 13,
+              ),
+            ),
           ),
         ),
-      ),
+      ],
     );
   }
 }
@@ -1054,13 +1174,11 @@ class _InlineErrorCard extends StatelessWidget {
 class _ResultHeader extends StatelessWidget {
   const _ResultHeader({
     required this.count,
-    required this.sessionId,
     required this.isScanning,
     this.onAddTap,
   });
 
   final int count;
-  final String? sessionId;
   final bool isScanning;
   final VoidCallback? onAddTap;
 
@@ -1069,50 +1187,37 @@ class _ResultHeader extends StatelessWidget {
     return Row(
       children: <Widget>[
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: <Widget>[
-              Row(
-                children: <Widget>[
-                  Text(
-                    'Kết quả nhận diện ($count)',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF0F172A),
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  if (count > 0) ...<Widget>[
-                    const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFDCFCE7),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        '$count NL',
-                        style: GoogleFonts.inter(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                          color: const Color(0xFF166534),
-                        ),
-                      ),
-                    ),
-                  ],
-                ],
+              Text(
+                'Kết quả nhận diện ($count)',
+                style: GoogleFonts.inter(
+                  color: const Color(0xFF0F172A),
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              if (sessionId != null)
-                Text(
-                  'Session: $sessionId',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF64748B),
-                    fontSize: 11,
+              if (count > 0) ...<Widget>[
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFDCFCE7),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    '$count NL',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: const Color(0xFF166534),
+                    ),
                   ),
                 ),
+              ],
             ],
           ),
         ),
@@ -1297,7 +1402,10 @@ class _IngredientGridCard extends StatelessWidget {
             ),
             child: Center(
               child: Text(
-                item.ingredientIcon ?? '🥬',
+                IngredientIconUtils.resolveIcon(
+                  name: item.ingredientName ?? item.detectedName,
+                  rawIcon: item.ingredientIcon,
+                ),
                 style: const TextStyle(fontSize: 18),
               ),
             ),
@@ -1670,18 +1778,13 @@ class _BestRecipeCard extends StatelessWidget {
                       height: 160,
                       width: double.infinity,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) =>
-                          Container(
-                            height: 160,
-                            color: const Color(0xFFDCFCE7),
-                            child: const Center(
-                              child: Icon(
-                                Icons.restaurant,
-                                size: 48,
-                                color: Color(0xFF22C55E),
-                              ),
-                            ),
-                          ),
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        AppAssets.feastBanner,
+                        height: 160,
+                        width: double.infinity,
+                        fit: BoxFit.cover,
+                        cacheWidth: 720,
+                      ),
                     ),
                 ),
                 // Best match badge
@@ -1785,7 +1888,9 @@ class _BestRecipeCard extends StatelessWidget {
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          suggestion.difficulty!,
+                          RecipeFormatUtils.formatDifficulty(
+                            suggestion.difficulty!,
+                          ),
                           style: GoogleFonts.inter(
                             color: const Color(0xFF64748B),
                             fontSize: 12,
@@ -1978,15 +2083,12 @@ class _AlternativeRecipeCard extends StatelessWidget {
                       width: 100,
                       height: 100,
                       fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
+                      errorBuilder: (context, error, stackTrace) => Image.asset(
+                        AppAssets.feastBanner,
                         width: 100,
                         height: 100,
-                        color: const Color(0xFFF1F5F9),
-                        child: const Icon(
-                          Icons.restaurant,
-                          size: 32,
-                          color: Color(0xFF94A3B8),
-                        ),
+                        fit: BoxFit.cover,
+                        cacheWidth: 260,
                       ),
                     ),
             ),
@@ -2035,7 +2137,9 @@ class _AlternativeRecipeCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 3),
                           Text(
-                            recipe.difficulty!,
+                            RecipeFormatUtils.formatDifficulty(
+                              recipe.difficulty!,
+                            ),
                             style: GoogleFonts.inter(
                               color: const Color(0xFF64748B),
                               fontSize: 11,

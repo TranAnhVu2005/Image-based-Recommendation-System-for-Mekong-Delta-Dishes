@@ -2,12 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 
 class RecipeScreen extends StatefulWidget {
-  const RecipeScreen({super.key});
+  const RecipeScreen({super.key, this.initialIngredient});
+
+  final String? initialIngredient;
 
   @override
   State<RecipeScreen> createState() => _RecipeScreenState();
@@ -23,14 +27,31 @@ class _RecipeScreenState extends State<RecipeScreen> {
   String? _errorMessage;
 
   int _currentPage = 1;
+  int _totalCount = 0;
   bool _hasNextPage = true;
 
   String _selectedFilter = 'Tất cả';
+  String? _activeIngredientFilter;
 
   @override
   void initState() {
     super.initState();
+    final String initial = (widget.initialIngredient ?? '').trim();
+    _activeIngredientFilter = initial.isEmpty ? null : initial;
     _loadRecipes(reset: true);
+  }
+
+  @override
+  void didUpdateWidget(covariant RecipeScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    final String next = (widget.initialIngredient ?? '').trim();
+    final String prev = (oldWidget.initialIngredient ?? '').trim();
+    if (next != prev) {
+      setState(() {
+        _activeIngredientFilter = next.isEmpty ? null : next;
+      });
+      _loadRecipes(reset: true);
+    }
   }
 
   @override
@@ -39,80 +60,176 @@ class _RecipeScreenState extends State<RecipeScreen> {
     super.dispose();
   }
 
+  void _clearIngredientFilter() {
+    setState(() {
+      _activeIngredientFilter = null;
+    });
+    context.go(AppRoutes.recipe);
+    _loadRecipes(reset: true);
+  }
+
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      child: Column(
-        children: [
-          _buildSearchBox(),
-          const SizedBox(height: 16),
-          _buildFilterButtons(),
-          const SizedBox(height: 20),
-          _buildRecipeList(),
-          const SizedBox(height: 20),
-        ],
+    return RefreshIndicator(
+      onRefresh: () => _loadRecipes(reset: true),
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            _buildSearchBox(),
+            if (_activeIngredientFilter != null) ...<Widget>[
+              const SizedBox(height: 12),
+              _buildActiveIngredientBanner(),
+            ],
+            const SizedBox(height: 14),
+            _buildFilterButtons(),
+            if (!_isLoading && _errorMessage == null) ...<Widget>[
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Text(
+                  'Tìm thấy $_totalCount công thức',
+                  style: GoogleFonts.inter(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: const Color(0xFF4B5563),
+                  ),
+                ),
+              ),
+            ],
+            const SizedBox(height: 14),
+            _buildRecipeList(),
+            const SizedBox(height: 24),
+          ],
+        ),
       ),
     );
   }
 
   Widget _buildSearchBox() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 16, 24, 0),
-      child: TextField(
-        controller: _searchController,
-        textInputAction: TextInputAction.search,
-        onSubmitted: (_) => _loadRecipes(reset: true),
-        decoration: InputDecoration(
-          hintText: 'Tim mon an (vd: Spaghetti, Pho...)',
-          prefixIcon: const Icon(Icons.search),
-          suffixIcon: IconButton(
-            icon: const Icon(Icons.close),
-            onPressed: () {
-              if (_searchController.text.isEmpty) return;
-              _searchController.clear();
-              _loadRecipes(reset: true);
-            },
-          ),
-          filled: true,
-          fillColor: Colors.white,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16),
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-          ),
-          enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFFE5E7EB)),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(16),
-            borderSide: const BorderSide(color: Color(0xFF22C55E)),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          boxShadow: const <BoxShadow>[
+            BoxShadow(
+              color: Color(0x12000000),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: TextField(
+          controller: _searchController,
+          textInputAction: TextInputAction.search,
+          onSubmitted: (_) => _loadRecipes(reset: true),
+          decoration: InputDecoration(
+            hintText: 'Tìm món ăn (vd: Canh chua, Thịt kho...)',
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: Color(0xFF16A34A),
+            ),
+            suffixIcon: IconButton(
+              tooltip: 'Xóa từ khóa',
+              icon: const Icon(Icons.close_rounded),
+              onPressed: () {
+                if (_searchController.text.isEmpty) return;
+                _searchController.clear();
+                _loadRecipes(reset: true);
+              },
+            ),
+            filled: true,
+            fillColor: Colors.white.withValues(alpha: 0.96),
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
+            ),
           ),
         ),
       ),
     );
   }
 
+  Widget _buildActiveIngredientBanner() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: const Color(0xFFECFDF5),
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFA7F3D0)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: <Widget>[
+            const Icon(
+              Icons.eco_outlined,
+              size: 16,
+              color: Color(0xFF15803D),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                'Nguyên liệu: $_activeIngredientFilter',
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: const Color(0xFF15803D),
+                ),
+              ),
+            ),
+            const SizedBox(width: 6),
+            InkWell(
+              onTap: _clearIngredientFilter,
+              borderRadius: BorderRadius.circular(999),
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 16,
+                  color: Color(0xFF15803D),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildFilterButtons() {
-    final List<String> filters = <String>[
+    const List<String> filters = <String>[
       'Tất cả',
       'Dễ',
       'Trung bình',
+      'Khó',
       'Nổi bật',
     ];
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
-          children: List.generate(filters.length, (index) {
-            final filter = filters[index];
+          children: List<Widget>.generate(filters.length, (int index) {
+            final String filter = filters[index];
             final bool isSelected = _selectedFilter == filter;
 
             return Padding(
               padding: const EdgeInsets.only(right: 8),
-              child: FilterChip(
+              child: ChoiceChip(
                 label: Text(
                   filter,
                   style: GoogleFonts.inter(
@@ -120,14 +237,18 @@ class _RecipeScreenState extends State<RecipeScreen> {
                     color: isSelected ? Colors.white : const Color(0xFF1F2937),
                   ),
                 ),
-                backgroundColor: isSelected
-                    ? const Color(0xFF22C55E)
-                    : Colors.white,
+                selected: isSelected,
+                showCheckmark: false,
+                selectedColor: const Color(0xFF16A34A),
+                backgroundColor: Colors.white,
                 side: isSelected
                     ? BorderSide.none
                     : const BorderSide(color: Color(0xFFE5E7EB)),
-                onSelected: (selected) {
-                  if (!selected) return;
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                onSelected: (bool selected) {
+                  if (!selected || _selectedFilter == filter) return;
                   setState(() {
                     _selectedFilter = filter;
                   });
@@ -143,15 +264,17 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
   Widget _buildRecipeList() {
     if (_isLoading) {
-      return const Padding(
-        padding: EdgeInsets.only(top: 48),
-        child: CircularProgressIndicator(),
+      return const Center(
+        child: Padding(
+          padding: EdgeInsets.only(top: 48),
+          child: CircularProgressIndicator(),
+        ),
       );
     }
 
     if (_errorMessage != null) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -166,7 +289,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                 _errorMessage!,
                 style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               ElevatedButton(
                 onPressed: () => _loadRecipes(reset: true),
                 child: const Text('Thử lại'),
@@ -179,31 +302,60 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
     if (_recipes.isEmpty) {
       return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 24),
+        padding: const EdgeInsets.symmetric(horizontal: 20),
         child: Container(
           width: double.infinity,
-          padding: const EdgeInsets.all(20),
+          padding: const EdgeInsets.all(24),
           decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5E7EB)),
+            color: Colors.white.withValues(alpha: 0.95),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: const Color(0xFFE2ECE6)),
           ),
-          child: Text(
-            'Không tìm thấy công thức phù hợp.',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.inter(
-              fontSize: 14,
-              color: const Color(0xFF4B5563),
-            ),
+          child: Column(
+            children: <Widget>[
+              const Icon(
+                Icons.restaurant_menu_rounded,
+                size: 40,
+                color: Color(0xFF9CA3AF),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                _activeIngredientFilter != null
+                    ? 'Không tìm thấy công thức chứa "$_activeIngredientFilter".'
+                    : 'Không tìm thấy công thức phù hợp.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  color: const Color(0xFF4B5563),
+                ),
+              ),
+              if (_activeIngredientFilter != null ||
+                  _searchController.text.isNotEmpty ||
+                  _selectedFilter != 'Tất cả') ...<Widget>[
+                const SizedBox(height: 12),
+                OutlinedButton(
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() {
+                      _selectedFilter = 'Tất cả';
+                      _activeIngredientFilter = null;
+                    });
+                    context.go(AppRoutes.recipe);
+                    _loadRecipes(reset: true);
+                  },
+                  child: const Text('Xóa bộ lọc'),
+                ),
+              ],
+            ],
           ),
         ),
       );
     }
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 24),
+      padding: const EdgeInsets.symmetric(horizontal: 20),
       child: Column(
-        children: [
+        children: <Widget>[
           ...List<Widget>.generate(_recipes.length, (int index) {
             final Recipe recipe = _recipes[index];
             return Padding(
@@ -238,156 +390,233 @@ class _RecipeScreenState extends State<RecipeScreen> {
       rawUrl: recipe.imageUrl,
       recipeName: recipe.name,
     );
+    final String difficultyLabel = RecipeFormatUtils.formatDifficulty(
+      recipe.difficulty,
+    );
+    final Color difficultyBg = RecipeFormatUtils.difficultyBadgeColor(
+      recipe.difficulty,
+    );
+    final Color difficultyFg = RecipeFormatUtils.difficultyTextColor(
+      recipe.difficulty,
+    );
 
-    return InkWell(
-      borderRadius: BorderRadius.circular(24),
-      onTap: () {
-        if (recipe.id.isEmpty) return;
-        context.push(
-          '${AppRoutes.detailRecipeBase}/${Uri.encodeComponent(recipe.id)}',
-        );
-      },
-      child: Container(
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          border: Border.all(color: const Color(0xFFE5E7EB)),
-        ),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Stack(
-              children: [
-                _buildRecipeImage(image),
-                Positioned(
-                  top: 12,
-                  right: 12,
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
+    return Material(
+      color: Colors.white.withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(22),
+        onTap: () {
+          if (recipe.id.isEmpty) return;
+          context.push(
+            '${AppRoutes.detailRecipeBase}/${Uri.encodeComponent(recipe.id)}',
+          );
+        },
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            border: Border.all(color: const Color(0xFFE5ECE7)),
+            boxShadow: const <BoxShadow>[
+              BoxShadow(
+                color: Color(0x14000000),
+                blurRadius: 14,
+                offset: Offset(0, 5),
+              ),
+            ],
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Stack(
+                children: <Widget>[
+                  _buildRecipeImage(image),
+                  Positioned(
+                    top: 12,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 11,
+                        vertical: 5,
+                      ),
+                      decoration: BoxDecoration(
+                        color: difficultyBg.withValues(alpha: 0.95),
+                        borderRadius: BorderRadius.circular(999),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: <Widget>[
+                          Icon(
+                            Icons.speed_rounded,
+                            size: 13,
+                            color: difficultyFg,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            difficultyLabel,
+                            style: GoogleFonts.inter(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: difficultyFg,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.9),
-                      borderRadius: BorderRadius.circular(20),
+                  ),
+                  if (recipe.isFeatured)
+                    Positioned(
+                      top: 12,
+                      left: 12,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
+                          borderRadius: BorderRadius.circular(999),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            const Icon(
+                              Icons.star_rounded,
+                              size: 14,
+                              color: Color(0xFFD97706),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              'Nổi bật',
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFFB45309),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      recipe.name,
+                      style: GoogleFonts.inter(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF1F2937),
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Row(
+                      children: <Widget>[
                         const Icon(
-                          Icons.speed,
-                          size: 12,
-                          color: Color(0xFF1F2937),
+                          Icons.timer_outlined,
+                          size: 16,
+                          color: Color(0xFF6B7280),
                         ),
                         const SizedBox(width: 4),
                         Text(
-                          recipe.difficulty,
+                          '${recipe.cookTimeMinutes} phút',
                           style: GoogleFonts.inter(
-                            fontSize: 14,
-                            color: const Color(0xFF1F2937),
+                            fontSize: 13,
+                            color: const Color(0xFF4B5563),
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        const Icon(
+                          Icons.people_outline_rounded,
+                          size: 16,
+                          color: Color(0xFF6B7280),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${recipe.servings} người',
+                          style: GoogleFonts.inter(
+                            fontSize: 13,
+                            color: const Color(0xFF4B5563),
                           ),
                         ),
                       ],
                     ),
-                  ),
-                ),
-              ],
-            ),
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    recipe.name,
-                    style: GoogleFonts.inter(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w500,
-                      color: const Color(0xFF1F2937),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.star,
-                              size: 16,
-                              color: Color(0xFFFCD34D),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              recipe.rating?.toStringAsFixed(1) ?? '-',
-                              style: GoogleFonts.inter(fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Expanded(
-                        child: Row(
-                          children: [
-                            const Icon(
-                              Icons.timer,
-                              size: 16,
-                              color: Color(0xFF6B7280),
-                            ),
-                            const SizedBox(width: 4),
-                            Text(
-                              '${recipe.cookTimeMinutes} phút',
-                              style: GoogleFonts.inter(fontSize: 14),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  if (recipe.description.isNotEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(
+                    if (recipe.description.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Text(
                         recipe.description,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.inter(
                           fontSize: 13,
+                          height: 1.4,
                           color: const Color(0xFF6B7280),
                         ),
                       ),
-                    ),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: const Color(0xFFFEF08A).withValues(alpha: 0.5),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(
-                          Icons.restaurant,
-                          size: 14,
-                          color: Color(0xFFCA8A04),
-                        ),
-                        const SizedBox(width: 6),
-                        Text(
-                          recipe.isFeatured ? 'Món nổi bật' : 'Xem công thức',
-                          style: GoogleFonts.inter(
-                            fontSize: 12,
-                            color: const Color(0xFFCA8A04),
-                            fontWeight: FontWeight.w500,
+                    ],
+                    if (recipe.dietTags.isNotEmpty) ...<Widget>[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: recipe.dietTags.take(3).map((String tag) {
+                          return Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 9,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFECFDF5),
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              tag,
+                              style: GoogleFonts.inter(
+                                fontSize: 11,
+                                fontWeight: FontWeight.w500,
+                                color: const Color(0xFF15803D),
+                              ),
+                            ),
+                          );
+                        }).toList(),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFECFDF5),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: <Widget>[
+                          const Icon(
+                            Icons.restaurant_rounded,
+                            size: 15,
+                            color: Color(0xFF15803D),
                           ),
-                        ),
-                      ],
+                          const SizedBox(width: 6),
+                          Text(
+                            'Xem chi tiết công thức',
+                            style: GoogleFonts.inter(
+                              fontSize: 13,
+                              color: const Color(0xFF15803D),
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -397,7 +626,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
     return Image.network(
       imageUrl,
       width: double.infinity,
-      height: 200,
+      height: 196,
       fit: BoxFit.cover,
       loadingBuilder:
           (BuildContext context, Widget child, ImageChunkEvent? progress) {
@@ -407,7 +636,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
             return Container(
               width: double.infinity,
-              height: 200,
+              height: 196,
               color: const Color(0xFFF3F4F6),
               alignment: Alignment.center,
               child: const SizedBox(
@@ -419,16 +648,12 @@ class _RecipeScreenState extends State<RecipeScreen> {
           },
       errorBuilder:
           (BuildContext context, Object error, StackTrace? stackTrace) {
-            return Container(
+            return Image.asset(
+              AppAssets.feastBanner,
               width: double.infinity,
-              height: 200,
-              color: const Color(0xFFF3F4F6),
-              alignment: Alignment.center,
-              child: const Icon(
-                Icons.broken_image_outlined,
-                size: 40,
-                color: Color(0xFF9CA3AF),
-              ),
+              height: 196,
+              fit: BoxFit.cover,
+              cacheWidth: 720,
             );
           },
     );
@@ -449,6 +674,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         page: 1,
         perPage: 10,
         search: _searchController.text,
+        ingredient: _activeIngredientFilter,
         difficulty: _mapDifficultyFilter(_selectedFilter),
         isFeatured: _selectedFilter == 'Nổi bật' ? true : null,
       );
@@ -459,15 +685,16 @@ class _RecipeScreenState extends State<RecipeScreen> {
           ..clear()
           ..addAll(page.items);
         _currentPage = page.page;
+        _totalCount = page.total;
         _hasNextPage = page.hasNextPage;
         _isLoading = false;
       });
-    } catch (e) {
+    } catch (_) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage =
-            'Không thể tải danh sách công thức. Kiểm tra API_BASE_URL và thử lại.';
+            'Không thể tải danh sách công thức. Vui lòng kiểm tra kết nối máy chủ trong Cài đặt.';
       });
     }
   }
@@ -485,6 +712,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         page: nextPage,
         perPage: 10,
         search: _searchController.text,
+        ingredient: _activeIngredientFilter,
         difficulty: _mapDifficultyFilter(_selectedFilter),
         isFeatured: _selectedFilter == 'Nổi bật' ? true : null,
       );
@@ -493,6 +721,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
       setState(() {
         _recipes.addAll(page.items);
         _currentPage = page.page;
+        _totalCount = page.total;
         _hasNextPage = page.hasNextPage;
         _isLoadingMore = false;
       });
@@ -507,9 +736,11 @@ class _RecipeScreenState extends State<RecipeScreen> {
   String? _mapDifficultyFilter(String filterLabel) {
     switch (filterLabel) {
       case 'Dễ':
-        return 'Easy';
+        return 'easy';
       case 'Trung bình':
-        return 'Medium';
+        return 'medium';
+      case 'Khó':
+        return 'hard';
       default:
         return null;
     }

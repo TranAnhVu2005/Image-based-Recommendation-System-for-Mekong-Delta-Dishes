@@ -25,50 +25,54 @@ frontend_recomendation_system/lib/
 │   └── router/app_router.dart                 # AppRoutes + GoRouter
 ├── core/
 │   ├── config/
+│   │   ├── app_assets.dart                    # AppAssets (assets/img/app_logo.png, background.jpg, banan.jpg)
 │   │   ├── env_config.dart                    # EnvConfig (đọc .env qua flutter_dotenv, ưu tiên --dart-define)
 │   │   └── api_config.dart                    # ApiConfig (baseUrl, timeouts, paths, buildUri)
 │   ├── network/api_client.dart                # ApiClient HTTP dùng chung (không fallback đa host)
 │   └── utils/
+│       ├── ingredient_icon_utils.dart         # Chuẩn hóa icon 47 nguyên liệu & phân loại 32 lớp dataset AI
 │       ├── ingredient_match_utils.dart
+│       ├── recipe_format_utils.dart           # Chuẩn hóa độ khó & màu badge tiếng Việt
 │       └── recipe_image_utils.dart
 ├── shared/
 │   └── widgets/
-│       ├── app_bottom_nav_bar.dart
-│       └── app_header_bar.dart
+│       ├── app_bottom_nav_bar.dart            # Bottom nav 5 tab cốt lõi (nút Camera Quét AI nổi bật ở giữa)
+│       ├── app_header_bar.dart                # Header gọn 98px phủ texture banan.jpg, icon ngữ cảnh, nút Lịch sử (tab Quét) & Cài đặt
+│       └── app_screen_background.dart         # AppScreenBackground (nền background.jpg toàn app) & AppFeastBannerCard (banner banan.jpg)
 └── features/
     ├── home/                                  # Trang chủ (home.dart + presentation/screens/home_screen.dart)
     ├── ingredient/                            # Nguyên liệu & danh mục (data/models, data/services)
+    ├── pantry/                                # Tủ lạnh nguyên liệu (/api/pantry + gợi ý món từ tủ lạnh — tab chính)
     ├── recipe/                                # Công thức & gợi ý món (data/models, data/services, presentation/screens)
-    ├── scan/                                  # Quét ảnh & lịch sử quét (data/models, data/services, presentation/screens)
-    ├── chat/                                  # Trợ lý AI Chat (data/models, data/services, presentation/screens)
-    └── profile/                               # Hồ sơ, cài đặt, thông báo (presentation/screens)
+    ├── scan/                                  # Quét ảnh AI, lưu nhanh vào tủ lạnh & lịch sử quét
+    ├── chat/                                  # Trợ lý AI Chat RAG (data/models, data/services, presentation/screens)
+    └── profile/                               # Màn hình Hệ thống & Tiện ích (SettingsScreen: thống kê bếp, /health, lịch sử, đề tài)
 ```
 
-Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `ingredient.dart`, `recipe.dart`, `scan.dart`, `chat.dart`, `profile.dart`) để các module khác giao tiếp qua ranh giới rõ ràng.
+Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `ingredient.dart`, `pantry.dart`, `recipe.dart`, `scan.dart`, `chat.dart`, `profile.dart`) để các module khác giao tiếp qua ranh giới rõ ràng.
 
 ---
 
 ## 3. Hệ thống Routes (`lib/app/router/app_router.dart`)
 
-`initialLocation` hiện tại là `/recipe`.
+`initialLocation` hiện tại là `/home`.
 
-### Tab chính trong `ShellRoute` (có `AppHeaderBar` & `AppBottomNavBar`)
-| Index | Path | Screen | Tiêu đề |
-|---|---|---|---|
-| `0` | `/home` | `HomeScreen` | Trang chủ |
-| `1` | `/search` | `SearchScreen` | Quét |
-| `2` | `/recipe` | `RecipeScreen` | Công thức |
-| `3` | `/favorites` | `FavoritesScreen` | Chat AI |
-| `4` | `/profile` | `ProfileScreen` | Hồ sơ |
+### Tab chính trong `StatefulShellRoute.indexedStack` (giữ trạng thái từng tab, có `AppHeaderBar` & `AppBottomNavBar`)
+| Index | Path | Screen | Tiêu đề | Vai trò |
+|---|---|---|---|---|
+| `0` | `/home` | `HomeScreen` | Trang chủ (`Bếp Quê AI`) | Khám phá: tìm kiếm, Hero Banner (`Quét ảnh AI` + `Tủ lạnh`), 32 nguyên liệu AI, món gợi ý |
+| `1` | `/recipe` | `RecipeScreen` (hỗ trợ `?ingredient=...`) | Kho công thức | 96 món ăn truyền thống, tìm kiếm & lọc độ khó / nổi bật / nguyên liệu |
+| `2` *(Trung tâm)* | `/search` | `ScanScreen` | Quét nguyên liệu AI | Nút Camera trung tâm nổi bật — nhận diện `RF-DETR-Medium v5`, gợi ý món & lưu nhanh vào tủ lạnh |
+| `3` | `/pantry` | `PantryScreen` | Tủ lạnh nguyên liệu | Quản lý nguyên liệu sẵn có (`/api/pantry`) & gợi ý món 1 chạm |
+| `4` | `/favorites` | `ChatScreen` | Trợ lý Chat AI | Hỏi đáp nấu ăn RAG & thẻ món ăn tương tác |
 
-### Routes ngoài `ShellRoute`
-- `/settings` → `SettingsScreen`
-- `/detail-recipe/:recipeId` (query `matched`, `missing`) → `DetailRecipeScreen`
-- `/detail-step/:recipeId` (query `step`) → `DetailStepScreen`
-- `/notification` → `NotificationScreen`
-- `/history-recognize` → `HistoryRecognizeScreen`
+### Routes ngoài `StatefulShellRoute` (4 màn hình chuyên sâu, không hiện bottom nav gây xao nhãng)
+- `/detail-recipe/:recipeId` (query `matched`, `missing`) → `DetailRecipeScreen` (kèm thanh CTA dính đáy `Bắt đầu nấu`)
+- `/detail-step/:recipeId` (query `step`) → `DetailStepScreen` (chế độ nấu từng bước tập trung, thanh điều hướng `Bước trước / Bước tiếp`)
+- `/history-recognize` → `HistoryRecognizeScreen` (mở trực tiếp từ icon Lịch sử trên header tab Quét AI hoặc từ Cài đặt)
+- `/settings` → `SettingsScreen` (Hệ thống & Tiện ích: thống kê thật, kiểm tra `/health`, xóa lịch sử quét, thông tin đề tài `TSV2026-122`; route cũ `/profile` tự động redirect về `/settings`)
 
-*(Các route `/search` và `/favorites` trỏ trực tiếp tới `ScanScreen` và `ChatScreen`; các file wrapper/stub rỗng đã được loại bỏ, đồng thời `RecipeSuggestion` & `AlternativeRecipe` được đặt đúng về `features/recipe/data/models/recipe_suggestion.dart` để giữ phụ thuộc 1 chiều `scan → recipe`.)*
+*(Đã gỡ bỏ hoàn toàn `NotificationScreen` dữ liệu tĩnh giả và tab `ProfileScreen` dư thừa khi Phase 1 chưa có hệ thống tài khoản đăng nhập.)*
 
 ---
 
@@ -77,7 +81,8 @@ Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `in
 | Feature | Service | Endpoints sử dụng | Cơ chế Base URL |
 |---|---|---|---|
 | `ingredient` | `IngredientApiService` | `/api/ingredients`, `/api/categories` | `ApiClient` → `ApiConfig.baseUrl` |
-| `recipe` | `RecipeService` | `/api/recipes` (`/random`, list, detail) | `ApiClient` → `ApiConfig.baseUrl` |
+| `pantry` | `PantryApiService` | `GET/POST /api/pantry`, `DELETE /api/pantry/{id}` (header `X-User-Id`) | `ApiClient` → `ApiConfig.baseUrl` |
+| `recipe` | `RecipeService` | `/api/recipes` (`/random`, list + filter `ingredient`, detail) | `ApiClient` → `ApiConfig.baseUrl` |
 | `recipe` | `RecipeSuggestionApiService` | `POST /api/recipe/suggest` | `ApiClient` → `ApiConfig.baseUrl` (timeout 45s) |
 | `scan` | `ScanApiService` | `POST /api/scan` (`multipart/form-data`, header `X-User-Id`) | `ApiClient` → `ApiConfig.baseUrl` (timeout 60s) |
 | `scan` | `ScanLocalStorageService` | — | Lưu lịch sử quét trên máy qua `shared_preferences` |
