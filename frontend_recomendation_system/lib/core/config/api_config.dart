@@ -1,23 +1,13 @@
-import 'package:flutter/foundation.dart';
+import 'env_config.dart';
 
 class ApiConfig {
-  // Override with: flutter run --dart-define=API_BASE_URL=https://your-api-host
-  static const String _envBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: '',
-  );
+  /// Base URL được nạp từ `frontend_recomendation_system/.env` (`API_BASE_URL`),
+  /// có thể ghi đè lúc chạy bằng `--dart-define=API_BASE_URL=...`.
+  static String get baseUrl => EnvConfig.apiBaseUrl;
 
-  static String get baseUrl {
-    if (_envBaseUrl.isNotEmpty) {
-      return _envBaseUrl.replaceAll(RegExp(r'/+$'), '');
-    }
-
-    if (kIsWeb) {
-      return 'http://localhost:5000';
-    }
-
-    return 'http://127.0.0.1:5000';
-  }
+  static Duration get defaultTimeout => EnvConfig.apiTimeout;
+  static Duration get aiTimeout => EnvConfig.apiAiTimeout;
+  static Duration get scanTimeout => EnvConfig.apiScanTimeout;
 
   static Uri buildUri(String path, {Map<String, String>? query}) {
     final Uri uri = Uri.parse('$baseUrl$path');

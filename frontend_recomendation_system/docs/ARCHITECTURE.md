@@ -8,6 +8,7 @@
 
 - **Dart SDK:** `^3.11.1`
 - **Routing:** `go_router: ^14.8.1`
+- **Config (.env):** `flutter_dotenv: ^6.0.2` (nạp từ `frontend_recomendation_system/.env` qua `EnvConfig`)
 - **HTTP Client:** `http: ^1.2.2`
 - **Local Storage:** `shared_preferences: ^2.3.3`
 - **Media & UI:** `image_picker: ^1.1.2`, `flutter_svg: ^2.0.17`, `flutter_markdown: ^0.7.6`, `google_fonts: ^6.1.0`
@@ -18,12 +19,14 @@
 
 ```text
 frontend_recomendation_system/lib/
-├── main.dart                                  # Entrypoint gọi runApp(const MyApp())
+├── main.dart                                  # Entrypoint nạp EnvConfig.load() rồi gọi runApp(const MyApp())
 ├── app/
 │   ├── app.dart                               # MyApp (MaterialApp.router)
 │   └── router/app_router.dart                 # AppRoutes + GoRouter
 ├── core/
-│   ├── config/api_config.dart                 # ApiConfig (baseUrl, paths, buildUri)
+│   ├── config/
+│   │   ├── env_config.dart                    # EnvConfig (đọc .env qua flutter_dotenv, ưu tiên --dart-define)
+│   │   └── api_config.dart                    # ApiConfig (baseUrl, timeouts, paths, buildUri)
 │   ├── network/api_client.dart                # ApiClient HTTP dùng chung (không fallback đa host)
 │   └── utils/
 │       ├── ingredient_match_utils.dart
@@ -80,10 +83,10 @@ Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `in
 | `scan` | `ScanLocalStorageService` | — | Lưu lịch sử quét trên máy qua `shared_preferences` |
 | `chat` | `ChatService` | `/api/chat/sessions`, `/api/chat/sessions/<id>/messages` | `ApiClient` → `ApiConfig.baseUrl` |
 
-### Cấu hình `ApiConfig` (`lib/core/config/api_config.dart`) & `ApiClient` (`lib/core/network/api_client.dart`)
-- Truyền lúc chạy/build bằng `--dart-define=API_BASE_URL=http://...`.
-- Nếu không truyền: Web dùng `http://localhost:5000`; Mobile dùng `http://127.0.0.1:5000` (phù hợp `adb reverse tcp:5000 tcp:5000`, có thể truyền `--dart-define=API_BASE_URL=http://10.0.2.2:5000` cho Android Emulator).
-- Toàn bộ feature services dùng chung `ApiClient` gọi thẳng `ApiConfig.baseUrl` và parse đúng REST JSON contract (`data`, `pagination`, `user_message`/`assistant_message`), không còn vòng lặp fallback đa host hay đoán nhiều schema trùng lặp; `RecipeItem` và `RecipeApiService` đã được hợp nhất vào `Recipe` và `RecipeService`.
+### Cấu hình `EnvConfig` (`lib/core/config/env_config.dart`), `ApiConfig` & `ApiClient`
+- Khai báo biến môi trường trong `frontend_recomendation_system/.env` (copy từ `.env.example`, đã chặn trong `.gitignore`): `API_BASE_URL`, `API_TIMEOUT_SECONDS`, `API_AI_TIMEOUT_SECONDS`, `API_SCAN_TIMEOUT_SECONDS`.
+- Thứ tự ưu tiên đọc cấu hình: `--dart-define=API_BASE_URL=...` (cao nhất) → giá trị trong `.env` → mặc định theo nền tảng (Web `http://localhost:5000`, Mobile `http://127.0.0.1:5000`).
+- Toàn bộ feature services dùng chung `ApiClient` gọi thẳng `ApiConfig.baseUrl` và các timeout đọc từ `EnvConfig`, parse đúng REST JSON contract (`data`, `pagination`, `user_message`/`assistant_message`).
 
 ---
 

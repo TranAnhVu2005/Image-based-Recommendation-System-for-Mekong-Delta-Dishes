@@ -17,7 +17,7 @@ class RecipeSuggestionApiService {
     final Map<String, dynamic> body = await ApiClient.postJson(
       ApiConfig.recipeSuggestPath,
       body: payload,
-      timeout: const Duration(seconds: 45),
+      timeout: ApiConfig.aiTimeout,
     );
     final Map<String, dynamic> data =
         (body['data'] as Map<String, dynamic>?) ?? <String, dynamic>{};

@@ -16,7 +16,7 @@ class ScanApiService {
       bytes: imageBytes,
       fileName: fileName,
       headers: <String, String>{'X-User-Id': userId},
-      timeout: const Duration(seconds: 60),
+      timeout: ApiConfig.scanTimeout,
     );
 
     final Map<String, dynamic> data =

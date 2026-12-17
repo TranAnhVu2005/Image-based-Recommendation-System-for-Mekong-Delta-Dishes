@@ -15,13 +15,13 @@ class ApiClient {
     String path, {
     Map<String, String>? query,
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 15),
+    Duration? timeout,
     http.Client? client,
   }) async {
     final Uri uri = ApiConfig.buildUri(path, query: query);
     final http.Response response = await (client ?? _defaultClient)
         .get(uri, headers: headers)
-        .timeout(timeout);
+        .timeout(timeout ?? ApiConfig.defaultTimeout);
     return _decodeMapResponse(response);
   }
 
@@ -29,7 +29,7 @@ class ApiClient {
     String path, {
     Map<String, dynamic>? body,
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 45),
+    Duration? timeout,
     int? expectedStatus,
     http.Client? client,
   }) async {
@@ -44,20 +44,20 @@ class ApiClient {
           headers: mergedHeaders,
           body: jsonEncode(body ?? const <String, dynamic>{}),
         )
-        .timeout(timeout);
+        .timeout(timeout ?? ApiConfig.aiTimeout);
     return _decodeMapResponse(response, expectedStatus: expectedStatus);
   }
 
   static Future<void> delete(
     String path, {
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 15),
+    Duration? timeout,
     http.Client? client,
   }) async {
     final Uri uri = ApiConfig.buildUri(path);
     final http.Response response = await (client ?? _defaultClient)
         .delete(uri, headers: headers)
-        .timeout(timeout);
+        .timeout(timeout ?? ApiConfig.defaultTimeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_extractErrorMessage(response.statusCode, response.body));
     }
@@ -69,7 +69,7 @@ class ApiClient {
     required Uint8List bytes,
     required String fileName,
     Map<String, String>? headers,
-    Duration timeout = const Duration(seconds: 60),
+    Duration? timeout,
   }) async {
     final Uri uri = ApiConfig.buildUri(path);
     final http.MultipartRequest request = http.MultipartRequest('POST', uri);
@@ -80,7 +80,9 @@ class ApiClient {
       http.MultipartFile.fromBytes(fieldName, bytes, filename: fileName),
     );
 
-    final http.StreamedResponse streamed = await request.send().timeout(timeout);
+    final http.StreamedResponse streamed = await request
+        .send()
+        .timeout(timeout ?? ApiConfig.scanTimeout);
     final String bodyText = await streamed.stream.bytesToString();
     if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
       throw Exception(_extractErrorMessage(streamed.statusCode, bodyText));
