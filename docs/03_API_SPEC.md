@@ -1,12 +1,12 @@
-# 03. Đặc tả API Contract (`be_nckh` ↔ `backend_recomendation_system` ↔ `fe_nckh` ↔ `food-ai-service`)
+# 03. Đặc tả API Contract (`backend_recomendation_system` ↔ `frontend_recomendation_system` ↔ `food-ai-service`)
 
-> Đặc tả này được đối chiếu trực tiếp từ `be_nckh/app/api/*.py` và `fe_nckh/lib/services/*.dart`. Khi viết `backend_recomendation_system`, mọi URL, HTTP method, status code, query param, header và JSON property (`snake_case`) **PHẢI khớp 100%**.
+> Đặc tả REST JSON contract giữa `backend_recomendation_system/` (Spring Boot) và `frontend_recomendation_system/` (Flutter) + `food-ai-service`. Mọi URL, HTTP method, status code, query param, header và JSON property đều tuân thủ **`snake_case`**.
 
 ---
 
 ## 1. Quy ước chung & JSON Envelopes
 
-- **Base URL local:** `http://127.0.0.1:5000` (port `5000` để `fe_nckh` kết nối không cần sửa `ApiConfig`).
+- **Base URL local:** `http://127.0.0.1:5000` (port `5000` để `frontend_recomendation_system` kết nối không cần sửa `ApiConfig`).
 - **Naming strategy:** `snake_case` toàn bộ request/response JSON (`spring.jackson.property-naming-strategy=SNAKE_CASE`).
 - **Định danh người dùng (`UserIdResolver`):** Đọc header `X-User-Id` → fallback query param `user_id` → fallback `'anonymous'`.
 
@@ -32,7 +32,7 @@
    ```
 4. **Ngoại lệ tương thích tại `/api/recipe/*` (`RecipeSuggestionController`):**
    - Thành công: `{ "success": true, "data": { ... } }` (riêng `/health` trả `{ "success": true, "service_status": { "status": "healthy", "message": "..." } }`).
-   - Lỗi: Flask trả `{ "success": false, "error": "...", "detail": "..." }`. `backend_recomendation_system` **khuyến nghị trả cả `error` và `message`** (`{ "success": false, "error": "...", "message": "..." }`) để vừa tương thích `fe_nckh` (`body['error'] ?? body['message']`) vừa đồng nhất hệ thống.
+   - Lỗi: Flask trả `{ "success": false, "error": "...", "detail": "..." }`. `backend_recomendation_system` **khuyến nghị trả cả `error` và `message`** (`{ "success": false, "error": "...", "message": "..." }`) để vừa tương thích `frontend_recomendation_system` (`body['error'] ?? body['message']`) vừa đồng nhất hệ thống.
 
 ---
 
@@ -122,7 +122,7 @@
      - Format legacy: `{ "success": true, "data": { "ingredients": [...], "ai_suggestion": ... } }`
 2. **Recipe Suggest RAG (`POST ${AI_SERVICE_BASE_URL}/api/ai/recipe-suggest`):**
    - Request: `{ "user_ingredients": [...], "recipes": [...], "top_k": 5, "preferences": {...} }`.
-   - Response hợp lệ khi có `best_recipe` hoặc `recipe_id` (xem schema đầy đủ trong `be_nckh/app/dto/ai_service_contract.py`).
+   - Response hợp lệ khi có `best_recipe` hoặc `recipe_id` (xem xử lý chuẩn tại `RecipeSuggestionServiceImpl` và `AiServiceClient`).
 3. **Chat RAG:**
    - Tạo session: `POST ${AI_SERVICE_BASE_URL}/api/ai/chat/sessions` (`{ "title": "..." }`).
    - Gửi tin nhắn: `POST ${AI_SERVICE_BASE_URL}/api/ai/chat/sessions/{session_id}/messages` (`{ "message": "...", "recipes": [...], "user_pantry": [...] }`).

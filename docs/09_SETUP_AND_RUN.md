@@ -5,9 +5,9 @@
 ## 1. Yêu cầu môi trường
 
 - **MySQL / MariaDB** (XAMPP hoặc MySQL Server, database `nckh`)
-- **Java 17 (LTS) & Maven** (cho `backend_recomendation_system/` khi chuyển đổi)
-- **Python 3.10+** (khuyến nghị `3.11`, cho `be_nckh/` và `food-ai-service`)
-- **Flutter SDK** hỗ trợ Dart `^3.11.1` (cho `fe_nckh/`)
+- **Java 17 (LTS) & Maven** (cho `backend_recomendation_system/`)
+- **Python 3.10+** (cho `generate_init_sql.py` và `food-ai-service`)
+- **Flutter SDK** hỗ trợ Dart `^3.11.1` (cho `frontend_recomendation_system/`)
 
 ---
 
@@ -27,34 +27,9 @@ File SQL khởi tạo hoàn chỉnh từ đầu tới cuối nằm tại [`backe
 
 ---
 
-## 3. Chạy Backend
+## 3. Chạy Backend (`backend_recomendation_system` — Java Spring Boot)
 
-> Chỉ chạy **một trong hai** Backend (`be_nckh` hoặc `backend_recomendation_system`) trên port `5000` tại một thời điểm.
-
-### 3A. Chạy `be_nckh` (Flask — Baseline hiện tại)
-```powershell
-cd be_nckh
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-```
-Tạo `be_nckh/.env`:
-```env
-FLASK_ENV=development
-FLASK_HOST=0.0.0.0
-FLASK_PORT=5000
-FLASK_DEBUG=True
-DATABASE_URL=mysql+pymysql://root:@localhost:3306/nckh
-AI_SERVICE_BASE_URL=http://127.0.0.1:8000
-VISION_API_PROVIDER=food_ai_service
-VISION_API_ENDPOINT=http://127.0.0.1:8000/api/ai/analyze-image
-AI_SERVICE_TIMEOUT=60
-API_PUBLIC_URL=http://127.0.0.1:5000
-```
-Chạy server: `python run.py` → kiểm tra `http://127.0.0.1:5000/swagger/` và `http://127.0.0.1:5000/api/recipe/health`.
-
-### 3B. Chạy `backend_recomendation_system` (Java Spring Boot — Sau khi khởi tạo)
-Tạo `backend_recomendation_system/.env`:
+Tạo `backend_recomendation_system/.env` (tham khảo [`.env.example`](../backend_recomendation_system/.env.example)):
 ```env
 SERVER_PORT=5000
 DB_URL=jdbc:mysql://localhost:3306/nckh?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh
@@ -67,8 +42,10 @@ API_PUBLIC_URL=http://127.0.0.1:5000
 ```
 Chạy server trong `backend_recomendation_system/`:
 ```powershell
-.\mvnw.cmd spring-boot:run
+cd backend_recomendation_system
+mvn spring-boot:run
 ```
+Kiểm tra: `http://127.0.0.1:5000/health`, `http://127.0.0.1:5000/swagger/`, `http://127.0.0.1:5000/api/recipes`.
 
 ---
 
@@ -79,10 +56,10 @@ Chạy server trong `backend_recomendation_system/`:
 
 ---
 
-## 5. Chạy Frontend (`fe_nckh`)
+## 5. Chạy Frontend (`frontend_recomendation_system`)
 
 ```powershell
-cd fe_nckh
+cd frontend_recomendation_system
 flutter pub get
 ```
 - **Web / Chrome:** `flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000`
@@ -99,8 +76,7 @@ flutter pub get
 
 | Vấn đề | Nguyên nhân / Chi tiết | Cách xử lý |
 |---|---|---|
-| Kết nối DB sai mật khẩu ở Flask | `be_nckh/app/config.py` fallback `root:161104` khi thiếu `DATABASE_URL` | Luôn tạo `.env` với thông tin DB đúng |
-| `GET /health` trả `404` ở Flask | `be_nckh` chưa có route `/health` ở root | Dùng `/api/recipe/health` ở Flask; `backend_recomendation_system` sẽ bổ sung `/health` |
-| Quét ảnh trả `matched: false` | Nhãn tiếng Anh (`tomato`, `chickenegg`...) chưa có trong `ingredients.aliases` | Bổ sung `aliases` trong bảng `ingredients` cho đủ 32 lớp |
-| Lỗi `FOR UPDATE OF` trên MariaDB (Spring Boot) | Hibernate sinh cú pháp JPQL không tương thích MariaDB | Dùng native `SELECT ... FOR UPDATE` như quy định tại `02_DATABASE.md` |
-| Chat trên Android Emulator lỗi kết nối | `ChatService` dùng `ApiConfig.baseUrl`, không dùng `candidateBaseUrls` | Chạy `adb reverse tcp:5000 tcp:5000` hoặc truyền `--dart-define=API_BASE_URL=http://10.0.2.2:5000` |
+| Không kết nối được DB khi khởi động | Thiếu hoặc sai thông tin trong `backend_recomendation_system/.env` | Kiểm tra `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` và đảm bảo đã nạp `init_database.sql` |
+| Quét ảnh trả `matched: false` | Nhãn tiếng Anh chưa có trong `ingredients.aliases` | Nạp lại [`init_database.sql`](../backend_recomendation_system/database/init_database.sql) (đã điền sẵn đủ 32 lớp `RF-DETR`) |
+| Lỗi `FOR UPDATE OF` trên MariaDB | Hibernate sinh cú pháp JPQL không tương thích MariaDB | Đã dùng native `SELECT ... FOR UPDATE` trong `PantryItemRepository` |
+| Android Emulator không kết nối được `127.0.0.1:5000` | `ApiClient` gọi thẳng `ApiConfig.baseUrl` | Chạy `adb reverse tcp:5000 tcp:5000` hoặc truyền `--dart-define=API_BASE_URL=http://10.0.2.2:5000` |

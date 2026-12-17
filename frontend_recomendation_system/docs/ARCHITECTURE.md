@@ -1,6 +1,6 @@
-# Kiến trúc Frontend (`fe_nckh` — Flutter Feature-First)
+# Kiến trúc Frontend (`frontend_recomendation_system` — Flutter Feature-First)
 
-> Tài liệu mô tả cấu trúc **Feature-First** thực tế trong `fe_nckh/lib/` phục vụ phát triển giao diện rõ ràng, tách biệt theo từng nghiệp vụ và giữ đồng bộ API với `backend_recomendation_system` / `be_nckh`.
+> Tài liệu mô tả cấu trúc **Feature-First** thực tế trong `frontend_recomendation_system/lib/` phục vụ phát triển giao diện rõ ràng, tách biệt theo từng nghiệp vụ và giữ đồng bộ API với `backend_recomendation_system`.
 
 ---
 
@@ -14,10 +14,10 @@
 
 ---
 
-## 2. Cấu trúc thư mục Feature-First (`fe_nckh/lib/`)
+## 2. Cấu trúc thư mục Feature-First (`frontend_recomendation_system/lib/`)
 
 ```text
-fe_nckh/lib/
+frontend_recomendation_system/lib/
 ├── main.dart                                  # Entrypoint gọi runApp(const MyApp())
 ├── app/
 │   ├── app.dart                               # MyApp (MaterialApp.router)

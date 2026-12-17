@@ -1,6 +1,6 @@
 # 02. Mô hình Dữ liệu (`nckh`) & Đặc tả Ánh xạ JPA
 
-> Tài liệu mô tả schema MySQL `nckh` thực tế (`be_nckh/database.sql`, [`be_nckh/docs/DATABASE.md`](../be_nckh/docs/DATABASE.md)) và quy tắc ánh xạ 1-1 sang **Spring Data JPA / Hibernate** cho `backend_recomendation_system/`.
+> Tài liệu mô tả schema MySQL `nckh` ([`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql)) và quy tắc ánh xạ 1-1 sang **Spring Data JPA / Hibernate** cho `backend_recomendation_system/`.
 
 ---
 
@@ -11,7 +11,7 @@
 | Tên database | `nckh` |
 | Engine / Charset | `InnoDB` / `utf8mb4` (`utf8mb4_unicode_ci`) |
 | Nguồn dữ liệu | [`backend_recomendation_system/database/data_book.json`](../backend_recomendation_system/database/data_book.json) (`96` công thức, `47` nguyên liệu + đủ `32` RF-DETR aliases, `498` `recipe_ingredients`, `148` `recipe_steps`, `5` `ingredient_categories`) |
-| File SQL khởi tạo chuẩn (end-to-end) | [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) (sinh tự động bằng [`generate_init_sql.py`](../backend_recomendation_system/database/generate_init_sql.py); bản dump cũ tham chiếu: [`be_nckh/database.sql`](../be_nckh/database.sql)) |
+| File SQL khởi tạo chuẩn (end-to-end) | [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) (sinh tự động bằng [`generate_init_sql.py`](../backend_recomendation_system/database/generate_init_sql.py); bật `STRICT_TRANS_TABLES`, composite/covering indexes, domain `CHECK`, `FOREIGN_KEY_CHECKS = 1` trong `START TRANSACTION ... COMMIT`, `ANALYZE TABLE`) |
 | Ảnh món ăn tĩnh | `backend_recomendation_system/static/images/` (`96` ảnh `.jpg`, phục vụ tại `/static/images/<file>.jpg`) |
 
 ```mermaid
@@ -38,85 +38,85 @@ erDiagram
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | UUID hoặc `c1`..`c5` |
-| `slug` | `VARCHAR(50)` UNIQUE NOT NULL | `String slug` | Index |
+| `slug` | `VARCHAR(50)` UNIQUE NOT NULL | `String slug` | `uq_ingredient_categories_slug` |
 | `name` | `VARCHAR(100)` NOT NULL | `String name` | Tên danh mục |
 | `icon` | `VARCHAR(10)` NULL | `String icon` | Emoji |
-| `sort_order` | `INT` DEFAULT 0 | `Integer sortOrder` | Thứ tự hiển thị |
+| `sort_order` | `INT` DEFAULT 0 | `Integer sortOrder` | `ix_ingredient_categories_sort_order`, `CHECK (sort_order >= 0)` |
 
 ### 2.2. `ingredients` → `Ingredient`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | `ing-book-*` hoặc UUID |
-| `name` | `VARCHAR(100)` UNIQUE NOT NULL | `String name` | Index |
-| `icon` | `VARCHAR(10)` NOT NULL | `String icon` | Emoji |
-| `category_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne IngredientCategory category` | Tham chiếu `ingredient_categories.id` |
-| `image_url` | `TEXT` NULL | `String imageUrl` | Qua `MediaUrlResolver` khi trả JSON |
-| `is_popular` | `TINYINT(1)` DEFAULT 0 | `Boolean isPopular` | Index |
-| `aliases` | `JSON` NULL | `List<String> aliases` | `@JdbcTypeCode(SqlTypes.JSON)` — chứa tên tiếng Anh từ model AI |
-| `created_at` | `DATETIME` | `LocalDateTime createdAt` | |
+| `name` | `VARCHAR(100)` UNIQUE NOT NULL | `String name` | `uq_ingredients_name` |
+| `icon` | `VARCHAR(10)` NOT NULL | `String icon` | Emoji riêng theo từng nguyên liệu |
+| `category_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne IngredientCategory category` | `ON DELETE RESTRICT ON UPDATE CASCADE`; composite index `(category_id, name)` |
+| `image_url` | `TEXT` NULL | `String imageUrl` | `NULL` nếu chưa có file ảnh trong `static/images/`; qua `MediaUrlResolver` khi trả JSON |
+| `is_popular` | `TINYINT(1)` DEFAULT 0 | `Boolean isPopular` | Composite index `(is_popular, category_id)` |
+| `aliases` | `LONGTEXT` (`JSON_VALID`) NULL | `List<String> aliases` | `@Convert(JsonStringListConverter)` — chứa đủ `32` tên lớp RF-DETR + đồng nghĩa Nam Bộ |
+| `created_at` | `DATETIME` | `LocalDateTime createdAt` | Giãn cách 1s khi seed cho phân trang tất định |
 
 ### 2.3. `recipes` → `Recipe`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | `recipe-book-*` hoặc UUID |
-| `name` | `VARCHAR(200)` NOT NULL | `String name` | Index |
+| `name` | `VARCHAR(200)` NOT NULL | `String name` | `ix_recipes_name` |
 | `description` | `TEXT` NOT NULL | `String description` | |
-| `image_url` | `TEXT` NOT NULL | `String imageUrl` | Qua `MediaUrlResolver` khi trả JSON |
-| `cook_time_minutes` | `INT` NOT NULL | `Integer cookTimeMinutes` | |
-| `difficulty` | `VARCHAR(20)` NOT NULL | `String difficulty` | `easy`/`medium`/`hard` hoặc `De`/`Trung binh`/`Kho` |
-| `servings` | `INT` NOT NULL DEFAULT 2 | `Integer servings` | |
+| `image_url` | `TEXT` NOT NULL | `String imageUrl` | Khớp 1-1 với 96 ảnh `.jpg` trong `static/images/` |
+| `cook_time_minutes` | `INT` NOT NULL | `Integer cookTimeMinutes` | `ix_recipes_cook_time`, `CHECK (cook_time_minutes > 0)` |
+| `difficulty` | `VARCHAR(20)` NOT NULL | `String difficulty` | `ix_recipes_difficulty` + composite `(is_featured, difficulty)` |
+| `servings` | `INT` NOT NULL DEFAULT 2 | `Integer servings` | `CHECK (servings > 0)` |
 | `cuisine_type` | `VARCHAR(50)` NULL | `String cuisineType` | |
-| `diet_tags` | `JSON` NULL | `List<String> dietTags` | `@JdbcTypeCode(SqlTypes.JSON)` |
+| `diet_tags` | `LONGTEXT` (`JSON_VALID`) NULL | `List<String> dietTags` | `@Convert(JsonStringListConverter)` |
 | `source` | `TEXT` NULL | `String source` | Trích dẫn sách nguồn |
-| `is_featured` | `TINYINT(1)` DEFAULT 0 | `Boolean isFeatured` | Index |
-| `total_favorites` | `INT` DEFAULT 0 | `Integer totalFavorites` | |
-| `total_views` | `INT` DEFAULT 0 | `Integer totalViews` | |
-| `created_at` / `updated_at` | `DATETIME` | `LocalDateTime` | |
+| `is_featured` | `TINYINT(1)` DEFAULT 0 | `Boolean isFeatured` | Composite index `(is_featured, difficulty)` |
+| `total_favorites` | `INT` DEFAULT 0 | `Integer totalFavorites` | `CHECK (total_favorites >= 0)` |
+| `total_views` | `INT` DEFAULT 0 | `Integer totalViews` | `CHECK (total_views >= 0)` |
+| `created_at` / `updated_at` | `DATETIME` | `LocalDateTime` | `ix_recipes_created_at`; giãn cách 1s khi seed cho `ORDER BY created_at DESC` |
 
 ### 2.4. `recipe_ingredients` → `RecipeIngredient`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | |
-| `recipe_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne Recipe recipe` | `ON DELETE CASCADE` |
-| `ingredient_id` | `VARCHAR(36)` FK NULL | `@ManyToOne Ingredient ingredient` | `ON DELETE SET NULL` |
+| `recipe_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne Recipe recipe` | `ON DELETE CASCADE ON UPDATE CASCADE`; composite index `(recipe_id, sort_order)` |
+| `ingredient_id` | `VARCHAR(36)` FK NULL | `@ManyToOne Ingredient ingredient` | `ON DELETE SET NULL ON UPDATE CASCADE`; covering index `(ingredient_id, recipe_id)` |
 | `quantity` | `VARCHAR(50)` NOT NULL DEFAULT `''` | `String quantity` | |
 | `unit` | `VARCHAR(50)` NOT NULL DEFAULT `''` | `String unit` | |
 | `is_optional` | `TINYINT(1)` DEFAULT 0 | `Boolean isOptional` | |
-| `sort_order` | `INT` DEFAULT 0 | `Integer sortOrder` | Sắp xếp tăng dần |
+| `sort_order` | `INT` DEFAULT 0 | `Integer sortOrder` | `CHECK (sort_order >= 0)`, sắp xếp tăng dần |
 
 ### 2.5. `recipe_steps` → `RecipeStep`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | |
-| `recipe_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne Recipe recipe` | `ON DELETE CASCADE` |
-| `step_number` | `INT` NOT NULL | `Integer stepNumber` | Sắp xếp tăng dần |
+| `recipe_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne Recipe recipe` | `ON DELETE CASCADE ON UPDATE CASCADE`; phủ bởi `uq_recipe_steps_recipe_step (recipe_id, step_number)` |
+| `step_number` | `INT` NOT NULL | `Integer stepNumber` | `UNIQUE(recipe_id, step_number)`, `CHECK (step_number > 0)` |
 | `title` | `VARCHAR(200)` NULL | `String title` | |
 | `description` | `TEXT` NOT NULL | `String description` | |
 | `image_url` | `TEXT` NULL | `String imageUrl` | |
-| `duration_minutes` | `INT` NULL | `Integer durationMinutes` | |
+| `duration_minutes` | `INT` NULL | `Integer durationMinutes` | `CHECK (duration_minutes IS NULL OR duration_minutes >= 0)` |
 | `tip` | `TEXT` NULL | `String tip` | |
 
 ### 2.6. `pantry_items` → `PantryItem`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | |
-| `user_id` | `VARCHAR(64)` NOT NULL | `String userId` | Index; `UNIQUE(user_id, ingredient_id)` (`uq_pantry_user_ingredient`) |
-| `ingredient_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne(fetch = EAGER) Ingredient ingredient` | `ON DELETE CASCADE` |
+| `user_id` | `VARCHAR(64)` NOT NULL | `String userId` | `uq_pantry_user_ingredient (user_id, ingredient_id)` + `ix_pantry_items_user_created (user_id, created_at)` |
+| `ingredient_id` | `VARCHAR(36)` FK NOT NULL | `@ManyToOne(fetch = EAGER) Ingredient ingredient` | `ON DELETE CASCADE ON UPDATE CASCADE`; `ix_pantry_items_ingredient_id` |
 | `quantity` | `VARCHAR(50)` NOT NULL | `String quantity` | |
-| `created_at` / `updated_at` | `DATETIME` | `LocalDateTime` | |
+| `created_at` / `updated_at` | `DATETIME` | `LocalDateTime` | Phủ bởi composite index `(user_id, created_at)` |
 
 ### 2.7. `scan_sessions` → `ScanSession`
 | Cột SQL | Kiểu SQL | Field Java | Ghi chú |
 |---|---|---|---|
 | `id` | `VARCHAR(36)` PK | `String id` | UUID |
-| `user_id` | `VARCHAR(64)` NOT NULL | `String userId` | Index |
+| `user_id` | `VARCHAR(64)` NOT NULL | `String userId` | Composite index `ix_scan_sessions_user_created (user_id, created_at)` |
 | `image_name` | `VARCHAR(255)` NOT NULL | `String imageName` | |
 | `vision_provider` | `VARCHAR(50)` NOT NULL | `String visionProvider` | Mặc định `food_ai_service` |
-| `raw_detections` | `JSON` NOT NULL | `List<Map<String, Object>> rawDetections` | `@JdbcTypeCode(SqlTypes.JSON)` |
-| `matched_ingredients` | `JSON` NOT NULL | `List<Map<String, Object>> matchedIngredients` | `@JdbcTypeCode(SqlTypes.JSON)` |
-| `ai_suggestion` | `JSON` NULL | `Map<String, Object> aiSuggestion` | Legacy |
-| `recipe_suggestion` | `JSON` NULL | `Map<String, Object> recipeSuggestion` | Kết quả từ AI RAG hoặc DB ranking |
-| `created_at` | `DATETIME` NOT NULL | `LocalDateTime createdAt` | Index |
+| `raw_detections` | `LONGTEXT` (`JSON_VALID`) NOT NULL | `List<Map<String, Object>> rawDetections` | `@Convert(JsonMapListConverter)` |
+| `matched_ingredients` | `LONGTEXT` (`JSON_VALID`) NOT NULL | `List<Map<String, Object>> matchedIngredients` | `@Convert(JsonMapListConverter)` |
+| `ai_suggestion` | `LONGTEXT` (`JSON_VALID`) NULL | `Map<String, Object> aiSuggestion` | Legacy |
+| `recipe_suggestion` | `LONGTEXT` (`JSON_VALID`) NULL | `Map<String, Object> recipeSuggestion` | Kết quả từ AI RAG hoặc DB ranking |
+| `created_at` | `DATETIME` NOT NULL | `LocalDateTime createdAt` | Phủ bởi composite index `(user_id, created_at)` |
 
 ---
 
@@ -139,7 +139,7 @@ erDiagram
      List<Recipe> findDistinctByIngredientNames(@Param("ingredientNames") List<String> ingredientNames, Pageable pageable);
      ```
 4. **Cấu hình DDL:**
-   - Profile `dev`: `spring.jpa.hibernate.ddl-auto=validate` (hoặc `none`) vì bảng đã được tạo từ `be_nckh/database.sql`.
+   - Profile `dev`: `spring.jpa.hibernate.ddl-auto=validate` (hoặc `none`) vì bảng được khởi tạo từ `backend_recomendation_system/database/init_database.sql`.
    - Profile `prod`: bắt buộc `validate`. **Tuyệt đối không dùng `create-drop` hay `DROP DATABASE`.**
 
 ---

@@ -1,9 +1,9 @@
 -- =============================================================================
 -- TSV2026-122 — Script khởi tạo Cơ sở dữ liệu hoàn chỉnh (MySQL 8 / MariaDB)
--- Sinh tự động từ: database/data_book.json (2026-12-17 12:46:30)
+-- Sinh tự động từ: database/data_book.json (2026-12-17 13:18:45)
 -- Tương thích 100% với Spring Boot JPA Entities (spring.jpa.hibernate.ddl-auto=validate)
 -- =============================================================================
-drop database if exists `nckh`;
+
 CREATE DATABASE IF NOT EXISTS `nckh`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -12,6 +12,7 @@ USE `nckh`;
 
 SET NAMES utf8mb4;
 SET time_zone = '+07:00';
+SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION';
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- -----------------------------------------------------------------------------
@@ -26,7 +27,7 @@ DROP TABLE IF EXISTS `ingredients`;
 DROP TABLE IF EXISTS `ingredient_categories`;
 
 -- -----------------------------------------------------------------------------
--- 2. Khởi tạo cấu trúc 7 bảng chuẩn hóa (InnoDB, utf8mb4)
+-- 2. Khởi tạo cấu trúc 7 bảng chuẩn hóa (InnoDB, utf8mb4, composite indexes)
 -- -----------------------------------------------------------------------------
 CREATE TABLE `ingredient_categories` (
   `id` VARCHAR(36) NOT NULL,
@@ -35,7 +36,9 @@ CREATE TABLE `ingredient_categories` (
   `icon` VARCHAR(10) DEFAULT NULL,
   `sort_order` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `ix_ingredient_categories_slug` (`slug`)
+  UNIQUE KEY `uq_ingredient_categories_slug` (`slug`),
+  KEY `ix_ingredient_categories_sort_order` (`sort_order`),
+  CONSTRAINT `chk_ingredient_categories_sort_order` CHECK (`sort_order` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `ingredients` (
@@ -45,15 +48,15 @@ CREATE TABLE `ingredients` (
   `category_id` VARCHAR(36) NOT NULL,
   `image_url` TEXT DEFAULT NULL,
   `is_popular` TINYINT(1) NOT NULL DEFAULT 0,
-  `aliases` LONGTEXT DEFAULT NULL CHECK (JSON_VALID(`aliases`)),
+  `aliases` LONGTEXT DEFAULT NULL CHECK (`aliases` IS NULL OR JSON_VALID(`aliases`)),
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `ix_ingredients_name` (`name`),
-  KEY `ix_ingredients_is_popular` (`is_popular`),
-  KEY `ix_ingredients_category_id` (`category_id`),
+  UNIQUE KEY `uq_ingredients_name` (`name`),
+  KEY `ix_ingredients_category_name` (`category_id`, `name`),
+  KEY `ix_ingredients_popular_category` (`is_popular`, `category_id`),
   CONSTRAINT `fk_ingredients_category`
     FOREIGN KEY (`category_id`) REFERENCES `ingredient_categories` (`id`)
-    ON UPDATE CASCADE
+    ON DELETE RESTRICT ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `recipes` (
@@ -65,7 +68,7 @@ CREATE TABLE `recipes` (
   `difficulty` VARCHAR(20) NOT NULL,
   `servings` INT NOT NULL DEFAULT 2,
   `cuisine_type` VARCHAR(50) DEFAULT NULL,
-  `diet_tags` LONGTEXT DEFAULT NULL CHECK (JSON_VALID(`diet_tags`)),
+  `diet_tags` LONGTEXT DEFAULT NULL CHECK (`diet_tags` IS NULL OR JSON_VALID(`diet_tags`)),
   `source` TEXT DEFAULT NULL,
   `is_featured` TINYINT(1) NOT NULL DEFAULT 0,
   `total_favorites` INT NOT NULL DEFAULT 0,
@@ -74,8 +77,14 @@ CREATE TABLE `recipes` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_recipes_name` (`name`),
+  KEY `ix_recipes_created_at` (`created_at`),
+  KEY `ix_recipes_featured_difficulty` (`is_featured`, `difficulty`),
   KEY `ix_recipes_difficulty` (`difficulty`),
-  KEY `ix_recipes_is_featured` (`is_featured`)
+  KEY `ix_recipes_cook_time` (`cook_time_minutes`),
+  CONSTRAINT `chk_recipes_cook_time` CHECK (`cook_time_minutes` > 0),
+  CONSTRAINT `chk_recipes_servings` CHECK (`servings` > 0),
+  CONSTRAINT `chk_recipes_total_favorites` CHECK (`total_favorites` >= 0),
+  CONSTRAINT `chk_recipes_total_views` CHECK (`total_views` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `recipe_ingredients` (
@@ -87,12 +96,15 @@ CREATE TABLE `recipe_ingredients` (
   `is_optional` TINYINT(1) NOT NULL DEFAULT 0,
   `sort_order` INT NOT NULL DEFAULT 0,
   PRIMARY KEY (`id`),
-  KEY `ix_recipe_ingredients_recipe_id` (`recipe_id`),
-  KEY `ix_recipe_ingredients_ingredient_id` (`ingredient_id`),
+  KEY `ix_recipe_ingredients_recipe_sort` (`recipe_id`, `sort_order`),
+  KEY `ix_recipe_ingredients_ingredient_recipe` (`ingredient_id`, `recipe_id`),
   CONSTRAINT `fk_recipe_ingredients_recipe`
-    FOREIGN KEY (`recipe_id`) REFERENCES `recipes` (`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`recipe_id`) REFERENCES `recipes` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
   CONSTRAINT `fk_recipe_ingredients_ingredient`
-    FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`) ON DELETE SET NULL
+    FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`)
+    ON DELETE SET NULL ON UPDATE CASCADE,
+  CONSTRAINT `chk_recipe_ingredients_sort_order` CHECK (`sort_order` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `recipe_steps` (
@@ -106,9 +118,11 @@ CREATE TABLE `recipe_steps` (
   `tip` TEXT DEFAULT NULL,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_recipe_steps_recipe_step` (`recipe_id`, `step_number`),
-  KEY `ix_recipe_steps_recipe_id` (`recipe_id`),
   CONSTRAINT `fk_recipe_steps_recipe`
-    FOREIGN KEY (`recipe_id`) REFERENCES `recipes` (`id`) ON DELETE CASCADE
+    FOREIGN KEY (`recipe_id`) REFERENCES `recipes` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT `chk_recipe_steps_step_number` CHECK (`step_number` > 0),
+  CONSTRAINT `chk_recipe_steps_duration` CHECK (`duration_minutes` IS NULL OR `duration_minutes` >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `pantry_items` (
@@ -120,11 +134,11 @@ CREATE TABLE `pantry_items` (
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   UNIQUE KEY `uq_pantry_user_ingredient` (`user_id`, `ingredient_id`),
-  KEY `ix_pantry_items_user_id` (`user_id`),
+  KEY `ix_pantry_items_user_created` (`user_id`, `created_at`),
   KEY `ix_pantry_items_ingredient_id` (`ingredient_id`),
-  KEY `ix_pantry_items_created_at` (`created_at`),
   CONSTRAINT `fk_pantry_items_ingredient`
-    FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`) ON DELETE CASCADE
+    FOREIGN KEY (`ingredient_id`) REFERENCES `ingredients` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `scan_sessions` (
@@ -134,13 +148,17 @@ CREATE TABLE `scan_sessions` (
   `vision_provider` VARCHAR(50) NOT NULL DEFAULT 'food_ai_service',
   `raw_detections` LONGTEXT NOT NULL CHECK (JSON_VALID(`raw_detections`)),
   `matched_ingredients` LONGTEXT NOT NULL CHECK (JSON_VALID(`matched_ingredients`)),
-  `ai_suggestion` LONGTEXT DEFAULT NULL CHECK (JSON_VALID(`ai_suggestion`)),
-  `recipe_suggestion` LONGTEXT DEFAULT NULL CHECK (JSON_VALID(`recipe_suggestion`)),
+  `ai_suggestion` LONGTEXT DEFAULT NULL CHECK (`ai_suggestion` IS NULL OR JSON_VALID(`ai_suggestion`)),
+  `recipe_suggestion` LONGTEXT DEFAULT NULL CHECK (`recipe_suggestion` IS NULL OR JSON_VALID(`recipe_suggestion`)),
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  KEY `ix_scan_sessions_user_id` (`user_id`),
-  KEY `ix_scan_sessions_created_at` (`created_at`)
+  KEY `ix_scan_sessions_user_created` (`user_id`, `created_at`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Bật lại kiểm tra khóa ngoại trước khi nạp dữ liệu để MySQL xác thực 100% quan hệ FK
+SET FOREIGN_KEY_CHECKS = 1;
+
+START TRANSACTION;
 
 -- -----------------------------------------------------------------------------
 -- 3. Nạp dữ liệu mẫu: ingredient_categories (5 danh mục)
@@ -156,154 +174,154 @@ INSERT INTO `ingredient_categories` (`id`, `slug`, `name`, `icon`, `sort_order`)
 -- 4. Nạp dữ liệu mẫu: ingredients (47 nguyên liệu + 32 RF-DETR aliases)
 -- -----------------------------------------------------------------------------
 INSERT INTO `ingredients` (`id`, `name`, `icon`, `category_id`, `image_url`, `is_popular`, `aliases`, `created_at`) VALUES
-  ('ing-book-0001', 'Thịt bò', '🍗', 'c1', 'images/thit_bo.jpg', 1, '["beef", "bo", "bò", "thit bo"]', '2026-06-27 15:22:25'),
-  ('ing-book-0002', 'Hành tây', '🥬', 'c3', 'images/hanh_tay.jpg', 0, '["onion"]', '2026-06-27 15:22:25'),
-  ('ing-book-0003', 'Tỏi', '🥬', 'c3', 'images/toi.jpg', 1, '["garlic"]', '2026-06-27 15:22:25'),
-  ('ing-book-0004', 'Cà chua', '🥬', 'c3', 'images/ca_chua.jpg', 1, '["tomato"]', '2026-06-27 15:22:25'),
-  ('ing-book-0005', 'Rượu vang đỏ', '🧂', 'c5', 'images/ruou_vang_do.jpg', 0, '["red wine"]', '2026-06-27 15:22:25'),
-  ('ing-book-0006', 'Mỡ nước', '🧂', 'c5', 'images/mo_nuoc.jpg', 0, '["lard", "mo heo", "mỡ heo"]', '2026-06-27 15:22:25'),
-  ('ing-book-0007', 'Bột mì', '🍚', 'c4', 'images/bot_mi.jpg', 0, '["flour", "wheat flour"]', '2026-06-27 15:22:25'),
-  ('ing-book-0008', 'Muối', '🧂', 'c5', 'images/muoi.jpg', 0, '["salt"]', '2026-06-27 15:22:25'),
-  ('ing-book-0009', 'Hạt tiêu', '🧂', 'c5', 'images/hat_tieu.jpg', 0, '["pepper", "black pepper", "tieu", "tiêu"]', '2026-06-27 15:22:25'),
-  ('ing-book-0010', 'Đùi gà', '🍗', 'c1', 'images/dui_ga.jpg', 0, '["chickenleg", "chicken leg", "chicken drumstick"]', '2026-06-27 15:22:25'),
-  ('ing-book-0011', 'Bắp cải', '🥬', 'c3', 'images/bap_cai.jpg', 1, '["cabbage", "cai bap", "cải bắp"]', '2026-06-27 15:22:25'),
-  ('ing-book-0012', 'Cà rốt', '🥬', 'c3', 'images/ca_rot.jpg', 1, '["carrot"]', '2026-06-27 15:22:25'),
-  ('ing-book-0013', 'Gừng', '🥬', 'c3', 'images/gung.jpg', 0, '["ginger"]', '2026-06-27 15:22:25'),
-  ('ing-book-0014', 'Nước mắm', '🧂', 'c5', 'images/nuoc_mam.jpg', 0, '["fish sauce"]', '2026-06-27 15:22:25'),
-  ('ing-book-0015', 'Đường', '🧂', 'c5', 'images/duong.jpg', 0, '["sugar"]', '2026-06-27 15:22:25'),
-  ('ing-book-0016', 'Thịt lợn', '🍗', 'c1', 'images/thit_lon.jpg', 1, '["pork", "thit heo", "thịt heo", "suon heo", "sườn heo", "ba chi", "ba chỉ"]', '2026-06-27 15:22:25'),
-  ('ing-book-0017', 'Nước hàng', '🧂', 'c5', 'images/nuoc_hang.jpg', 0, '["caramel sauce", "nuoc mau", "nước màu"]', '2026-06-27 15:22:25'),
-  ('ing-book-0018', 'Trứng gà', '🥚', 'c2', 'images/trung_ga.jpg', 1, '["chickenegg", "chicken egg", "egg", "trung", "trứng"]', '2026-06-27 15:22:25'),
-  ('ing-book-0019', 'Hành lá', '🥬', 'c3', 'images/hanh_la.jpg', 1, '["scallion", "green onion", "spring onion", "hanh hoa", "hành hoa", "he", "hẹ"]', '2026-06-27 15:22:25'),
-  ('ing-book-0020', 'Dầu ăn', '🧂', 'c5', 'images/dau_an.jpg', 0, '["cooking oil", "oil"]', '2026-06-27 15:22:25'),
-  ('ing-book-0021', 'Mướp hương', '🥬', 'c3', 'images/muop_huong.jpg', 0, '["spongegourd", "sponge gourd", "loofah", "muop", "mướp"]', '2026-06-27 15:22:25'),
-  ('ing-book-0022', 'Tôm', '🍗', 'c1', 'images/tom.jpg', 1, '["shrimp", "prawn", "tom tuoi", "tôm tươi"]', '2026-06-27 15:22:25'),
-  ('ing-book-0023', 'Mì chính', '🧂', 'c5', 'images/mi_chinh.jpg', 0, '["msg", "bot ngot", "bột ngọt"]', '2026-06-27 15:22:25'),
-  ('ing-book-0024', 'Su su', '🥬', 'c3', 'images/su_su.jpg', 0, '["chayote"]', '2026-06-27 15:22:25'),
-  ('ing-book-0025', 'Đậu bắp', '🥬', 'c3', 'images/dau_bap.jpg', 0, '["okra"]', '2026-06-27 15:22:25'),
-  ('ing-book-0026', 'Bông cải xanh', '🥬', 'c3', 'images/bong_cai_xanh.jpg', 0, '["broccoli", "sup lo xanh", "súp lơ xanh"]', '2026-06-27 15:22:25'),
-  ('ing-book-0027', 'Đậu phụ', '🥬', 'c3', 'images/dau_phu.jpg', 1, '["tofu", "dau hu", "đậu hũ", "tau hu", "tàu hũ"]', '2026-06-27 15:22:25'),
-  ('ing-book-0028', 'Ớt chuông', '🥬', 'c3', 'images/ot_chuong.jpg', 0, '["bellpepper", "bell pepper", "ot da lat", "ớt đà lạt", "ot ngot", "ớt ngọt"]', '2026-06-27 15:22:25'),
-  ('ing-book-0029', 'Bí đao', '🥬', 'c3', 'images/bi_dao.jpg', 0, '["bottlegourd", "bottle gourd", "bi xanh", "bí xanh", "bau", "bầu"]', '2026-06-27 15:22:25'),
-  ('ing-book-0030', 'Hành khô', '🥬', 'c3', 'images/hanh_kho.jpg', 0, '["shallot", "hanh tim", "hành tím"]', '2026-06-27 15:22:25'),
-  ('ing-book-0031', 'Khoai tây', '🍚', 'c4', 'images/khoai_tay.jpg', 0, '["potato"]', '2026-06-27 15:22:25'),
-  ('ing-book-0032', 'Trứng vịt', '🥚', 'c2', 'images/trung_vit.jpg', 0, '["duckegg", "duck egg"]', '2026-06-27 15:22:25'),
-  ('ing-book-0033', 'Ngô', '🍚', 'c4', 'images/ngo.jpg', 0, '["corn", "bap", "bắp", "bap ngo", "bắp ngô"]', '2026-06-27 15:22:25'),
-  ('ing-book-0034', 'Thịt gà', '🍗', 'c1', 'images/thit_ga.jpg', 1, '["chicken", "ga", "gà"]', '2026-06-27 15:22:25'),
-  ('ing-book-0035', 'Cà tím', '🥬', 'c3', 'images/ca_tim.jpg', 0, '["eggplant", "aubergine"]', '2026-06-27 15:22:25'),
-  ('ing-book-0036', 'Củ cải', '🥬', 'c3', 'images/cu_cai.jpg', 0, '["radish", "daikon", "cu cai trang", "củ cải trắng"]', '2026-06-27 15:22:25'),
-  ('ing-book-0037', 'Bí đỏ', '🥬', 'c3', 'images/bi_do.jpg', 0, '["pumpkin", "bi ngo", "bí ngô"]', '2026-06-27 15:22:25'),
-  ('ing-book-0038', 'Mướp đắng', '🥬', 'c3', 'images/muop_dang.jpg', 1, '["bittergourd", "bitter gourd", "kho qua", "khổ qua"]', '2026-06-27 15:22:25'),
-  ('ing-book-0039', 'Khoai lang', '🍚', 'c4', 'images/khoai_lang.jpg', 0, '["sweetpotato", "sweet potato"]', '2026-06-27 15:22:25'),
-  ('ing-book-0040', 'Củ đậu', '🥬', 'c3', 'images/cu_dau.jpg', 0, '["jicama", "cu san", "củ sắn", "san nuoc", "sắn nước"]', '2026-06-27 15:22:25'),
-  ('ing-book-0041', 'Giấm', '🧂', 'c5', 'images/giam.jpg', 0, '["vinegar", "dam", "dấm"]', '2026-06-27 15:22:25'),
-  ('ing-book-0042', 'Súp lơ', '🥬', 'c3', 'images/sup_lo.jpg', 0, '["cauliflower", "sup lo trang", "súp lơ trắng", "bong cai trang", "bông cải trắng"]', '2026-06-27 15:22:25'),
-  ('ing-book-0043', 'Cánh gà', '🍗', 'c1', 'images/canh_ga.jpg', 0, '["chickenwin", "chickenwing", "chicken wing"]', '2026-06-27 15:22:25'),
-  ('ing-book-0044', 'Dưa chuột', '🥬', 'c3', 'images/dua_chuot.jpg', 0, '["cucumber", "dua leo", "dưa leo"]', '2026-06-27 15:22:25'),
-  ('ing-book-0045', 'Hạt nêm', '🧂', 'c5', 'images/hat_nem.jpg', 0, '["seasoning powder"]', '2026-06-27 15:22:25'),
-  ('ing-book-0046', 'Mắm tôm', '🧂', 'c5', 'images/mam_tom.jpg', 0, '["shrimp paste"]', '2026-06-27 15:22:25'),
-  ('ing-book-0047', 'Xì dầu', '🧂', 'c5', 'images/xi_dau.jpg', 0, '["soy sauce", "nuoc tuong", "nước tương"]', '2026-06-27 15:22:25');
+  ('ing-book-0001', 'Thịt bò', '🥩', 'c1', NULL, 1, '["beef", "bo", "bò", "thit bo"]', '2026-06-27 15:00:47'),
+  ('ing-book-0002', 'Hành tây', '🧅', 'c3', NULL, 0, '["onion"]', '2026-06-27 15:00:46'),
+  ('ing-book-0003', 'Tỏi', '🧄', 'c3', NULL, 1, '["garlic"]', '2026-06-27 15:00:45'),
+  ('ing-book-0004', 'Cà chua', '🍅', 'c3', NULL, 1, '["tomato"]', '2026-06-27 15:00:44'),
+  ('ing-book-0005', 'Rượu vang đỏ', '🍷', 'c5', NULL, 0, '["red wine"]', '2026-06-27 15:00:43'),
+  ('ing-book-0006', 'Mỡ nước', '🧈', 'c5', NULL, 0, '["lard", "mo heo", "mỡ heo"]', '2026-06-27 15:00:42'),
+  ('ing-book-0007', 'Bột mì', '🌾', 'c4', NULL, 0, '["flour", "wheat flour"]', '2026-06-27 15:00:41'),
+  ('ing-book-0008', 'Muối', '🧂', 'c5', NULL, 0, '["salt"]', '2026-06-27 15:00:40'),
+  ('ing-book-0009', 'Hạt tiêu', '🧂', 'c5', NULL, 0, '["pepper", "black pepper", "tieu", "tiêu"]', '2026-06-27 15:00:39'),
+  ('ing-book-0010', 'Đùi gà', '🍗', 'c1', NULL, 0, '["chickenleg", "chicken leg", "chicken drumstick"]', '2026-06-27 15:00:38'),
+  ('ing-book-0011', 'Bắp cải', '🥬', 'c3', NULL, 1, '["cabbage", "cai bap", "cải bắp"]', '2026-06-27 15:00:37'),
+  ('ing-book-0012', 'Cà rốt', '🥕', 'c3', NULL, 1, '["carrot"]', '2026-06-27 15:00:36'),
+  ('ing-book-0013', 'Gừng', '🌿', 'c3', NULL, 0, '["ginger"]', '2026-06-27 15:00:35'),
+  ('ing-book-0014', 'Nước mắm', '🍾', 'c5', NULL, 0, '["fish sauce"]', '2026-06-27 15:00:34'),
+  ('ing-book-0015', 'Đường', '🧂', 'c5', NULL, 0, '["sugar"]', '2026-06-27 15:00:33'),
+  ('ing-book-0016', 'Thịt lợn', '🥩', 'c1', NULL, 1, '["pork", "thit heo", "thịt heo", "suon heo", "sườn heo", "ba chi", "ba chỉ"]', '2026-06-27 15:00:32'),
+  ('ing-book-0017', 'Nước hàng', '🍯', 'c5', NULL, 0, '["caramel sauce", "nuoc mau", "nước màu"]', '2026-06-27 15:00:31'),
+  ('ing-book-0018', 'Trứng gà', '🥚', 'c2', NULL, 1, '["chickenegg", "chicken egg", "egg", "trung", "trứng"]', '2026-06-27 15:00:30'),
+  ('ing-book-0019', 'Hành lá', '🌿', 'c3', NULL, 1, '["scallion", "green onion", "spring onion", "hanh hoa", "hành hoa", "he", "hẹ"]', '2026-06-27 15:00:29'),
+  ('ing-book-0020', 'Dầu ăn', '🍾', 'c5', NULL, 0, '["cooking oil", "oil"]', '2026-06-27 15:00:28'),
+  ('ing-book-0021', 'Mướp hương', '🥒', 'c3', NULL, 0, '["spongegourd", "sponge gourd", "loofah", "muop", "mướp"]', '2026-06-27 15:00:27'),
+  ('ing-book-0022', 'Tôm', '🦐', 'c1', NULL, 1, '["shrimp", "prawn", "tom tuoi", "tôm tươi"]', '2026-06-27 15:00:26'),
+  ('ing-book-0023', 'Mì chính', '🧂', 'c5', NULL, 0, '["msg", "bot ngot", "bột ngọt"]', '2026-06-27 15:00:25'),
+  ('ing-book-0024', 'Su su', '🥬', 'c3', NULL, 0, '["chayote"]', '2026-06-27 15:00:24'),
+  ('ing-book-0025', 'Đậu bắp', '🥒', 'c3', NULL, 0, '["okra"]', '2026-06-27 15:00:23'),
+  ('ing-book-0026', 'Bông cải xanh', '🥦', 'c3', NULL, 0, '["broccoli", "sup lo xanh", "súp lơ xanh"]', '2026-06-27 15:00:22'),
+  ('ing-book-0027', 'Đậu phụ', '🥬', 'c3', NULL, 1, '["tofu", "dau hu", "đậu hũ", "tau hu", "tàu hũ"]', '2026-06-27 15:00:21'),
+  ('ing-book-0028', 'Ớt chuông', '🌶', 'c3', NULL, 0, '["bellpepper", "bell pepper", "ot da lat", "ớt đà lạt", "ot ngot", "ớt ngọt"]', '2026-06-27 15:00:20'),
+  ('ing-book-0029', 'Bí đao', '🥒', 'c3', NULL, 0, '["bottlegourd", "bottle gourd", "bi xanh", "bí xanh", "bau", "bầu"]', '2026-06-27 15:00:19'),
+  ('ing-book-0030', 'Hành khô', '🧅', 'c3', NULL, 0, '["shallot", "hanh tim", "hành tím"]', '2026-06-27 15:00:18'),
+  ('ing-book-0031', 'Khoai tây', '🥔', 'c4', NULL, 0, '["potato"]', '2026-06-27 15:00:17'),
+  ('ing-book-0032', 'Trứng vịt', '🥚', 'c2', NULL, 0, '["duckegg", "duck egg"]', '2026-06-27 15:00:16'),
+  ('ing-book-0033', 'Ngô', '🌽', 'c4', NULL, 0, '["corn", "bap", "bắp", "bap ngo", "bắp ngô"]', '2026-06-27 15:00:15'),
+  ('ing-book-0034', 'Thịt gà', '🍗', 'c1', NULL, 1, '["chicken", "ga", "gà"]', '2026-06-27 15:00:14'),
+  ('ing-book-0035', 'Cà tím', '🍆', 'c3', NULL, 0, '["eggplant", "aubergine"]', '2026-06-27 15:00:13'),
+  ('ing-book-0036', 'Củ cải', '🌱', 'c3', NULL, 0, '["radish", "daikon", "cu cai trang", "củ cải trắng"]', '2026-06-27 15:00:12'),
+  ('ing-book-0037', 'Bí đỏ', '🎃', 'c3', NULL, 0, '["pumpkin", "bi ngo", "bí ngô"]', '2026-06-27 15:00:11'),
+  ('ing-book-0038', 'Mướp đắng', '🥒', 'c3', NULL, 1, '["bittergourd", "bitter gourd", "kho qua", "khổ qua"]', '2026-06-27 15:00:10'),
+  ('ing-book-0039', 'Khoai lang', '🍠', 'c4', NULL, 0, '["sweetpotato", "sweet potato"]', '2026-06-27 15:00:09'),
+  ('ing-book-0040', 'Củ đậu', '🌱', 'c3', NULL, 0, '["jicama", "cu san", "củ sắn", "san nuoc", "sắn nước"]', '2026-06-27 15:00:08'),
+  ('ing-book-0041', 'Giấm', '🍾', 'c5', NULL, 0, '["vinegar", "dam", "dấm"]', '2026-06-27 15:00:07'),
+  ('ing-book-0042', 'Súp lơ', '🥦', 'c3', NULL, 0, '["cauliflower", "sup lo trang", "súp lơ trắng", "bong cai trang", "bông cải trắng"]', '2026-06-27 15:00:06'),
+  ('ing-book-0043', 'Cánh gà', '🍗', 'c1', NULL, 0, '["chickenwin", "chickenwing", "chicken wing"]', '2026-06-27 15:00:05'),
+  ('ing-book-0044', 'Dưa chuột', '🥒', 'c3', NULL, 0, '["cucumber", "dua leo", "dưa leo"]', '2026-06-27 15:00:04'),
+  ('ing-book-0045', 'Hạt nêm', '🧂', 'c5', NULL, 0, '["seasoning powder"]', '2026-06-27 15:00:03'),
+  ('ing-book-0046', 'Mắm tôm', '🦐', 'c5', NULL, 0, '["shrimp paste"]', '2026-06-27 15:00:02'),
+  ('ing-book-0047', 'Xì dầu', '🍾', 'c5', NULL, 0, '["soy sauce", "nuoc tuong", "nước tương"]', '2026-06-27 15:00:01');
 
 -- -----------------------------------------------------------------------------
 -- 5. Nạp dữ liệu mẫu: recipes (96 công thức)
 -- -----------------------------------------------------------------------------
 INSERT INTO `recipes` (`id`, `name`, `description`, `image_url`, `cook_time_minutes`, `difficulty`, `servings`, `cuisine_type`, `diet_tags`, `source`, `is_featured`, `total_favorites`, `total_views`, `created_at`, `updated_at`) VALUES
-  ('recipe-book-0001', 'Thịt bò nấu sốt vang', 'Thịt bò chín mềm, nước sốt màu hồng nâu, thơm mùi tỏi và hành tây.', 'images/thit_bo_nau_sot_vang.jpg', 18, 'medium', 4, 'Vietnamese', '["Món mặn", "Thịt bò"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 103', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0002', 'Cơm gà (Đùi gà hấp)', 'Đùi gà được hấp cách thủy để giữ nguyên vị ngọt tự nhiên, ăn kèm rau củ.', 'images/com_ga_dui_ga_hap.jpg', 30, 'medium', 1, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 203', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0003', 'Thịt lợn kho tiêu', 'Món mặn truyền thống với nước kho sánh đặc, cay nồng đậm đà.', 'images/thit_lon_kho_tieu.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 21', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0004', 'Canh mây cà chua', 'Món canh rực rỡ sắc đỏ của cà chua và sợi trứng gà vàng óng như mây.', 'images/canh_may_ca_chua.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 121', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0005', 'Canh mướp hương nấu tôm', 'Vị ngọt thanh khiết từ mướp hương hòa quyện cùng tôm tươi.', 'images/canh_muop_huong_nau_tom.jpg', 10, 'easy', 3, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 36', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0006', 'Su su xào tỏi phi', 'Món xào giữ được độ xanh giòn của su su và mùi thơm lừng của tỏi phi.', 'images/su_su_xao_toi_phi.jpg', 8, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 33', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0007', 'Đậu bắp luộc', 'Món ăn thanh đạm, giữ nguyên màu xanh và vị ngọt của đậu bắp.', 'images/dau_bap_luoc.jpg', 5, 'easy', 2, 'Vietnamese', '["Món luộc"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 10', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0008', 'Trứng gà cuộn tôm thịt', 'Lớp trứng vàng bao bọc nhân tôm thịt dai ngọt, hấp chín thơm ngon.', 'images/trung_ga_cuon_tom_thit.jpg', 20, 'medium', 2, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 53', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0009', 'Bầu dục xào bông cải xanh', 'Món xào bổ dưỡng với bông cải xanh giòn và bầu dục lợn mềm thơm.', 'images/bau_duc_xao_bong_cai_xanh.jpg', 30, 'medium', 4, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 93', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0010', 'Bắp cải luộc chấm trứng gà', 'Món luộc thanh đạm giữ nguyên vị ngọt tự nhiên của rau bắp cải.', 'images/bap_cai_luoc_cham_trung_ga.jpg', 10, 'easy', 2, 'Vietnamese', '["Món luộc"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0011', 'Canh hẹ nấu đậu phụ trắng', 'Món canh thanh mát với đậu phụ mềm và hẹ xanh tốt cho sức khỏe.', 'images/canh_he_nau_dau_phu_trang.jpg', 5, 'easy', 4, 'Vietnamese', '["Canh", "Thanh nhiệt"]', 'Nấu ăn Gia Đình Miền Nam, trang 89', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0012', 'Thịt bò xào ớt Đà Lạt', 'Thịt bò thăn mềm xào cùng ớt chuông giòn ngọt và cà chua.', 'images/thit_bo_xao_ot_da_lat.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 98', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0013', 'Bầu xào tôm thịt', 'Bầu thanh mát kết hợp cùng tôm tươi và thịt lợn nạc vai.', 'images/bau_xao_tom_thit.jpg', 30, 'easy', 4, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 37', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0014', 'Canh sườn khoai tây cà rốt', 'Nước canh ngọt từ sườn lợn, khoai tây bùi và cà rốt chín nhừ.', 'images/canh_suon_khoai_tay_ca_rot.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 119', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0015', 'Trứng vịt nhồi thịt', 'Trứng vịt luộc nhồi thịt lợn băm, rán vàng rồi rim xốt cà chua.', 'images/trung_vit_nhoi_thit.jpg', 30, 'medium', 3, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 54', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0016', 'Ngô xào tôm', 'Vị ngọt của ngô non hòa quyện cùng vị đậm đà của tôm khô và hành lá.', 'images/ngo_xao_tom.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 77', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0017', 'Canh bí đao nấu tôm thịt', 'Món canh giải nhiệt ngọt mát với tôm tươi và thịt lợn nạc.', 'images/canh_bi_dao_nau_tom_thit.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0018', 'Gà rang gừng', 'Thịt gà săn chắc, thơm nồng mùi gừng tươi và nước mắm đậm đà.', 'images/ga_rang_gung.jpg', 30, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 19', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0019', 'Bông cải xanh xào thịt bò', 'Bông cải xanh giòn và thịt bò mềm đậm đà vị tỏi phi.', 'images/bong_cai_xanh_xao_thit_bo.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu ăn Gia Đình Miền Nam, trang 158', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0020', 'Cà tím nướng mỡ hành', 'Cà tím nướng thơm mùi khói quyện cùng mỡ hành tỏi béo ngậy.', 'images/ca_tim_nuong_mo_hanh.jpg', 30, 'easy', 2, 'Vietnamese', '["Món nướng"]', 'Nấu ăn Gia Đình Miền Nam, trang 163', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0021', 'Thịt lợn rang hành hoa', 'Thịt lợn nạc rang cháy cạnh thơm lừng mùi hành lá và tiêu.', 'images/thit_lon_rang_hanh_hoa.jpg', 30, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 188', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0022', 'Bí xanh xào tỏi', 'Bí đao giòn ngọt thơm mùi tỏi phi, đĩa xào khô ráo.', 'images/bi_xanh_xao_toi.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0023', 'Mướp xào thịt bò', 'Mướp xanh tươi xào cùng thịt bò mềm thơm mùi tỏi phi.', 'images/muop_xao_thit_bo.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 187', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0024', 'Canh bắp cải thịt lợn', 'Vị ngọt tự nhiên từ rau bắp cải và thịt lợn nạc băm.', 'images/canh_bap_cai_thit_lon.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 29', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0025', 'Củ cải trắng kho thịt', 'Thịt lợn đậm đà thấm vị ngọt thanh của củ cải trắng.', 'images/cu_cai_trang_kho_thit.jpg', 30, 'medium', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 84', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0026', 'Bí đỏ xào tôm', 'Bí đỏ bùi dẻo xào cùng tôm tươi và hành lá thơm nức.', 'images/bi_do_xao_tom.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 42', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0027', 'Nộm mướp đắng cà rốt', 'Vị đắng thanh của khổ qua quyện cùng vị ngọt bùi của khoai lang và cà rốt.', 'images/nom_muop_dang_ca_rot.jpg', 30, 'easy', 4, 'Vietnamese', '["Món nộm"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 177', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0028', 'Canh bí đỏ nấu tôm', 'Nước canh ngọt lịm từ tôm tươi và bí đỏ dẻo bùi.', 'images/canh_bi_do_nau_tom.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0029', 'Su su xào tôm', 'Món xào thanh đạm với su su giòn và vị ngọt từ tôm tươi.', 'images/su_su_xao_tom.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0030', 'Canh cải nấu thăn lợn trứng gà', 'Nước canh trong, vị ngọt từ thịt thăn và màu vàng đẹp mắt của trứng.', 'images/canh_cai_nau_than_lon_trung_ga.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 28', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0031', 'Củ cải hấp thịt lợn', 'Củ cải trắng mềm mượt cuộn thịt băm, ngọt thanh tự nhiên.', 'images/cu_cai_hap_thit_lon.jpg', 30, 'medium', 2, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 35', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0032', 'Bí xanh nấu thịt viên', 'Thịt băm viên tròn ngọt đậm đà trong khoanh bí xanh mát.', 'images/bi_xanh_nau_thit_vien.jpg', 30, 'medium', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 117', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0033', 'Dưa sắn (Củ đậu muối)', 'Món dưa muối giòn sần sật, thơm và chua dịu từ củ đậu và tỏi ớt.', 'images/dua_san_cu_dau_muoi.jpg', 30, 'easy', 2, 'Vietnamese', '["Món muối"]', '555 món ăn Việt Nam, trang 54', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0034', 'Cơm gà xào sả ớt', 'Đùi gà xào cay nồng với sả, ớt và tỏi phi thơm.', 'images/com_ga_xao_sa_ot.jpg', 30, 'medium', 4, 'Vietnamese', '["Món chính"]', 'Nấu ăn Gia Đình Miền Nam, trang 51', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0035', 'Súp lơ trắng xào tôm', 'Súp lơ giòn ngọt xào cùng tôm tươi hồng hào bắt mắt.', 'images/sup_lo_trang_xao_tom.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 93', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0036', 'Cà tím xào tỏi', 'Cà tím mềm mượt, thấm đẫm vị tỏi phi vàng thơm.', 'images/ca_tim_xao_toi.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 49', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0037', 'Trứng rán hành hoa', 'Món ăn quốc dân nhanh gọn, thơm mùi hành lá tơi xốp.', 'images/trung_ran_hanh_hoa.jpg', 30, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 52', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0038', 'Thịt bò xào su su', 'Thịt bò thăn mềm ngọt xào cùng su su xanh giòn.', 'images/thit_bo_xao_su_su.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 99', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0039', 'Gà hấp trứng', 'Thịt gà nhồi nhân hạt sen, nấm và hấp cùng lớp trứng vàng óng.', 'images/ga_hap_trung.jpg', 30, 'hard', 6, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 15', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0040', 'Sườn xào chua ngọt', 'Sườn heo rán vàng kết hợp xốt cà chua và hành tây chua ngọt.', 'images/suon_xao_chua_ngot.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 33', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0041', 'Khoai tây xào thịt bò', 'Thịt bò thăn mềm xào cùng khoai tây giòn và hành lá.', 'images/khoai_tay_xao_thit_bo.jpg', 30, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu ăn Gia Đình Miền Nam, trang 177', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0042', 'Thịt lợn kho nước dừa', 'Thịt ba chỉ kho béo ngậy với nước dừa tươi ngọt lịm.', 'images/thit_lon_kho_nuoc_dua.jpg', 30, 'easy', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 183', 1, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0043', 'Canh bí đao nấu cánh gà', 'Nước canh ngọt thanh khiết từ cánh gà và bí xanh.', 'images/canh_bi_dao_nau_canh_ga.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0044', 'Gà nấu khoai tây', 'Thịt gà chín mềm hầm cùng khoai tây bùi và cà chua đỏ mọng.', 'images/ga_nau_khoai_tay.jpg', 30, 'medium', 4, 'Vietnamese', '["Món hầm"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 11', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0045', 'Nộm dưa chuột cà rốt', 'Món khai vị giòn mát, chua ngọt hài hòa từ tôm thịt và rau củ.', 'images/nom_dua_chuot_ca_rot.jpg', 30, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 45', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0046', 'Thịt lợn rang', 'Thịt ba chỉ rang cháy cạnh thơm lừng mùi hành và hạt tiêu.', 'images/thit_lon_rang.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 188', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0047', 'Rau cải xoong nấu thịt nạc', 'Canh thanh đạm với rau cải xoong và thịt lợn thái mỏng.', 'images/rau_cai_xoong_nau_thit_nac.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 27', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0048', 'Bắp cải nhồi thịt hấp', 'Lá bắp cải cuộn nhân thịt băm mộc nhĩ, hấp chín thơm mùi hạt tiêu.', 'images/bap_cai_nhoi_thit_hap.jpg', 30, 'medium', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 30', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0049', 'Nộm bắp cải gà', 'Món nộm giòn mát, vị chua cay mặn ngọt hài hòa, thơm mùi rau răm.', 'images/nom_bap_cai_ga.jpg', 20, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 31', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0050', 'Trứng rán nguyên quả', 'Trứng gà rán chín tới, lòng trắng giòn, lòng đỏ béo bùi.', 'images/trung_ran_nguyen_qua.jpg', 5, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 322', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0051', 'Mọc tôm hấp', 'Viên tôm thịt dai ngọt, thơm mùi hành khô và tiêu trắng.', 'images/moc_tom_hap.jpg', 20, 'medium', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0052', 'Tôm bao bột trứng rán', 'Tôm tươi lăn qua lớp bột trứng chiên vàng giòn, thơm nức tỏi phi.', 'images/tom_bao_bot_trung_ran.jpg', 10, 'easy', 2, 'Vietnamese', '["Món chiên"]', '555 món ăn Việt Nam, trang 121', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0053', 'Thịt lợn nấu đông', 'Thịt lợn chín nhừ, nước đông trong suốt, vị đậm đà thơm mùi tiêu.', 'images/thit_lon_nau_dong.jpg', 60, 'medium', 6, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 185', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0054', 'Thịt lợn viên tuyết hoa', 'Viên thịt lợn mềm mượt, bao phủ lớp bánh mì vụn trắng tinh như tuyết.', 'images/thit_lon_vien_tuyet_hoa.jpg', 15, 'medium', 4, 'Vietnamese', '["Món chiên"]', '555 món ăn Việt Nam, trang 191', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0055', 'Gà luộc gừng chanh', 'Gà chín tới, da vàng bóng, thịt ngọt thơm mùi gừng tươi.', 'images/ga_luoc_gung_chanh.jpg', 20, 'easy', 4, 'Vietnamese', '["Món luộc"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 9', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0056', 'Thịt bò kho gừng', 'Thịt bò săn chắc, thơm nồng vị gừng và đậm đà nước mắm.', 'images/thit_bo_kho_gung.jpg', 40, 'medium', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 230', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0057', 'Nộm su su tôm thịt', 'Su su và cà rốt giòn ngọt quyện cùng vị ngọt của tôm tươi.', 'images/nom_su_su_tom_thit.jpg', 20, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 34', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0058', 'Mướp đắng hầm thịt lợn', 'Vị đắng thanh của mướp hòa quyện cùng nhân thịt băm đậm đà.', 'images/muop_dang_ham_thit_lon.jpg', 30, 'medium', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 38', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0059', 'Cà chua nhồi thịt lợn hấp', 'Cà chua đỏ sẫm, vị chua ngọt, nhân thịt chắc thơm mùi tiêu.', 'images/ca_chua_nhoi_thit_lon_hap.jpg', 20, 'easy', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 48', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0060', 'Đậu phụ hấp trứng gà', 'Món ăn mềm mượt, béo ngậy, màu sắc vàng xanh bắt mắt.', 'images/dau_phu_hap_trung_ga.jpg', 15, 'easy', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 60', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0061', 'Tôm rim mặn ngọt', 'Tôm săn chắc, màu đỏ hồng, thấm vị mặn ngọt đậm đà.', 'images/tom_rim_man_ngot.jpg', 15, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 120', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0062', 'Bắp cải xào tỏi phi', 'Bắp cải giòn ngọt, thơm lừng mùi tỏi phi vàng.', 'images/bap_cai_xao_toi_phi.jpg', 8, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 26', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0063', 'Khổ qua xào trứng vịt', 'Món xào dân dã, khổ qua chín tái giòn, quyện trứng vịt béo bùi.', 'images/kho_qua_xao_trung_vit.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 199', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0064', 'Sườn heo rim mặn', 'Sườn non mềm ngọt, thấm đẫm gia vị mặn mặn ngọt ngọt.', 'images/suon_heo_rim_man.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 8', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0065', 'Bông cải xanh nấu tôm tươi', 'Món canh ngọt thanh mát từ tôm tươi và súp lơ xanh.', 'images/bong_cai_xanh_nau_tom_tuoi.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 146', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0066', 'Trứng rán nấm rơm', 'Trứng rán vàng rụm xen lẫn vị ngọt dai của nấm rơm trắng sạch.', 'images/trung_ran_nam_rom.jpg', 10, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 29', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0067', 'Trứng vịt kho mặn', 'Trứng vịt có màu vàng đỏ cánh gián, ngấm gia vị mặn ngọt đậm đà.', 'images/trung_vit_kho_man.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 55', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0068', 'Tôm hùm luộc', 'Tôm hùm luộc giữ trọn vị ngọt tự nhiên, thơm mùi chanh và hành tây.', 'images/tom_hum_luoc.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 93', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0069', 'Đậu phụ ngũ vị', 'Đậu phụ tráng lớp bột ngũ vị giòn thơm, béo ngậy.', 'images/dau_phu_ngu_vi.jpg', 20, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 186', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0070', 'Thịt bò ngũ vị', 'Thịt bắp bò hầm chín mềm, thấm đẫm hương vị của các loại thảo mộc ngũ vị.', 'images/thit_bo_ngu_vi.jpg', 15, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 83', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0071', 'Hoa kim châm xào tôm', 'Món xào thanh đạm với vị ngọt của tôm và độ giòn của hoa kim châm.', 'images/hoa_kim_cham_xao_tom.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 170', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0072', 'Tràng lợn hấp gừng', 'Tràng lợn trắng giòn, thơm nồng mùi gừng tươi, chấm cùng mắm tôm.', 'images/trang_lon_hap_gung.jpg', 3, 'easy', 4, 'Vietnamese', '["Món hấp"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 187', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0073', 'Tôm kho đánh', 'Món ăn đậm đà với tôm băm và thịt ba chỉ xắt sợi.', 'images/tom_kho_danh.jpg', 5, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 124', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0074', 'Mọc tôm', 'Viên tôm hồng hào xen lẫn nấm hương vàng nâu, vị ngọt giòn dai.', 'images/moc_tom.jpg', 30, 'medium', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0075', 'Mọc nước', 'Canh mọc thanh mát với nấm hương và hành lá thơm nồng.', 'images/moc_nuoc.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 186', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0076', 'Trứng đúc thịt lợn', 'Món trứng rán xốp, thơm mùi hành khô và tiêu bột.', 'images/trung_duc_thit_lon.jpg', 30, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 321', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0077', 'Bò sốt gan', 'Thịt bò thăn mềm mịn kết hợp cùng sốt gan gà béo ngậy.', 'images/bo_sot_gan.jpg', 30, 'medium', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 79', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0078', 'Gà rút xương', 'Gà nguyên con được rút xương, nhồi nhân thịt và hạt sen cao cấp.', 'images/ga_rut_xuong.jpg', 30, 'hard', 6, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 22', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0079', 'Trứng cuộn thịt lợn', 'Nhân thịt lợn đậm đà được bao bọc bởi lớp trứng vàng xốp.', 'images/trung_cuon_thit_lon.jpg', 30, 'medium', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 49', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0080', 'Tôm tẩm bột chiên', 'Tôm sú giòn rụm với lớp vỏ bột mì và trứng gà vàng ruộm.', 'images/tom_tam_bot_chien.jpg', 30, 'easy', 2, 'Vietnamese', '["Món chiên"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 92', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0081', 'Bún xào chay', 'Sợi bún dai mềm, thanh đạm với đậu phụ và cà rốt.', 'images/bun_xao_chay.jpg', 30, 'easy', 2, 'Vietnamese', '["Món chay"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 112', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0082', 'Vằn thắn chiên giòn', 'Bánh rán nhân thịt và tôm đậm đà hương vị Trung Hoa.', 'images/van_than_chien_gion.jpg', 30, 'medium', 4, 'Vietnamese', '["Món chiên"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0083', 'Thịt bò kho', 'Thịt bò săn chắc, màu nâu đẹp, nước kho sền sệt đậm đà.', 'images/thit_bo_kho.jpg', 30, 'medium', 4, 'Vietnamese', '["Món kho"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 37', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0084', 'Cà tím tẩm bột chiên', 'Cà tím mềm ngọt bên trong, giòn rụm lớp vỏ bên ngoài.', 'images/ca_tim_tam_bot_chien.jpg', 30, 'easy', 2, 'Vietnamese', '["Món chiên"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 111', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0085', 'Cuốn diệp', 'Món cuốn thanh mát từ lá cải xanh, thịt luộc và tôm.', 'images/cuon_diep.jpg', 30, 'easy', 4, 'Vietnamese', '["Món cuốn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 125', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0086', 'Chả trứng hấp', 'Chả mềm mượt, béo ngậy với thịt băm và nấm mèo.', 'images/cha_trung_hap.jpg', 30, 'easy', 4, 'Vietnamese', '["Món hấp"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 218', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0087', 'Cơm thập cẩm hạt ngô', 'Món cơm đầy màu sắc và dinh dưỡng với ngô non và thịt nạc.', 'images/com_thap_cam_hat_ngo.jpg', 30, 'easy', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 60', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0088', 'Thịt luộc giấm tương', 'Thịt lợn luộc chín tới, ngâm trong hỗn hợp tương bần mặn ngọt.', 'images/thit_luoc_giam_tuong.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 128', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0089', 'Cà chua nấu trứng', 'Canh trứng rực rỡ sắc đỏ, vị chua dịu dễ ăn.', 'images/ca_chua_nau_trung.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 47', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0090', 'Rau sốt cay', 'Món trộn đậm đà với tôm, thịt băm và xốt mắm tôm tỏi ớt.', 'images/rau_sot_cay.jpg', 30, 'easy', 4, 'Vietnamese', '["Món nộm"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 108', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0091', 'Giò mỡ', 'Giò lợn chín giòn, thơm mùi tiêu và mắm truyền thống.', 'images/gio_mo.jpg', 30, 'medium', 6, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 76', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0092', 'Xúc xích', 'Thành phẩm dai ngọt, thơm mùi tỏi và gia vị đặc trưng.', 'images/xuc_xich.jpg', 30, 'hard', 6, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 78', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0093', 'Mướp đắng xào trứng vịt', 'Vị đắng thanh quyện trứng vịt béo ngậy, đĩa xào khô ráo.', 'images/muop_dang_xao_trung_vit.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 34', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0094', 'Khoai lang luộc', 'Khoai lang mềm bở, bùi ngọt tự nhiên.', 'images/khoai_lang_luoc.jpg', 30, 'easy', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 46', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0095', 'Canh hẹ nấu thịt lợn', 'Sự kết hợp hoàn hảo giữa hẹ xanh và thịt lợn nạc thanh nhiệt.', 'images/canh_he_nau_thit_lon.jpg', 30, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 51', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25'),
-  ('recipe-book-0096', 'Tôm bó ngó sen', 'Tôm và thịt gà dai ngọt bó cùng các loại rau củ giòn mát.', 'images/tom_bo_ngo_sen.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 223', 0, 0, 0, '2026-06-27 15:22:25', '2026-06-27 15:22:25');
+  ('recipe-book-0001', 'Thịt bò nấu sốt vang', 'Thịt bò chín mềm, nước sốt màu hồng nâu, thơm mùi tỏi và hành tây.', 'images/thit_bo_nau_sot_vang.jpg', 18, 'medium', 4, 'Vietnamese', '["Món mặn", "Thịt bò"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 103', 1, 0, 0, '2026-06-27 15:01:36', '2026-06-27 15:01:36'),
+  ('recipe-book-0002', 'Cơm gà (Đùi gà hấp)', 'Đùi gà được hấp cách thủy để giữ nguyên vị ngọt tự nhiên, ăn kèm rau củ.', 'images/com_ga_dui_ga_hap.jpg', 30, 'medium', 1, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 203', 0, 0, 0, '2026-06-27 15:01:35', '2026-06-27 15:01:35'),
+  ('recipe-book-0003', 'Thịt lợn kho tiêu', 'Món mặn truyền thống với nước kho sánh đặc, cay nồng đậm đà.', 'images/thit_lon_kho_tieu.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 21', 1, 0, 0, '2026-06-27 15:01:34', '2026-06-27 15:01:34'),
+  ('recipe-book-0004', 'Canh mây cà chua', 'Món canh rực rỡ sắc đỏ của cà chua và sợi trứng gà vàng óng như mây.', 'images/canh_may_ca_chua.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 121', 1, 0, 0, '2026-06-27 15:01:33', '2026-06-27 15:01:33'),
+  ('recipe-book-0005', 'Canh mướp hương nấu tôm', 'Vị ngọt thanh khiết từ mướp hương hòa quyện cùng tôm tươi.', 'images/canh_muop_huong_nau_tom.jpg', 10, 'easy', 3, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 36', 1, 0, 0, '2026-06-27 15:01:32', '2026-06-27 15:01:32'),
+  ('recipe-book-0006', 'Su su xào tỏi phi', 'Món xào giữ được độ xanh giòn của su su và mùi thơm lừng của tỏi phi.', 'images/su_su_xao_toi_phi.jpg', 8, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 33', 0, 0, 0, '2026-06-27 15:01:31', '2026-06-27 15:01:31'),
+  ('recipe-book-0007', 'Đậu bắp luộc', 'Món ăn thanh đạm, giữ nguyên màu xanh và vị ngọt của đậu bắp.', 'images/dau_bap_luoc.jpg', 5, 'easy', 2, 'Vietnamese', '["Món luộc"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 10', 0, 0, 0, '2026-06-27 15:01:30', '2026-06-27 15:01:30'),
+  ('recipe-book-0008', 'Trứng gà cuộn tôm thịt', 'Lớp trứng vàng bao bọc nhân tôm thịt dai ngọt, hấp chín thơm ngon.', 'images/trung_ga_cuon_tom_thit.jpg', 20, 'medium', 2, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 53', 0, 0, 0, '2026-06-27 15:01:29', '2026-06-27 15:01:29'),
+  ('recipe-book-0009', 'Bầu dục xào bông cải xanh', 'Món xào bổ dưỡng với bông cải xanh giòn và bầu dục lợn mềm thơm.', 'images/bau_duc_xao_bong_cai_xanh.jpg', 30, 'medium', 4, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 93', 0, 0, 0, '2026-06-27 15:01:28', '2026-06-27 15:01:28'),
+  ('recipe-book-0010', 'Bắp cải luộc chấm trứng gà', 'Món luộc thanh đạm giữ nguyên vị ngọt tự nhiên của rau bắp cải.', 'images/bap_cai_luoc_cham_trung_ga.jpg', 10, 'easy', 2, 'Vietnamese', '["Món luộc"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:01:27', '2026-06-27 15:01:27'),
+  ('recipe-book-0011', 'Canh hẹ nấu đậu phụ trắng', 'Món canh thanh mát với đậu phụ mềm và hẹ xanh tốt cho sức khỏe.', 'images/canh_he_nau_dau_phu_trang.jpg', 5, 'easy', 4, 'Vietnamese', '["Canh", "Thanh nhiệt"]', 'Nấu ăn Gia Đình Miền Nam, trang 89', 0, 0, 0, '2026-06-27 15:01:26', '2026-06-27 15:01:26'),
+  ('recipe-book-0012', 'Thịt bò xào ớt Đà Lạt', 'Thịt bò thăn mềm xào cùng ớt chuông giòn ngọt và cà chua.', 'images/thit_bo_xao_ot_da_lat.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 98', 0, 0, 0, '2026-06-27 15:01:25', '2026-06-27 15:01:25'),
+  ('recipe-book-0013', 'Bầu xào tôm thịt', 'Bầu thanh mát kết hợp cùng tôm tươi và thịt lợn nạc vai.', 'images/bau_xao_tom_thit.jpg', 15, 'easy', 4, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 37', 0, 0, 0, '2026-06-27 15:01:24', '2026-06-27 15:01:24'),
+  ('recipe-book-0014', 'Canh sườn khoai tây cà rốt', 'Nước canh ngọt từ sườn lợn, khoai tây bùi và cà rốt chín nhừ.', 'images/canh_suon_khoai_tay_ca_rot.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 119', 0, 0, 0, '2026-06-27 15:01:23', '2026-06-27 15:01:23'),
+  ('recipe-book-0015', 'Trứng vịt nhồi thịt', 'Trứng vịt luộc nhồi thịt lợn băm, rán vàng rồi rim xốt cà chua.', 'images/trung_vit_nhoi_thit.jpg', 30, 'medium', 3, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 54', 0, 0, 0, '2026-06-27 15:01:22', '2026-06-27 15:01:22'),
+  ('recipe-book-0016', 'Ngô xào tôm', 'Vị ngọt của ngô non hòa quyện cùng vị đậm đà của tôm khô và hành lá.', 'images/ngo_xao_tom.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 77', 0, 0, 0, '2026-06-27 15:01:21', '2026-06-27 15:01:21'),
+  ('recipe-book-0017', 'Canh bí đao nấu tôm thịt', 'Món canh giải nhiệt ngọt mát với tôm tươi và thịt lợn nạc.', 'images/canh_bi_dao_nau_tom_thit.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:01:20', '2026-06-27 15:01:20'),
+  ('recipe-book-0018', 'Gà rang gừng', 'Thịt gà săn chắc, thơm nồng mùi gừng tươi và nước mắm đậm đà.', 'images/ga_rang_gung.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 19', 1, 0, 0, '2026-06-27 15:01:19', '2026-06-27 15:01:19'),
+  ('recipe-book-0019', 'Bông cải xanh xào thịt bò', 'Bông cải xanh giòn và thịt bò mềm đậm đà vị tỏi phi.', 'images/bong_cai_xanh_xao_thit_bo.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu ăn Gia Đình Miền Nam, trang 158', 0, 0, 0, '2026-06-27 15:01:18', '2026-06-27 15:01:18'),
+  ('recipe-book-0020', 'Cà tím nướng mỡ hành', 'Cà tím nướng thơm mùi khói quyện cùng mỡ hành tỏi béo ngậy.', 'images/ca_tim_nuong_mo_hanh.jpg', 20, 'easy', 2, 'Vietnamese', '["Món nướng"]', 'Nấu ăn Gia Đình Miền Nam, trang 163', 1, 0, 0, '2026-06-27 15:01:17', '2026-06-27 15:01:17'),
+  ('recipe-book-0021', 'Thịt lợn rang hành hoa', 'Thịt lợn nạc rang cháy cạnh thơm lừng mùi hành lá và tiêu.', 'images/thit_lon_rang_hanh_hoa.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 188', 0, 0, 0, '2026-06-27 15:01:16', '2026-06-27 15:01:16'),
+  ('recipe-book-0022', 'Bí xanh xào tỏi', 'Bí đao giòn ngọt thơm mùi tỏi phi, đĩa xào khô ráo.', 'images/bi_xanh_xao_toi.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:01:15', '2026-06-27 15:01:15'),
+  ('recipe-book-0023', 'Mướp xào thịt bò', 'Mướp xanh tươi xào cùng thịt bò mềm thơm mùi tỏi phi.', 'images/muop_xao_thit_bo.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 187', 0, 0, 0, '2026-06-27 15:01:14', '2026-06-27 15:01:14'),
+  ('recipe-book-0024', 'Canh bắp cải thịt lợn', 'Vị ngọt tự nhiên từ rau bắp cải và thịt lợn nạc băm.', 'images/canh_bap_cai_thit_lon.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 29', 0, 0, 0, '2026-06-27 15:01:13', '2026-06-27 15:01:13'),
+  ('recipe-book-0025', 'Củ cải trắng kho thịt', 'Thịt lợn đậm đà thấm vị ngọt thanh của củ cải trắng.', 'images/cu_cai_trang_kho_thit.jpg', 40, 'medium', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 84', 0, 0, 0, '2026-06-27 15:01:12', '2026-06-27 15:01:12'),
+  ('recipe-book-0026', 'Bí đỏ xào tôm', 'Bí đỏ bùi dẻo xào cùng tôm tươi và hành lá thơm nức.', 'images/bi_do_xao_tom.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 42', 0, 0, 0, '2026-06-27 15:01:11', '2026-06-27 15:01:11'),
+  ('recipe-book-0027', 'Nộm mướp đắng cà rốt', 'Vị đắng thanh của khổ qua quyện cùng vị ngọt bùi của khoai lang và cà rốt.', 'images/nom_muop_dang_ca_rot.jpg', 15, 'easy', 4, 'Vietnamese', '["Món nộm"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 177', 0, 0, 0, '2026-06-27 15:01:10', '2026-06-27 15:01:10'),
+  ('recipe-book-0028', 'Canh bí đỏ nấu tôm', 'Nước canh ngọt lịm từ tôm tươi và bí đỏ dẻo bùi.', 'images/canh_bi_do_nau_tom.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:01:09', '2026-06-27 15:01:09'),
+  ('recipe-book-0029', 'Su su xào tôm', 'Món xào thanh đạm với su su giòn và vị ngọt từ tôm tươi.', 'images/su_su_xao_tom.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Phổ biến trong ẩm thực Việt', 0, 0, 0, '2026-06-27 15:01:08', '2026-06-27 15:01:08'),
+  ('recipe-book-0030', 'Canh cải nấu thăn lợn trứng gà', 'Nước canh trong, vị ngọt từ thịt thăn và màu vàng đẹp mắt của trứng.', 'images/canh_cai_nau_than_lon_trung_ga.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 28', 0, 0, 0, '2026-06-27 15:01:07', '2026-06-27 15:01:07'),
+  ('recipe-book-0031', 'Củ cải hấp thịt lợn', 'Củ cải trắng mềm mượt cuộn thịt băm, ngọt thanh tự nhiên.', 'images/cu_cai_hap_thit_lon.jpg', 30, 'medium', 2, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 35', 0, 0, 0, '2026-06-27 15:01:06', '2026-06-27 15:01:06'),
+  ('recipe-book-0032', 'Bí xanh nấu thịt viên', 'Thịt băm viên tròn ngọt đậm đà trong khoanh bí xanh mát.', 'images/bi_xanh_nau_thit_vien.jpg', 25, 'medium', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 117', 0, 0, 0, '2026-06-27 15:01:05', '2026-06-27 15:01:05'),
+  ('recipe-book-0033', 'Dưa sắn (Củ đậu muối)', 'Món dưa muối giòn sần sật, thơm và chua dịu từ củ đậu và tỏi ớt.', 'images/dua_san_cu_dau_muoi.jpg', 15, 'easy', 2, 'Vietnamese', '["Món muối"]', '555 món ăn Việt Nam, trang 54', 0, 0, 0, '2026-06-27 15:01:04', '2026-06-27 15:01:04'),
+  ('recipe-book-0034', 'Cơm gà xào sả ớt', 'Đùi gà xào cay nồng với sả, ớt và tỏi phi thơm.', 'images/com_ga_xao_sa_ot.jpg', 30, 'medium', 4, 'Vietnamese', '["Món chính"]', 'Nấu ăn Gia Đình Miền Nam, trang 51', 0, 0, 0, '2026-06-27 15:01:03', '2026-06-27 15:01:03'),
+  ('recipe-book-0035', 'Súp lơ trắng xào tôm', 'Súp lơ giòn ngọt xào cùng tôm tươi hồng hào bắt mắt.', 'images/sup_lo_trang_xao_tom.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 93', 0, 0, 0, '2026-06-27 15:01:02', '2026-06-27 15:01:02'),
+  ('recipe-book-0036', 'Cà tím xào tỏi', 'Cà tím mềm mượt, thấm đẫm vị tỏi phi vàng thơm.', 'images/ca_tim_xao_toi.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 49', 0, 0, 0, '2026-06-27 15:01:01', '2026-06-27 15:01:01'),
+  ('recipe-book-0037', 'Trứng rán hành hoa', 'Món ăn quốc dân nhanh gọn, thơm mùi hành lá tơi xốp.', 'images/trung_ran_hanh_hoa.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 52', 0, 0, 0, '2026-06-27 15:01:00', '2026-06-27 15:01:00'),
+  ('recipe-book-0038', 'Thịt bò xào su su', 'Thịt bò thăn mềm ngọt xào cùng su su xanh giòn.', 'images/thit_bo_xao_su_su.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 99', 0, 0, 0, '2026-06-27 15:00:59', '2026-06-27 15:00:59'),
+  ('recipe-book-0039', 'Gà hấp trứng', 'Thịt gà nhồi nhân hạt sen, nấm và hấp cùng lớp trứng vàng óng.', 'images/ga_hap_trung.jpg', 50, 'hard', 6, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 15', 0, 0, 0, '2026-06-27 15:00:58', '2026-06-27 15:00:58'),
+  ('recipe-book-0040', 'Sườn xào chua ngọt', 'Sườn heo rán vàng kết hợp xốt cà chua và hành tây chua ngọt.', 'images/suon_xao_chua_ngot.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 33', 1, 0, 0, '2026-06-27 15:00:57', '2026-06-27 15:00:57'),
+  ('recipe-book-0041', 'Khoai tây xào thịt bò', 'Thịt bò thăn mềm xào cùng khoai tây giòn và hành lá.', 'images/khoai_tay_xao_thit_bo.jpg', 15, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu ăn Gia Đình Miền Nam, trang 177', 0, 0, 0, '2026-06-27 15:00:56', '2026-06-27 15:00:56'),
+  ('recipe-book-0042', 'Thịt lợn kho nước dừa', 'Thịt ba chỉ kho béo ngậy với nước dừa tươi ngọt lịm.', 'images/thit_lon_kho_nuoc_dua.jpg', 30, 'easy', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 183', 1, 0, 0, '2026-06-27 15:00:55', '2026-06-27 15:00:55'),
+  ('recipe-book-0043', 'Canh bí đao nấu cánh gà', 'Nước canh ngọt thanh khiết từ cánh gà và bí xanh.', 'images/canh_bi_dao_nau_canh_ga.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 41', 0, 0, 0, '2026-06-27 15:00:54', '2026-06-27 15:00:54'),
+  ('recipe-book-0044', 'Gà nấu khoai tây', 'Thịt gà chín mềm hầm cùng khoai tây bùi và cà chua đỏ mọng.', 'images/ga_nau_khoai_tay.jpg', 45, 'medium', 4, 'Vietnamese', '["Món hầm"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 11', 0, 0, 0, '2026-06-27 15:00:53', '2026-06-27 15:00:53'),
+  ('recipe-book-0045', 'Nộm dưa chuột cà rốt', 'Món khai vị giòn mát, chua ngọt hài hòa từ tôm thịt và rau củ.', 'images/nom_dua_chuot_ca_rot.jpg', 15, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 45', 0, 0, 0, '2026-06-27 15:00:52', '2026-06-27 15:00:52'),
+  ('recipe-book-0046', 'Thịt lợn rang', 'Thịt ba chỉ rang cháy cạnh thơm lừng mùi hành và hạt tiêu.', 'images/thit_lon_rang.jpg', 20, 'easy', 4, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 188', 0, 0, 0, '2026-06-27 15:00:51', '2026-06-27 15:00:51'),
+  ('recipe-book-0047', 'Rau cải xoong nấu thịt nạc', 'Canh thanh đạm với rau cải xoong và thịt lợn thái mỏng.', 'images/rau_cai_xoong_nau_thit_nac.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 27', 0, 0, 0, '2026-06-27 15:00:50', '2026-06-27 15:00:50'),
+  ('recipe-book-0048', 'Bắp cải nhồi thịt hấp', 'Lá bắp cải cuộn nhân thịt băm mộc nhĩ, hấp chín thơm mùi hạt tiêu.', 'images/bap_cai_nhoi_thit_hap.jpg', 30, 'medium', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 30', 0, 0, 0, '2026-06-27 15:00:49', '2026-06-27 15:00:49'),
+  ('recipe-book-0049', 'Nộm bắp cải gà', 'Món nộm giòn mát, vị chua cay mặn ngọt hài hòa, thơm mùi rau răm.', 'images/nom_bap_cai_ga.jpg', 20, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 31', 0, 0, 0, '2026-06-27 15:00:48', '2026-06-27 15:00:48'),
+  ('recipe-book-0050', 'Trứng rán nguyên quả', 'Trứng gà rán chín tới, lòng trắng giòn, lòng đỏ béo bùi.', 'images/trung_ran_nguyen_qua.jpg', 5, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 322', 0, 0, 0, '2026-06-27 15:00:47', '2026-06-27 15:00:47'),
+  ('recipe-book-0051', 'Mọc tôm hấp', 'Viên tôm thịt dai ngọt, thơm mùi hành khô và tiêu trắng.', 'images/moc_tom_hap.jpg', 20, 'medium', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:00:46', '2026-06-27 15:00:46'),
+  ('recipe-book-0052', 'Tôm bao bột trứng rán', 'Tôm tươi lăn qua lớp bột trứng chiên vàng giòn, thơm nức tỏi phi.', 'images/tom_bao_bot_trung_ran.jpg', 10, 'easy', 2, 'Vietnamese', '["Món chiên"]', '555 món ăn Việt Nam, trang 121', 0, 0, 0, '2026-06-27 15:00:45', '2026-06-27 15:00:45'),
+  ('recipe-book-0053', 'Thịt lợn nấu đông', 'Thịt lợn chín nhừ, nước đông trong suốt, vị đậm đà thơm mùi tiêu.', 'images/thit_lon_nau_dong.jpg', 60, 'medium', 6, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 185', 0, 0, 0, '2026-06-27 15:00:44', '2026-06-27 15:00:44'),
+  ('recipe-book-0054', 'Thịt lợn viên tuyết hoa', 'Viên thịt lợn mềm mượt, bao phủ lớp bánh mì vụn trắng tinh như tuyết.', 'images/thit_lon_vien_tuyet_hoa.jpg', 15, 'medium', 4, 'Vietnamese', '["Món chiên"]', '555 món ăn Việt Nam, trang 191', 0, 0, 0, '2026-06-27 15:00:43', '2026-06-27 15:00:43'),
+  ('recipe-book-0055', 'Gà luộc gừng chanh', 'Gà chín tới, da vàng bóng, thịt ngọt thơm mùi gừng tươi.', 'images/ga_luoc_gung_chanh.jpg', 20, 'easy', 4, 'Vietnamese', '["Món luộc"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 9', 0, 0, 0, '2026-06-27 15:00:42', '2026-06-27 15:00:42'),
+  ('recipe-book-0056', 'Thịt bò kho gừng', 'Thịt bò săn chắc, thơm nồng vị gừng và đậm đà nước mắm.', 'images/thit_bo_kho_gung.jpg', 40, 'medium', 4, 'Vietnamese', '["Món kho"]', '555 món ăn Việt Nam, trang 230', 0, 0, 0, '2026-06-27 15:00:41', '2026-06-27 15:00:41'),
+  ('recipe-book-0057', 'Nộm su su tôm thịt', 'Su su và cà rốt giòn ngọt quyện cùng vị ngọt của tôm tươi.', 'images/nom_su_su_tom_thit.jpg', 20, 'easy', 4, 'Vietnamese', '["Món nộm"]', '555 món ăn Việt Nam, trang 34', 0, 0, 0, '2026-06-27 15:00:40', '2026-06-27 15:00:40'),
+  ('recipe-book-0058', 'Mướp đắng hầm thịt lợn', 'Vị đắng thanh của mướp hòa quyện cùng nhân thịt băm đậm đà.', 'images/muop_dang_ham_thit_lon.jpg', 30, 'medium', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 38', 0, 0, 0, '2026-06-27 15:00:39', '2026-06-27 15:00:39'),
+  ('recipe-book-0059', 'Cà chua nhồi thịt lợn hấp', 'Cà chua đỏ sẫm, vị chua ngọt, nhân thịt chắc thơm mùi tiêu.', 'images/ca_chua_nhoi_thit_lon_hap.jpg', 20, 'easy', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 48', 0, 0, 0, '2026-06-27 15:00:38', '2026-06-27 15:00:38'),
+  ('recipe-book-0060', 'Đậu phụ hấp trứng gà', 'Món ăn mềm mượt, béo ngậy, màu sắc vàng xanh bắt mắt.', 'images/dau_phu_hap_trung_ga.jpg', 15, 'easy', 4, 'Vietnamese', '["Món hấp"]', '555 món ăn Việt Nam, trang 60', 0, 0, 0, '2026-06-27 15:00:37', '2026-06-27 15:00:37'),
+  ('recipe-book-0061', 'Tôm rim mặn ngọt', 'Tôm săn chắc, màu đỏ hồng, thấm vị mặn ngọt đậm đà.', 'images/tom_rim_man_ngot.jpg', 15, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 120', 0, 0, 0, '2026-06-27 15:00:36', '2026-06-27 15:00:36'),
+  ('recipe-book-0062', 'Bắp cải xào tỏi phi', 'Bắp cải giòn ngọt, thơm lừng mùi tỏi phi vàng.', 'images/bap_cai_xao_toi_phi.jpg', 8, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 26', 0, 0, 0, '2026-06-27 15:00:35', '2026-06-27 15:00:35'),
+  ('recipe-book-0063', 'Khổ qua xào trứng vịt', 'Món xào dân dã, khổ qua chín tái giòn, quyện trứng vịt béo bùi.', 'images/kho_qua_xao_trung_vit.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 199', 0, 0, 0, '2026-06-27 15:00:34', '2026-06-27 15:00:34'),
+  ('recipe-book-0064', 'Sườn heo rim mặn', 'Sườn non mềm ngọt, thấm đẫm gia vị mặn mặn ngọt ngọt.', 'images/suon_heo_rim_man.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 8', 0, 0, 0, '2026-06-27 15:00:33', '2026-06-27 15:00:33'),
+  ('recipe-book-0065', 'Bông cải xanh nấu tôm tươi', 'Món canh ngọt thanh mát từ tôm tươi và súp lơ xanh.', 'images/bong_cai_xanh_nau_tom_tuoi.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', 'Nấu ăn Gia Đình Miền Nam, trang 146', 0, 0, 0, '2026-06-27 15:00:32', '2026-06-27 15:00:32'),
+  ('recipe-book-0066', 'Trứng rán nấm rơm', 'Trứng rán vàng rụm xen lẫn vị ngọt dai của nấm rơm trắng sạch.', 'images/trung_ran_nam_rom.jpg', 10, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu ăn Gia Đình Miền Nam, trang 29', 0, 0, 0, '2026-06-27 15:00:31', '2026-06-27 15:00:31'),
+  ('recipe-book-0067', 'Trứng vịt kho mặn', 'Trứng vịt có màu vàng đỏ cánh gián, ngấm gia vị mặn ngọt đậm đà.', 'images/trung_vit_kho_man.jpg', 30, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 55', 0, 0, 0, '2026-06-27 15:00:30', '2026-06-27 15:00:30'),
+  ('recipe-book-0068', 'Tôm hùm luộc', 'Tôm hùm luộc giữ trọn vị ngọt tự nhiên, thơm mùi chanh và hành tây.', 'images/tom_hum_luoc.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 93', 0, 0, 0, '2026-06-27 15:00:29', '2026-06-27 15:00:29'),
+  ('recipe-book-0069', 'Đậu phụ ngũ vị', 'Đậu phụ tráng lớp bột ngũ vị giòn thơm, béo ngậy.', 'images/dau_phu_ngu_vi.jpg', 20, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 186', 0, 0, 0, '2026-06-27 15:00:28', '2026-06-27 15:00:28'),
+  ('recipe-book-0070', 'Thịt bò ngũ vị', 'Thịt bắp bò hầm chín mềm, thấm đẫm hương vị của các loại thảo mộc ngũ vị.', 'images/thit_bo_ngu_vi.jpg', 15, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 83', 0, 0, 0, '2026-06-27 15:00:27', '2026-06-27 15:00:27'),
+  ('recipe-book-0071', 'Hoa kim châm xào tôm', 'Món xào thanh đạm với vị ngọt của tôm và độ giòn của hoa kim châm.', 'images/hoa_kim_cham_xao_tom.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 170', 0, 0, 0, '2026-06-27 15:00:26', '2026-06-27 15:00:26'),
+  ('recipe-book-0072', 'Tràng lợn hấp gừng', 'Tràng lợn trắng giòn, thơm nồng mùi gừng tươi, chấm cùng mắm tôm.', 'images/trang_lon_hap_gung.jpg', 3, 'easy', 4, 'Vietnamese', '["Món hấp"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 187', 0, 0, 0, '2026-06-27 15:00:25', '2026-06-27 15:00:25'),
+  ('recipe-book-0073', 'Tôm kho đánh', 'Món ăn đậm đà với tôm băm và thịt ba chỉ xắt sợi.', 'images/tom_kho_danh.jpg', 5, 'easy', 2, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 124', 0, 0, 0, '2026-06-27 15:00:24', '2026-06-27 15:00:24'),
+  ('recipe-book-0074', 'Mọc tôm', 'Viên tôm hồng hào xen lẫn nấm hương vàng nâu, vị ngọt giòn dai.', 'images/moc_tom.jpg', 25, 'medium', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:00:23', '2026-06-27 15:00:23'),
+  ('recipe-book-0075', 'Mọc nước', 'Canh mọc thanh mát với nấm hương và hành lá thơm nồng.', 'images/moc_nuoc.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 186', 0, 0, 0, '2026-06-27 15:00:22', '2026-06-27 15:00:22'),
+  ('recipe-book-0076', 'Trứng đúc thịt lợn', 'Món trứng rán xốp, thơm mùi hành khô và tiêu bột.', 'images/trung_duc_thit_lon.jpg', 20, 'easy', 2, 'Vietnamese', '["Món mặn"]', '555 món ăn Việt Nam, trang 321', 0, 0, 0, '2026-06-27 15:00:21', '2026-06-27 15:00:21'),
+  ('recipe-book-0077', 'Bò sốt gan', 'Thịt bò thăn mềm mịn kết hợp cùng sốt gan gà béo ngậy.', 'images/bo_sot_gan.jpg', 30, 'medium', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 79', 0, 0, 0, '2026-06-27 15:00:20', '2026-06-27 15:00:20'),
+  ('recipe-book-0078', 'Gà rút xương', 'Gà nguyên con được rút xương, nhồi nhân thịt và hạt sen cao cấp.', 'images/ga_rut_xuong.jpg', 50, 'hard', 6, 'Vietnamese', '["Món hấp"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 22', 0, 0, 0, '2026-06-27 15:00:19', '2026-06-27 15:00:19'),
+  ('recipe-book-0079', 'Trứng cuộn thịt lợn', 'Nhân thịt lợn đậm đà được bao bọc bởi lớp trứng vàng xốp.', 'images/trung_cuon_thit_lon.jpg', 30, 'medium', 2, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 49', 0, 0, 0, '2026-06-27 15:00:18', '2026-06-27 15:00:18'),
+  ('recipe-book-0080', 'Tôm tẩm bột chiên', 'Tôm sú giòn rụm với lớp vỏ bột mì và trứng gà vàng ruộm.', 'images/tom_tam_bot_chien.jpg', 20, 'easy', 2, 'Vietnamese', '["Món chiên"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 92', 0, 0, 0, '2026-06-27 15:00:17', '2026-06-27 15:00:17'),
+  ('recipe-book-0081', 'Bún xào chay', 'Sợi bún dai mềm, thanh đạm với đậu phụ và cà rốt.', 'images/bun_xao_chay.jpg', 15, 'easy', 2, 'Vietnamese', '["Món chay"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 112', 0, 0, 0, '2026-06-27 15:00:16', '2026-06-27 15:00:16'),
+  ('recipe-book-0082', 'Vằn thắn chiên giòn', 'Bánh rán nhân thịt và tôm đậm đà hương vị Trung Hoa.', 'images/van_than_chien_gion.jpg', 25, 'medium', 4, 'Vietnamese', '["Món chiên"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 118', 0, 0, 0, '2026-06-27 15:00:15', '2026-06-27 15:00:15'),
+  ('recipe-book-0083', 'Thịt bò kho', 'Thịt bò săn chắc, màu nâu đẹp, nước kho sền sệt đậm đà.', 'images/thit_bo_kho.jpg', 40, 'medium', 4, 'Vietnamese', '["Món kho"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 37', 0, 0, 0, '2026-06-27 15:00:14', '2026-06-27 15:00:14'),
+  ('recipe-book-0084', 'Cà tím tẩm bột chiên', 'Cà tím mềm ngọt bên trong, giòn rụm lớp vỏ bên ngoài.', 'images/ca_tim_tam_bot_chien.jpg', 20, 'easy', 2, 'Vietnamese', '["Món chiên"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 111', 0, 0, 0, '2026-06-27 15:00:13', '2026-06-27 15:00:13'),
+  ('recipe-book-0085', 'Cuốn diệp', 'Món cuốn thanh mát từ lá cải xanh, thịt luộc và tôm.', 'images/cuon_diep.jpg', 15, 'easy', 4, 'Vietnamese', '["Món cuốn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 125', 0, 0, 0, '2026-06-27 15:00:12', '2026-06-27 15:00:12'),
+  ('recipe-book-0086', 'Chả trứng hấp', 'Chả mềm mượt, béo ngậy với thịt băm và nấm mèo.', 'images/cha_trung_hap.jpg', 25, 'easy', 4, 'Vietnamese', '["Món hấp"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 218', 0, 0, 0, '2026-06-27 15:00:11', '2026-06-27 15:00:11'),
+  ('recipe-book-0087', 'Cơm thập cẩm hạt ngô', 'Món cơm đầy màu sắc và dinh dưỡng với ngô non và thịt nạc.', 'images/com_thap_cam_hat_ngo.jpg', 20, 'easy', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 60', 0, 0, 0, '2026-06-27 15:00:10', '2026-06-27 15:00:10'),
+  ('recipe-book-0088', 'Thịt luộc giấm tương', 'Thịt lợn luộc chín tới, ngâm trong hỗn hợp tương bần mặn ngọt.', 'images/thit_luoc_giam_tuong.jpg', 20, 'easy', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 128', 0, 0, 0, '2026-06-27 15:00:09', '2026-06-27 15:00:09'),
+  ('recipe-book-0089', 'Cà chua nấu trứng', 'Canh trứng rực rỡ sắc đỏ, vị chua dịu dễ ăn.', 'images/ca_chua_nau_trung.jpg', 15, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 47', 0, 0, 0, '2026-06-27 15:00:08', '2026-06-27 15:00:08'),
+  ('recipe-book-0090', 'Rau sốt cay', 'Món trộn đậm đà với tôm, thịt băm và xốt mắm tôm tỏi ớt.', 'images/rau_sot_cay.jpg', 15, 'easy', 4, 'Vietnamese', '["Món nộm"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 108', 0, 0, 0, '2026-06-27 15:00:07', '2026-06-27 15:00:07'),
+  ('recipe-book-0091', 'Giò mỡ', 'Giò lợn chín giòn, thơm mùi tiêu và mắm truyền thống.', 'images/gio_mo.jpg', 30, 'medium', 6, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 76', 0, 0, 0, '2026-06-27 15:00:06', '2026-06-27 15:00:06'),
+  ('recipe-book-0092', 'Xúc xích', 'Thành phẩm dai ngọt, thơm mùi tỏi và gia vị đặc trưng.', 'images/xuc_xich.jpg', 45, 'hard', 6, 'Vietnamese', '["Món mặn"]', 'Kỹ thuật chế biến 300 món ăn ngon, trang 78', 0, 0, 0, '2026-06-27 15:00:05', '2026-06-27 15:00:05'),
+  ('recipe-book-0093', 'Mướp đắng xào trứng vịt', 'Vị đắng thanh quyện trứng vịt béo ngậy, đĩa xào khô ráo.', 'images/muop_dang_xao_trung_vit.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 34', 0, 0, 0, '2026-06-27 15:00:04', '2026-06-27 15:00:04'),
+  ('recipe-book-0094', 'Khoai lang luộc', 'Khoai lang mềm bở, bùi ngọt tự nhiên.', 'images/khoai_lang_luoc.jpg', 20, 'easy', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 46', 0, 0, 0, '2026-06-27 15:00:03', '2026-06-27 15:00:03'),
+  ('recipe-book-0095', 'Canh hẹ nấu thịt lợn', 'Sự kết hợp hoàn hảo giữa hẹ xanh và thịt lợn nạc thanh nhiệt.', 'images/canh_he_nau_thit_lon.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 51', 0, 0, 0, '2026-06-27 15:00:02', '2026-06-27 15:00:02'),
+  ('recipe-book-0096', 'Tôm bó ngó sen', 'Tôm và thịt gà dai ngọt bó cùng các loại rau củ giòn mát.', 'images/tom_bo_ngo_sen.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 223', 0, 0, 0, '2026-06-27 15:00:01', '2026-06-27 15:00:01');
 
 -- -----------------------------------------------------------------------------
 -- 6. Nạp dữ liệu mẫu: recipe_ingredients (498 định lượng)
@@ -814,7 +832,7 @@ INSERT INTO `recipe_ingredients` (`id`, `recipe_id`, `ingredient_id`, `quantity`
 INSERT INTO `recipe_steps` (`id`, `recipe_id`, `step_number`, `title`, `description`, `image_url`, `duration_minutes`, `tip`) VALUES
   ('rst-book-0001-01', 'recipe-book-0001', 1, 'Tẩm ướp', 'Thịt bò thái vuông 3-4cm, ướp với muối, tiêu và rượu vang trong 60 phút.', NULL, NULL, 'Nên dùng thịt thăn để món ăn mềm ngon.'),
   ('rst-book-0001-02', 'recipe-book-0001', 2, 'Xào nấu', 'Phi thơm hành tỏi với mỡ, cho bò vào xào săn rồi thêm cà chua băm nhỏ vào đun cùng.', NULL, NULL, NULL),
-  ('rst-book-0001-03', 'recipe-book-0001', 3, 'Hầm chín', 'Cho nước dùng vào hầm nhỏ lửa đến khi thịt bò chín nhừ, nước xốt sánh lại nhờ bột mỳ.', NULL, NULL, NULL),
+  ('rst-book-0001-03', 'recipe-book-0001', 3, 'Hầm chín', 'Cho nước dùng vào hầm nhỏ lửa đến khi thịt bò chín nhừ, nước xốt sánh lại nhờ bột mì.', NULL, NULL, NULL),
   ('rst-book-0002-01', 'recipe-book-0002', 1, 'Hấp gà', 'Đùi gà khía mặt, hấp cách thủy cùng gừng đập dập đến khi chín mọng.', NULL, NULL, NULL),
   ('rst-book-0002-02', 'recipe-book-0002', 2, 'Trộn rau', 'Bắp cải xắt ngắn, cà rốt thái mỏng, trộn cùng nước mắm chua ngọt và gừng.', NULL, NULL, 'Để rau trong tủ lạnh 2 giờ trước khi dùng sẽ ngon hơn.'),
   ('rst-book-0003-01', 'recipe-book-0003', 1, 'Tẩm ướp', 'Thịt thái miếng vừa ăn, ướp nước mắm, đường, tiêu và nước hàng trong 40 phút.', NULL, NULL, 'Đợi đường tan hoàn toàn thành nước sền sệt.'),
@@ -881,7 +899,7 @@ INSERT INTO `recipe_steps` (`id`, `recipe_id`, `step_number`, `title`, `descript
   ('rst-book-0048-01', 'recipe-book-0048', 1, 'Gói bắp cải', 'Nhồi nhân thịt vào lá bắp cải rồi cuộn tròn lại.', NULL, NULL, NULL),
   ('rst-book-0048-02', 'recipe-book-0048', 2, 'Hấp chín', 'Rán vàng cạnh cuộn bắp cải rồi đem hấp cách thủy đến khi chín.', NULL, NULL, NULL),
   ('rst-book-0049-01', 'recipe-book-0049', 1, 'Sơ chế', 'Bắp cải thái chỉ, rửa sạch để ráo. Thịt gà luộc chín xé nhỏ.', NULL, NULL, NULL),
-  ('rst-book-0049-02', 'recipe-book-0049', 2, 'Trộn nộm', 'Pha nước mắm dấm đường tỏi ớt, trộn đều với bắp cải và gà, để 20 phút cho ngấm.', NULL, NULL, 'Vắt bớt nước trước khi bày ra đĩa.'),
+  ('rst-book-0049-02', 'recipe-book-0049', 2, 'Trộn nộm', 'Pha nước mắm giấm đường tỏi ớt, trộn đều với bắp cải và gà, để 20 phút cho ngấm.', NULL, NULL, 'Vắt bớt nước trước khi bày ra đĩa.'),
   ('rst-book-0050-01', 'recipe-book-0050', 1, 'Rán trứng', 'Đun mỡ nóng già, đập trứng trực tiếp vào chảo, rắc muối tiêu lên trên mặt.', NULL, NULL, 'Rán đến khi lòng trắng chín hoàn toàn thì lật mặt.'),
   ('rst-book-0051-01', 'recipe-book-0051', 1, 'Giã nhân', 'Tôm bóc vỏ, thịt lợn thái mỏng, đem giã nhuyễn cùng hành khô và gia vị.', NULL, NULL, 'Quết kỹ để mọc có độ dai tự nhiên.'),
   ('rst-book-0051-02', 'recipe-book-0051', 2, 'Hấp chín', 'Viên mọc thành từng viên nhỏ, xếp vào đĩa rồi đem hấp cách thủy 20 phút.', NULL, NULL, NULL),
@@ -949,7 +967,7 @@ INSERT INTO `recipe_steps` (`id`, `recipe_id`, `step_number`, `title`, `descript
   ('rst-book-0088-02', 'recipe-book-0088', 2, 'Ngâm tương', 'Nấu tương với đường cho tan rồi để nguội. Cho thịt vào hũ, đổ tương ngập mặt thịt ngâm trong 1 tuần.', NULL, NULL, NULL),
   ('rst-book-0089-01', 'recipe-book-0089', 1, 'Nấu nước dùng', 'Xào cà chua mềm, thêm nước đun sôi.', NULL, NULL, NULL),
   ('rst-book-0089-02', 'recipe-book-0089', 2, 'Thêm trứng', 'Đánh tan trứng, chế từ từ vào nồi nước đang sôi và quấy nhẹ tay.', NULL, NULL, NULL),
-  ('rst-book-0090-01', 'recipe-book-0090', 1, 'Làm xốt', 'Giaã tôm khô, trộn cùng thịt nạc, mắm tôm, đường và chanh, đun nhỏ lửa cho chín.', NULL, NULL, NULL),
+  ('rst-book-0090-01', 'recipe-book-0090', 1, 'Làm xốt', 'Giã tôm khô, trộn cùng thịt nạc, mắm tôm, đường và chanh, đun nhỏ lửa cho chín.', NULL, NULL, NULL),
   ('rst-book-0090-02', 'recipe-book-0090', 2, 'Trình bày', 'Xếp rau ra đĩa, rưới xốt cay lên trên và dùng nóng.', NULL, NULL, NULL),
   ('rst-book-0091-01', 'recipe-book-0091', 1, 'Chuẩn bị', 'Xào thịt săn với gia vị mắm muối tiêu cho thấm.', NULL, NULL, NULL),
   ('rst-book-0091-02', 'recipe-book-0091', 2, 'Gói giò', 'Gói thịt vào lá rồi cho vào nồi luộc trong 1 giờ cho đến khi chín mềm.', NULL, NULL, NULL),
@@ -961,10 +979,15 @@ INSERT INTO `recipe_steps` (`id`, `recipe_id`, `step_number`, `title`, `descript
   ('rst-book-0095-01', 'recipe-book-0095', 1, 'Nấu canh', 'Đun sôi nước với thịt, cho đậu phụ và hẹ vào đun sôi bùng là được.', NULL, NULL, NULL),
   ('rst-book-0096-01', 'recipe-book-0096', 1, 'Chế biến', 'Tôm và gà luộc chín, thái miếng. Bó các nguyên liệu lại bằng hành lá.', NULL, NULL, NULL);
 
-SET FOREIGN_KEY_CHECKS = 1;
+COMMIT;
 
 -- -----------------------------------------------------------------------------
--- 8. Kiểm tra nhanh số lượng bản ghi sau khi nạp
+-- 8. Cập nhật thống kê chỉ mục InnoDB cho Query Optimizer
+-- -----------------------------------------------------------------------------
+ANALYZE TABLE `ingredient_categories`, `ingredients`, `recipes`, `recipe_ingredients`, `recipe_steps`, `pantry_items`, `scan_sessions`;
+
+-- -----------------------------------------------------------------------------
+-- 9. Kiểm tra nhanh số lượng bản ghi sau khi nạp
 -- -----------------------------------------------------------------------------
 SELECT 'ingredient_categories' AS table_name, COUNT(*) AS total_rows FROM `ingredient_categories`
 UNION ALL SELECT 'ingredients', COUNT(*) FROM `ingredients`

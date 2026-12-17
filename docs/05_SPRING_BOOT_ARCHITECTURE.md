@@ -1,6 +1,6 @@
 # 05. Thiết kế Kiến trúc Java Spring Boot Modular Monolith (`backend_recomendation_system/`)
 
-> Bản thiết kế chi tiết để chuyển đổi `be_nckh/` (Flask) sang `backend_recomendation_system/` (**Java 17 + Spring Boot Modular Monolith**), tham chiếu trực tiếp cấu trúc tổ chức của đồ án **TOEIC E-Learning**.
+> Kiến trúc **Java 17 + Spring Boot `3.5.6` Modular Monolith** của `backend_recomendation_system/`, tham chiếu trực tiếp cấu trúc tổ chức của đồ án **TOEIC E-Learning**.
 
 ---
 
@@ -122,9 +122,9 @@ backend_recomendation_system/
 
 ---
 
-## 3. Bảng ánh xạ 1-1 từ Flask (`be_nckh/`) sang Spring Boot (`backend_recomendation_system/`)
+## 3. Lịch sử ánh xạ 1-1 từ bản Flask cũ (đã gỡ bỏ) sang `backend_recomendation_system/`
 
-| File trong `be_nckh/` | Thành phần tương ứng trong `backend_recomendation_system/` |
+| Thành phần Flask cũ (lưu trong Git) | Thành phần hiện tại trong `backend_recomendation_system/` |
 |---|---|
 | `run.py`, `app/__init__.py` | `FoodRecommendationApplication.java`, `config/*` |
 | `app/config.py` | `application.properties`, `AiServiceProperties.java` |
@@ -201,4 +201,4 @@ backend_recomendation_system/
 - [ ] **Phase 4 — `AiServiceClient` & Module `suggestion`:** Port `TextNormalizer` + thuật toán DB ranking + gọi `/api/ai/recipe-suggest`; hoàn thiện 3 endpoints `/api/recipe/**`.
 - [ ] **Phase 5 — Module `scan`:** Port `POST /api/scan` & `GET /api/scan/{id}` (kèm kiểm tra magic bytes ảnh upload).
 - [ ] **Phase 6 — Module `chat`:** Port 5 endpoints `/api/chat/sessions/**`.
-- [ ] **Phase 7 — Parity & E2E Verification:** Chạy `backend_recomendation_system` trên port `5000`, test toàn bộ 34 endpoints bằng Swagger/curl và chạy `fe_nckh` (Flutter) xác nhận mọi màn hình hoạt động 100% tương đương Flask.
+- [ ] **Phase 7 — Parity & E2E Verification:** Chạy `backend_recomendation_system` trên port `5000`, test toàn bộ 34 endpoints bằng Swagger/curl và chạy `frontend_recomendation_system` (Flutter) xác nhận mọi màn hình hoạt động 100% tương đương Flask.

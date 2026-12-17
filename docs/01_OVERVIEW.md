@@ -14,7 +14,7 @@ Hệ thống **Gợi ý công thức nấu ăn dựa trên hình ảnh cho các 
 
 ```mermaid
 flowchart LR
-    FE["fe_nckh (Flutter Mobile / Web)\nDart ^3.11.1, GoRouter"] -->|"REST JSON (snake_case)\nPort 5000"| BE["backend_recomendation_system (Spring Boot Modular Monolith)\n[Thay thế be_nckh Flask]"]
+    FE["frontend_recomendation_system (Flutter Mobile / Web)\nDart ^3.11.1, GoRouter"] -->|"REST JSON (snake_case)\nPort 5000"| BE["backend_recomendation_system\n(Spring Boot Modular Monolith)"]
     BE -->|"Spring Data JPA / Hibernate\n(nckh)"| DB[("MySQL `nckh`\n7 bảng, 96 món, 47 nguyên liệu")]
     BE -->|"POST /api/ai/analyze-image\nPOST /api/ai/recipe-suggest\nPOST /api/ai/chat/..."| AI["food-ai-service (FastAPI / Modal)\nRF-DETR-Medium v5 + RAG Qwen 2.5\nPort 8000"]
 ```
@@ -33,12 +33,12 @@ flowchart LR
 
 ## 3. Phân định phạm vi chuyển đổi (Phase 1 vs Phase 2)
 
-> **Nguyên tắc từ `AGENTS.md`:** Chỉ triển khai các mục ở **Phase 1** trước để đạt 100% Parity với `be_nckh`. Các mục ở **Phase 2** là **Đề xuất mở rộng**, chỉ triển khai khi chủ dự án duyệt rõ ràng.
+> **Nguyên tắc từ `AGENTS.md`:** Toàn bộ **Phase 1** đã được triển khai hoàn chỉnh trong `backend_recomendation_system/`. Các mục ở **Phase 2** là **Đề xuất mở rộng**, chỉ triển khai khi chủ dự án duyệt rõ ràng.
 
-| Hạng mục | Phase 1 — Đã chốt (Parity 100% với `be_nckh`) | Phase 2 — Đề xuất mở rộng (Chờ chủ dự án duyệt) |
+| Hạng mục | Phase 1 — Đã triển khai | Phase 2 — Đề xuất mở rộng (Chờ chủ dự án duyệt) |
 |---|---|---|
 | **API & JSON** | Giữ nguyên 34 endpoints (`/api/ingredients`, `/api/categories`, `/api/recipes`, `/api/scan`, `/api/pantry`, `/api/chat`, `/api/recipe`), JSON `snake_case`, port `5000` | Bổ sung endpoint thống kê, versioning API `/api/v2/...` |
-| **Database** | Dùng nguyên 7 bảng MySQL `nckh` hiện có (`be_nckh/database.sql`) | Thêm bảng `chat_session`, `chat_message`, `user`, `audit_event` |
+| **Database** | 7 bảng MySQL `nckh` khởi tạo từ [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) | Thêm bảng `chat_session`, `chat_message`, `user`, `audit_event` |
 | **Định danh người dùng** | Giữ `X-User-Id` header / `user_id` query / fallback `'anonymous'` | Tích hợp Spring Security + JWT Bearer (`authVersion`) như TOEIC E-Learning |
 | **Chat storage** | Lưu in-memory (`ConcurrentHashMap`) tương đương `ChatService._sessions` | Lưu bền vững xuống MySQL (`chat_session`, `chat_message`) |
 | **Media tĩnh** | Phục vụ `/static/**` + `MediaUrlResolver` fallback `picsum.photos` / Unsplash | Tích hợp Cloudinary / Object Storage có signed URL |
@@ -48,10 +48,10 @@ flowchart LR
 
 ## 4. Lộ trình 7 bước chuyển đổi sang `backend_recomendation_system/`
 
-1. **Chuẩn bị (Phase 0):** Chốt phiên bản Spring Boot (`3.4.x` hoặc `4.x` trên Java 17), khởi tạo Maven project `backend_recomendation_system/` song song `be_nckh/`.
+1. **Chuẩn bị (Phase 0):** Chốt phiên bản Spring Boot `3.5.6` trên Java 17, khởi tạo Maven project `backend_recomendation_system/`.
 2. **Nền tảng (Phase 1):** Cấu hình `application.properties`, `JacksonConfig` (`SNAKE_CASE`), `GlobalExceptionHandler` (`ApiResponse`, `ErrorCode`), 7 JPA Entities & Repositories khớp `nckh`.
-3. **Catalog & Pantry (Phase 2):** Port `ingredient`, `category`, `recipe`, `pantry` + CRUD + phân trang.
-4. **Thuật toán Suggestion & Scan (Phase 3):** Port `TextNormalizer`, `AiServiceClient` (`RestClient`), `RecipeSuggestionServiceImpl` (RAG + DB fallback ranking), `ScanServiceImpl`.
-5. **Chat RAG (Phase 4):** Port `ChatServiceImpl` gọi `/api/ai/chat/...` kèm ngữ cảnh 96 công thức.
+3. **Catalog & Pantry (Phase 2):** Triển khai `ingredient`, `category`, `recipe`, `pantry` + CRUD + phân trang.
+4. **Thuật toán Suggestion & Scan (Phase 3):** Triển khai `TextNormalizer`, `AiServiceClient` (`RestClient`), `RecipeSuggestionServiceImpl` (RAG + DB fallback ranking), `ScanServiceImpl`.
+5. **Chat RAG (Phase 4):** Triển khai `ChatServiceImpl` gọi `/api/ai/chat/...` kèm ngữ cảnh 96 công thức.
 6. **Cache & Swagger (Phase 5):** Bật Caffeine Cache, `default_batch_fetch_size=50`, GZIP, `/swagger/` & `/apispec.json`.
-7. **Parity Test & Chuyển đổi (Phase 6–7):** Đối chiếu từng JSON response giữa `be_nckh` (Flask) và `backend_recomendation_system` (Spring Boot) bằng `fe_nckh` (Flutter) và `food-ai-service`.
+7. **Hoàn tất & Dọn dẹp (Phase 6–7):** Đóng gói `database/init_database.sql` + `static/images/`, gỡ bỏ bản Flask cũ (`be_nckh/`), chuẩn hóa `frontend_recomendation_system/` Feature-First và kiểm thử tích hợp với MySQL `nckh` & `food-ai-service`.

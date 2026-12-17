@@ -34,13 +34,26 @@ class InitDatabaseSqlValidationTest {
         assertTrue(Files.isRegularFile(sqlPath), "database/init_database.sql must exist");
 
         String rawSql = Files.readString(sqlPath, StandardCharsets.UTF_8);
-        // Adapt MySQL-only session/engine/CHECK(JSON_VALID) clauses for H2 MySQL-mode execution.
+        assertTrue(rawSql.contains("SET SQL_MODE = 'STRICT_TRANS_TABLES,NO_ENGINE_SUBSTITUTION';"));
+        assertTrue(rawSql.contains("START TRANSACTION;"));
+        assertTrue(rawSql.contains("COMMIT;"));
+        assertTrue(
+                rawSql.indexOf("SET FOREIGN_KEY_CHECKS = 1;") < rawSql.indexOf("START TRANSACTION;"),
+                "FOREIGN_KEY_CHECKS must be re-enabled before seed INSERTs so MySQL enforces FK integrity"
+        );
+
+        // Adapt MySQL-only session/engine/CHECK(JSON_VALID)/ANALYZE/transaction clauses for H2 MySQL-mode execution.
+        // All domain CHECK constraints (cook_time_minutes > 0, servings > 0, step_number > 0, etc.) stay active in H2.
         String h2Sql = rawSql
                 .replaceAll("(?is)CREATE DATABASE IF NOT EXISTS[^;]+;", "")
                 .replaceAll("(?im)^USE\\s+`?nckh`?;$", "")
                 .replaceAll("(?im)^SET\\s+NAMES[^;]+;$", "")
                 .replaceAll("(?im)^SET\\s+time_zone[^;]+;$", "")
-                .replaceAll("(?i)\\s+CHECK\\s*\\(JSON_VALID\\(`[^`]+`\\)\\)", "")
+                .replaceAll("(?im)^SET\\s+SQL_MODE[^;]+;$", "")
+                .replaceAll("(?im)^START\\s+TRANSACTION;$", "")
+                .replaceAll("(?im)^COMMIT;$", "")
+                .replaceAll("(?is)ANALYZE TABLE[^;]+;", "")
+                .replaceAll("(?i)\\s+CHECK\\s*\\((?:`[^`]+`\\s+IS\\s+NULL\\s+OR\\s+)?JSON_VALID\\(`[^`]+`\\)\\)", "")
                 .replaceAll("(?i)\\s+ON UPDATE CURRENT_TIMESTAMP", "")
                 .replaceAll("(?i)\\s*ENGINE=InnoDB\\s+DEFAULT\\s+CHARSET=utf8mb4\\s+COLLATE=utf8mb4_unicode_ci", "");
 
@@ -65,9 +78,16 @@ class InitDatabaseSqlValidationTest {
             assertEquals(498, countRows(stmt, "recipe_ingredients"));
             assertEquals(148, countRows(stmt, "recipe_steps"));
 
-            try (ResultSet rs = stmt.executeQuery("SELECT name, aliases FROM ingredients")) {
+            try (ResultSet rs = stmt.executeQuery("SELECT name, image_url, aliases FROM ingredients")) {
                 while (rs.next()) {
                     normalizedAliases.add(TextNormalizer.normalize(rs.getString("name")));
+                    String ingImageUrl = rs.getString("image_url");
+                    if (ingImageUrl != null && !ingImageUrl.isBlank()) {
+                        assertTrue(
+                                Files.isRegularFile(Path.of("static").resolve(ingImageUrl)),
+                                "Broken ingredient image_url for " + rs.getString("name") + ": " + ingImageUrl
+                        );
+                    }
                     String aliasesJson = rs.getString("aliases");
                     List<String> aliases = objectMapper.readValue(aliasesJson, new TypeReference<>() {});
                     for (String alias : aliases) {
@@ -77,7 +97,8 @@ class InitDatabaseSqlValidationTest {
             }
 
             Path staticRoot = Path.of("static");
-            try (ResultSet rs = stmt.executeQuery("SELECT name, image_url FROM recipes")) {
+            Set<String> distinctCreatedAt = new HashSet<>();
+            try (ResultSet rs = stmt.executeQuery("SELECT name, image_url, cook_time_minutes, created_at FROM recipes")) {
                 while (rs.next()) {
                     String imageUrl = rs.getString("image_url");
                     Path imageFile = staticRoot.resolve(imageUrl);
@@ -85,7 +106,20 @@ class InitDatabaseSqlValidationTest {
                             Files.isRegularFile(imageFile),
                             "Missing recipe image for " + rs.getString("name") + ": " + imageFile
                     );
+                    assertTrue(
+                            rs.getInt("cook_time_minutes") > 0,
+                            "Non-positive cook_time_minutes for " + rs.getString("name")
+                    );
+                    distinctCreatedAt.add(rs.getString("created_at"));
                 }
+            }
+            assertEquals(96, distinctCreatedAt.size(), "All 96 recipes should have distinct created_at for deterministic pagination");
+
+            try (ResultSet rs = stmt.executeQuery(
+                    "SELECT COUNT(*) FROM recipe_steps WHERE LOWER(description) LIKE '%bột mỳ%' "
+                            + "OR LOWER(description) LIKE '% dấm %' OR LOWER(description) LIKE '%giaã%'")) {
+                rs.next();
+                assertEquals(0, rs.getInt(1), "OCR typos and Vietnamese spelling variants should be standardized");
             }
         }
 

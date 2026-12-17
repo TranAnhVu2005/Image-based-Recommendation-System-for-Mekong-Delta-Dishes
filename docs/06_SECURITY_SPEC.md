@@ -6,7 +6,7 @@
 
 ## 1. Nguyên tắc nền tảng
 
-- **Không hardcode bí mật:** Loại bỏ hoàn toàn tình trạng fallback mật khẩu DB trong code (như `root:161104` ở `be_nckh/app/config.py`). Mọi credential (`DB_PASSWORD`, `VISION_API_KEY`) chỉ đọc qua biến môi trường / `.env`.
+- **Không hardcode bí mật:** Tuyệt đối không đặt mật khẩu DB hay API key mặc định trong source code. Mọi credential (`DB_PASSWORD`, `VISION_API_KEY`) chỉ đọc qua biến môi trường / `.env`.
 - **Fail-fast cấu hình:** Trong profile `prod`, nếu thiếu `DB_URL`, `DB_PASSWORD`, hoặc cấu hình CORS không hợp lệ, ứng dụng phải từ chối khởi động thay vì fallback về cấu hình dev.
 - **DTO Allowlist:** Không bao giờ bind trực tiếp request body vào JPA Entity (`Ingredient`, `Recipe`, `PantryItem`, `ScanSession`). Luôn dùng Request DTO riêng có annotation `@Valid` (`@NotBlank`, `@Size`, `@Min`, `@Max`).
 - **Không lộ thông tin nội bộ:** `GlobalExceptionHandler` trả JSON `ErrorResponse` gọn gàng, tuyệt đối không trả stack trace Java, câu lệnh SQL hay raw body lỗi từ `food-ai-service` ra client.
@@ -31,7 +31,7 @@
 - **Hibernate SQL Log:** `spring.jpa.show-sql=false` ở mặc định và `prod`.
 
 ### 2.4. Định danh `X-User-Id` & Lộ trình Auth (Phase 2)
-- **Hiện trạng Phase 1 (NCKH):** `UserIdResolver` đọc header `X-User-Id` (hoặc query `user_id`, mặc định `'anonymous'`) để giữ tương thích 100% với `fe_nckh` hiện tại. Đây là định danh ở mức demo, **chưa phải cơ chế xác thực chống giả mạo**.
+- **Hiện trạng Phase 1 (NCKH):** `UserIdResolver` đọc header `X-User-Id` (hoặc query `user_id`, mặc định `'anonymous'`) để giữ tương thích 100% với `frontend_recomendation_system` hiện tại. Đây là định danh ở mức demo, **chưa phải cơ chế xác thực chống giả mạo**.
 - **Lộ trình Phase 2 (khi thương mại hóa / mở rộng):** Bổ sung Spring Security + JWT Bearer + `authVersion` thu hồi token tức thì + BCrypt + Rate Limiting (`LoginAttemptBucket`) theo đúng kiến trúc đã triển khai ở TOEIC E-Learning.
 
 ### 2.5. CORS, Security Headers & Git

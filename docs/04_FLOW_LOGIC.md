@@ -1,6 +1,6 @@
-# 04. Luồng Nghiệp vụ & Thuật toán cần Port 1-1 sang Java
+# 04. Luồng Nghiệp vụ & Thuật toán (`backend_recomendation_system`)
 
-> Tài liệu mô tả chính xác các thuật toán và luồng xử lý đang chạy trong `be_nckh/app/services/*.py` & `be_nckh/app/utils/*.py` để cài đặt tương đương 100% trong `backend_recomendation_system/`.
+> Tài liệu mô tả các thuật toán và luồng xử lý cốt lõi được cài đặt trong `backend_recomendation_system/`.
 
 ---
 
@@ -27,7 +27,7 @@ public static String normalize(String input) {
 
 ```mermaid
 sequenceDiagram
-    participant App as fe_nckh
+    participant App as frontend_recomendation_system
     participant Ctrl as ScanController
     participant Svc as ScanServiceImpl
     participant AI as AiServiceClient (RestClient)
@@ -106,7 +106,7 @@ sequenceDiagram
 
 ## 6. Resolve URL Ảnh (`MediaUrlResolver`) & Định lượng (`IngredientAmountFormatter`)
 
-- **`MediaUrlResolver` (port từ `be_nckh/app/utils/media_url.py`):**
+- **`MediaUrlResolver` (`common/util/MediaUrlResolver.java`):**
   1. Nếu `raw_url` là URL `http://`/`https://` hợp lệ (không phải `source.unsplash.com`, thuộc `images.unsplash.com`/`picsum.photos`/`dummyimage.com` hoặc kết thúc bằng đuôi ảnh `.jpg/.jpeg/.png/.webp/.gif/.bmp/.avif`) → trả nguyên `raw_url`.
   2. Chuẩn hóa đường dẫn tương đối (bỏ prefix `static/` nếu có): nếu file tồn tại trong thư mục `static/` trên đĩa → trả `{API_PUBLIC_URL}/static/{normalized}`.
   3. Nếu không có file tĩnh hoặc rỗng: tạo URL placeholder ổn định `https://picsum.photos/seed/{sha1(label)[:12]}/1200/800` (hoặc `DEFAULT_IMAGE_URL` nếu cả `name` lẫn `raw_url` đều rỗng).

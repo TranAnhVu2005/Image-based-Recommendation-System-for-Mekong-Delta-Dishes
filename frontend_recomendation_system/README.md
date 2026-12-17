@@ -11,7 +11,7 @@ Ung dung Flutter cho phep tim cong thuc, quet nguyen lieu, xem chi tiet mon an v
 ## 2) Cai dat
 
 ```bash
-cd fe_nckh
+cd frontend_recomendation_system
 flutter pub get
 ```
 
@@ -28,7 +28,7 @@ adb reverse tcp:5000 tcp:5000
 ## 4) Chay app
 
 ```bash
-cd fe_nckh
+cd frontend_recomendation_system
 flutter run --dart-define API_BASE_URL=http://127.0.0.1:5000
 ```
 
@@ -49,6 +49,6 @@ flutter build apk --dart-define API_BASE_URL=http://127.0.0.1:5000
 
 ## 7) Thu muc quan trong
 
-- [fe_nckh/lib/screens](fe_nckh/lib/screens): man hinh UI
-- [fe_nckh/lib/services](fe_nckh/lib/services): API service
-- [fe_nckh/lib/routes/routes.dart](fe_nckh/lib/routes/routes.dart): dinh tuyen GoRouter
+- [frontend_recomendation_system/lib/screens](frontend_recomendation_system/lib/screens): man hinh UI
+- [frontend_recomendation_system/lib/services](frontend_recomendation_system/lib/services): API service
+- [frontend_recomendation_system/lib/routes/routes.dart](frontend_recomendation_system/lib/routes/routes.dart): dinh tuyen GoRouter
