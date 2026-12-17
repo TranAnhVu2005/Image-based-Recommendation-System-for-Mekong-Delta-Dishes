@@ -12,5 +12,5 @@ Thư mục này chứa tài liệu kỹ thuật riêng cho tầng Backend Flask 
 - [`docs/02_DATABASE.md`](../../docs/02_DATABASE.md) — Ánh xạ `nckh` sang Java JPA Entities
 - [`docs/03_API_SPEC.md`](../../docs/03_API_SPEC.md) — Đặc tả toàn bộ 34 REST endpoints & AI Service contract
 - [`docs/04_FLOW_LOGIC.md`](../../docs/04_FLOW_LOGIC.md) — Luồng nghiệp vụ & thuật toán
-- [`docs/05_SPRING_BOOT_ARCHITECTURE.md`](../../docs/05_SPRING_BOOT_ARCHITECTURE.md) — Thiết kế chuyển đổi sang Spring Boot (`be_spring/`)
+- [`docs/05_SPRING_BOOT_ARCHITECTURE.md`](../../docs/05_SPRING_BOOT_ARCHITECTURE.md) — Thiết kế chuyển đổi sang Spring Boot (`backend_recomendation_system/`)
 - [`docs/09_SETUP_AND_RUN.md`](../../docs/09_SETUP_AND_RUN.md) — Hướng dẫn cài đặt, chạy server & troubleshooting

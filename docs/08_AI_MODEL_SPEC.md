@@ -29,7 +29,7 @@ eggplant, garlic, ginger, jicama, okra, onion, pork, potato, pumpkin, radish,
 scallion, shrimp, spongegourd, sweetpotato, tofu, tomato
 ```
 
-> **Lưu ý tích hợp với Backend (`be_nckh` / `be_spring`):** Model trả nhãn tiếng Anh (ví dụ `tomato`, `chickenegg`, `scallion`), trong khi bảng `ingredients` trong MySQL `nckh` lưu `47` nguyên liệu bằng tiếng Việt (ví dụ `Cà chua`, `Trứng gà`). `ScanService._match_ingredients` (và `ScanServiceImpl` trong Spring Boot) so khớp qua `ingredients.name` và `ingredients.aliases` đã chuẩn hóa Unicode NFD bỏ dấu.
+> **Lưu ý tích hợp với Backend (`be_nckh` / `backend_recomendation_system`):** Model trả nhãn tiếng Anh (ví dụ `tomato`, `chickenegg`, `scallion`), trong khi bảng `ingredients` trong MySQL `nckh` lưu `47` nguyên liệu bằng tiếng Việt (ví dụ `Cà chua`, `Trứng gà`). `ScanService._match_ingredients` (và `ScanServiceImpl` trong Spring Boot) so khớp qua `ingredients.name` và `ingredients.aliases` đã chuẩn hóa Unicode NFD bỏ dấu.
 
 ---
 

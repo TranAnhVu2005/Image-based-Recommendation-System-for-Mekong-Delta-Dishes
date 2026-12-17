@@ -1,6 +1,6 @@
 # Hệ Thống Gợi Ý Công Thức Món Ăn Truyền Thống ĐBSCL (`TSV2026-122`)
 
-Monorepo chứa mã nguồn **Frontend (`fe_nckh`)**, **Backend Flask hiện hành (`be_nckh`)**, **tài liệu thiết kế chuyển đổi sang Java Spring Boot Modular Monolith (`be_spring/` mục tiêu)** và đặc tả kỹ thuật cho đề tài nghiên cứu khoa học *"Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long"*.
+Monorepo chứa mã nguồn **Frontend (`fe_nckh`)**, **Backend Flask hiện hành (`be_nckh`)**, **tài liệu thiết kế chuyển đổi sang Java Spring Boot Modular Monolith (`backend_recomendation_system/` mục tiêu)** và đặc tả kỹ thuật cho đề tài nghiên cứu khoa học *"Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long"*.
 
 ## Cấu trúc
 
@@ -11,7 +11,7 @@ main_code/
 ├── README.md              # File giới thiệu này
 ├── docs/                  # Bộ đặc tả chuẩn hóa 01..09 (Kiến trúc Modular Monolith, DB, API, Flow, Security...)
 ├── be_nckh/               # Backend Flask + SQLAlchemy + MySQL (baseline đang chạy)
-├── be_spring/             # (Dự kiến) Backend Java Spring Boot Modular Monolith thay thế be_nckh
+├── backend_recomendation_system/             # (Dự kiến) Backend Java Spring Boot Modular Monolith thay thế be_nckh
 └── fe_nckh/               # Frontend Flutter Mobile/Web App (Dart ^3.11.1, GoRouter)
 ```
 

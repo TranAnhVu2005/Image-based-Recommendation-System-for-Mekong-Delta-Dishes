@@ -1,6 +1,6 @@
 # 02. Mô hình Dữ liệu (`nckh`) & Đặc tả Ánh xạ JPA
 
-> Tài liệu mô tả schema MySQL `nckh` thực tế (`be_nckh/database.sql`, [`be_nckh/docs/DATABASE.md`](../be_nckh/docs/DATABASE.md)) và quy tắc ánh xạ 1-1 sang **Spring Data JPA / Hibernate** cho `be_spring/`.
+> Tài liệu mô tả schema MySQL `nckh` thực tế (`be_nckh/database.sql`, [`be_nckh/docs/DATABASE.md`](../be_nckh/docs/DATABASE.md)) và quy tắc ánh xạ 1-1 sang **Spring Data JPA / Hibernate** cho `backend_recomendation_system/`.
 
 ---
 

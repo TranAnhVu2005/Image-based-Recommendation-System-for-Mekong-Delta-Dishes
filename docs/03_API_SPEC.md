@@ -1,6 +1,6 @@
-# 03. Đặc tả API Contract (`be_nckh` ↔ `be_spring` ↔ `fe_nckh` ↔ `food-ai-service`)
+# 03. Đặc tả API Contract (`be_nckh` ↔ `backend_recomendation_system` ↔ `fe_nckh` ↔ `food-ai-service`)
 
-> Đặc tả này được đối chiếu trực tiếp từ `be_nckh/app/api/*.py` và `fe_nckh/lib/services/*.dart`. Khi viết `be_spring`, mọi URL, HTTP method, status code, query param, header và JSON property (`snake_case`) **PHẢI khớp 100%**.
+> Đặc tả này được đối chiếu trực tiếp từ `be_nckh/app/api/*.py` và `fe_nckh/lib/services/*.dart`. Khi viết `backend_recomendation_system`, mọi URL, HTTP method, status code, query param, header và JSON property (`snake_case`) **PHẢI khớp 100%**.
 
 ---
 
@@ -32,11 +32,11 @@
    ```
 4. **Ngoại lệ tương thích tại `/api/recipe/*` (`RecipeSuggestionController`):**
    - Thành công: `{ "success": true, "data": { ... } }` (riêng `/health` trả `{ "success": true, "service_status": { "status": "healthy", "message": "..." } }`).
-   - Lỗi: Flask trả `{ "success": false, "error": "...", "detail": "..." }`. `be_spring` **khuyến nghị trả cả `error` và `message`** (`{ "success": false, "error": "...", "message": "..." }`) để vừa tương thích `fe_nckh` (`body['error'] ?? body['message']`) vừa đồng nhất hệ thống.
+   - Lỗi: Flask trả `{ "success": false, "error": "...", "detail": "..." }`. `backend_recomendation_system` **khuyến nghị trả cả `error` và `message`** (`{ "success": false, "error": "...", "message": "..." }`) để vừa tương thích `fe_nckh` (`body['error'] ?? body['message']`) vừa đồng nhất hệ thống.
 
 ---
 
-## 2. Danh sách 34 Endpoints của Backend (`be_spring`)
+## 2. Danh sách 34 Endpoints của Backend (`backend_recomendation_system`)
 
 ### 2.1. Swagger / Health
 | Method | Path | Mô tả |
@@ -113,7 +113,7 @@
 
 ---
 
-## 3. Contract Backend (`be_spring`) ↔ AI Service (`food-ai-service`)
+## 3. Contract Backend (`backend_recomendation_system`) ↔ AI Service (`food-ai-service`)
 
 1. **Vision (`POST ${AI_SERVICE_BASE_URL}/api/ai/analyze-image`):**
    - Gửi `multipart/form-data` gồm `image` (file bytes + MIME type) và optional `recipe_chunks` (JSON `preferences`); optional header `Authorization: Bearer <VISION_API_KEY>`.

@@ -1,6 +1,6 @@
 # Kiến trúc Frontend (`fe_nckh` — Flutter Feature-First)
 
-> Tài liệu mô tả cấu trúc **Feature-First** thực tế trong `fe_nckh/lib/` phục vụ phát triển giao diện rõ ràng, tách biệt theo từng nghiệp vụ và giữ đồng bộ API với `be_spring` / `be_nckh`.
+> Tài liệu mô tả cấu trúc **Feature-First** thực tế trong `fe_nckh/lib/` phục vụ phát triển giao diện rõ ràng, tách biệt theo từng nghiệp vụ và giữ đồng bộ API với `backend_recomendation_system` / `be_nckh`.
 
 ---
 

@@ -1,6 +1,6 @@
 # 04. Luồng Nghiệp vụ & Thuật toán cần Port 1-1 sang Java
 
-> Tài liệu mô tả chính xác các thuật toán và luồng xử lý đang chạy trong `be_nckh/app/services/*.py` & `be_nckh/app/utils/*.py` để cài đặt tương đương 100% trong `be_spring/`.
+> Tài liệu mô tả chính xác các thuật toán và luồng xử lý đang chạy trong `be_nckh/app/services/*.py` & `be_nckh/app/utils/*.py` để cài đặt tương đương 100% trong `backend_recomendation_system/`.
 
 ---
 

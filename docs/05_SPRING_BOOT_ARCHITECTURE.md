@@ -1,6 +1,6 @@
-# 05. Thiết kế Kiến trúc Java Spring Boot Modular Monolith (`be_spring/`)
+# 05. Thiết kế Kiến trúc Java Spring Boot Modular Monolith (`backend_recomendation_system/`)
 
-> Bản thiết kế chi tiết để chuyển đổi `be_nckh/` (Flask) sang `be_spring/` (**Java 17 + Spring Boot Modular Monolith**), tham chiếu trực tiếp cấu trúc tổ chức của đồ án **TOEIC E-Learning**.
+> Bản thiết kế chi tiết để chuyển đổi `be_nckh/` (Flask) sang `backend_recomendation_system/` (**Java 17 + Spring Boot Modular Monolith**), tham chiếu trực tiếp cấu trúc tổ chức của đồ án **TOEIC E-Learning**.
 
 ---
 
@@ -22,7 +22,7 @@
 ## 2. Cây thư mục chuẩn (Modular Monolith kiểu TOEIC E-Learning)
 
 ```text
-be_spring/
+backend_recomendation_system/
 ├── pom.xml
 ├── .env.example
 └── src/
@@ -122,9 +122,9 @@ be_spring/
 
 ---
 
-## 3. Bảng ánh xạ 1-1 từ Flask (`be_nckh/`) sang Spring Boot (`be_spring/`)
+## 3. Bảng ánh xạ 1-1 từ Flask (`be_nckh/`) sang Spring Boot (`backend_recomendation_system/`)
 
-| File trong `be_nckh/` | Thành phần tương ứng trong `be_spring/` |
+| File trong `be_nckh/` | Thành phần tương ứng trong `backend_recomendation_system/` |
 |---|---|
 | `run.py`, `app/__init__.py` | `FoodRecommendationApplication.java`, `config/*` |
 | `app/config.py` | `application.properties`, `AiServiceProperties.java` |
@@ -152,7 +152,7 @@ be_spring/
 1. **`application.properties` mẫu (nạp `.env` tự động, không hardcode secret):**
    ```properties
    spring.application.name=food-recommendation-be
-   spring.config.import=optional:file:.env[.properties],optional:file:be_spring/.env[.properties]
+   spring.config.import=optional:file:.env[.properties],optional:file:backend_recomendation_system/.env[.properties]
    server.port=${SERVER_PORT:5000}
 
    # Database MySQL (nckh)
@@ -194,11 +194,11 @@ be_spring/
 
 ## 5. Kế hoạch Triển khai 8 Mốc (Checklist)
 
-- [ ] **Phase 0 — Khởi tạo project:** Tạo `be_spring/` với `pom.xml`, `.env.example`, `.gitignore` (chặn `.env`, `target/`).
+- [ ] **Phase 0 — Khởi tạo project:** Tạo `backend_recomendation_system/` với `pom.xml`, `.env.example`, `.gitignore` (chặn `.env`, `target/`).
 - [ ] **Phase 1 — Common, Config & Entities:** Tạo `ApiResponse`, `PaginatedResponse`, `GlobalExceptionHandler`, `JacksonConfig`, 7 Entities & 7 Repositories; chạy thử kết nối MySQL `nckh` (`ddl-auto=validate` pass).
 - [ ] **Phase 2 — Module `ingredient` & `pantry`:** Hoàn thiện 18 endpoints (`/api/ingredients/**`, `/api/categories/**`, `/api/pantry/**`) + unit/MockMvc tests.
 - [ ] **Phase 3 — Module `recipe`:** Hoàn thiện 14 endpoints (`/api/recipes/**` gồm sub-resources `ingredients` và `steps`).
 - [ ] **Phase 4 — `AiServiceClient` & Module `suggestion`:** Port `TextNormalizer` + thuật toán DB ranking + gọi `/api/ai/recipe-suggest`; hoàn thiện 3 endpoints `/api/recipe/**`.
 - [ ] **Phase 5 — Module `scan`:** Port `POST /api/scan` & `GET /api/scan/{id}` (kèm kiểm tra magic bytes ảnh upload).
 - [ ] **Phase 6 — Module `chat`:** Port 5 endpoints `/api/chat/sessions/**`.
-- [ ] **Phase 7 — Parity & E2E Verification:** Chạy `be_spring` trên port `5000`, test toàn bộ 34 endpoints bằng Swagger/curl và chạy `fe_nckh` (Flutter) xác nhận mọi màn hình hoạt động 100% tương đương Flask.
+- [ ] **Phase 7 — Parity & E2E Verification:** Chạy `backend_recomendation_system` trên port `5000`, test toàn bộ 34 endpoints bằng Swagger/curl và chạy `fe_nckh` (Flutter) xác nhận mọi màn hình hoạt động 100% tương đương Flask.

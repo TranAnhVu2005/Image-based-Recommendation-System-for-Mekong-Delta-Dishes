@@ -11,9 +11,9 @@
 3. **Bước 3 — Đọc tài liệu chuyên sâu trong `docs/` theo tác vụ (Bắt buộc):**
    - Tổng quan & phạm vi chuyển đổi → [`docs/01_OVERVIEW.md`](docs/01_OVERVIEW.md)
    - Database MySQL `nckh` & ánh xạ JPA Entity/Repository → [`docs/02_DATABASE.md`](docs/02_DATABASE.md) & [`be_nckh/docs/DATABASE.md`](be_nckh/docs/DATABASE.md)
-   - Toàn bộ REST API Contract (`be_nckh` ↔ `be_spring` ↔ `fe_nckh` ↔ `food-ai-service`) → [`docs/03_API_SPEC.md`](docs/03_API_SPEC.md)
+   - Toàn bộ REST API Contract (`be_nckh` ↔ `backend_recomendation_system` ↔ `fe_nckh` ↔ `food-ai-service`) → [`docs/03_API_SPEC.md`](docs/03_API_SPEC.md)
    - Luồng nghiệp vụ & thuật toán cần port 1-1 sang Java → [`docs/04_FLOW_LOGIC.md`](docs/04_FLOW_LOGIC.md)
-   - Kiến trúc Java Spring Boot Modular Monolith (`be_spring/`) → [`docs/05_SPRING_BOOT_ARCHITECTURE.md`](docs/05_SPRING_BOOT_ARCHITECTURE.md)
+   - Kiến trúc Java Spring Boot Modular Monolith (`backend_recomendation_system/`) → [`docs/05_SPRING_BOOT_ARCHITECTURE.md`](docs/05_SPRING_BOOT_ARCHITECTURE.md)
    - Đặc tả bảo mật & kiểm soát rủi ro → [`docs/06_SECURITY_SPEC.md`](docs/06_SECURITY_SPEC.md)
    - Tiến độ chuyển đổi & Parity Matrix → [`docs/07_IMPLEMENTATION_STATUS.md`](docs/07_IMPLEMENTATION_STATUS.md)
    - Mô hình AI `RF-DETR-Medium v5` → [`docs/08_AI_MODEL_SPEC.md`](docs/08_AI_MODEL_SPEC.md)
@@ -30,12 +30,12 @@
 > **Hướng dẫn cho chủ dự án:** Đánh dấu `[x]` vào mục tiêu ưu tiên, sửa phạm vi hoặc thêm ghi chú trực tiếp tại đây. Agent phải tuân thủ phần này cao nhất (chỉ sau các quy tắc an toàn).
 
 - **Mục tiêu hiện tại:**
-  - [x] Hoàn thiện tài liệu kiến trúc & đặc tả để chuyển Backend từ `be_nckh/` (Flask) sang `be_spring/` (**Java Spring Boot Modular Monolith**, tham chiếu đồ án TOEIC E-Learning).
-  - [x] Khởi tạo và triển khai `be_spring/` đạt REST API Parity với `be_nckh/` (đã pass unit & MockMvc H2 tests; chờ kiểm thử tích hợp MySQL `nckh` + `fe_nckh` + `food-ai-service`).
+  - [x] Hoàn thiện tài liệu kiến trúc & đặc tả để chuyển Backend từ `be_nckh/` (Flask) sang `backend_recomendation_system/` (**Java Spring Boot Modular Monolith**, tham chiếu đồ án TOEIC E-Learning).
+  - [x] Khởi tạo và triển khai `backend_recomendation_system/` đạt REST API Parity với `be_nckh/` (đã pass unit & MockMvc H2 tests; chờ kiểm thử tích hợp MySQL `nckh` + `fe_nckh` + `food-ai-service`).
   - [ ] Tích hợp `RF-DETR-Medium v5` (`best_soup.pth`, `conf=0.55`) vào `food-ai-service` và kiểm thử toàn luồng `fe_nckh` → Backend → `food-ai-service`.
 - **Phạm vi được phép sửa:**
   - `docs/`, `AGENTS.md`, `PROJECT_CONTEXT.md`: luôn được phép cập nhật đồng bộ.
-  - `be_spring/` (khi bắt đầu triển khai Java): được phép tạo và phát triển.
+  - `backend_recomendation_system/` (khi bắt đầu triển khai Java): được phép tạo và phát triển.
   - `be_nckh/`, `fe_nckh/`: chỉ sửa khi có yêu cầu rõ ràng từ chủ dự án.
 - **Ghi chú / Yêu cầu thêm từ chủ dự án:**
   - *(Chủ dự án ghi chú thêm tại đây — ví dụ: phiên bản Java/Spring Boot cụ thể, tên package nếu muốn đổi, bật/tắt Phase 2...)*
@@ -46,7 +46,7 @@
 
 Tham chiếu trực tiếp kiến trúc **TOEIC E-Learning** của chủ dự án:
 
-1. **Một ứng dụng Spring Boot duy nhất (`be_spring/`):**
+1. **Một ứng dụng Spring Boot duy nhất (`backend_recomendation_system/`):**
    - Tổ chức theo **Modular Monolith**: chia 6 module nghiệp vụ (`ingredient`, `recipe`, `scan`, `suggestion`, `pantry`, `chat`) cùng `common`, `config`, `security`, `entity`, `repository`.
    - Bên trong mỗi module tuân thủ phân tầng chuẩn: `Controller` → `Service` (interface) / `ServiceImpl` → `Repository` → `Entity`, kèm `dto/`, `request/`, `mapper/`.
    - **KHÔNG** tạo microservices, BFF, GraphQL, CQRS/event-driven stack hoặc thay đổi kiến trúc nếu chủ dự án chưa yêu cầu rõ.
@@ -75,7 +75,7 @@ Tham chiếu trực tiếp kiến trúc **TOEIC E-Learning** của chủ dự á
 
 - **Chú thích mã nguồn:** Dùng tiếng Việt tự nhiên giải thích trách nhiệm class/method và lý do nghiệp vụ/kỹ thuật khó thấy; tránh lặp lại từng dòng hiển nhiên.
 - **Kiểm chứng:**
-  - `be_spring/`: `.\mvnw.cmd test-compile` / `.\mvnw.cmd test`
+  - `backend_recomendation_system/`: `.\mvnw.cmd test-compile` / `.\mvnw.cmd test`
   - `be_nckh/`: `python run.py` + kiểm tra `/swagger/`, `/api/recipe/health`, `/api/ingredients`, `/api/recipes`
   - `fe_nckh/`: `flutter analyze` và `flutter test`
 - Chỉ báo cáo các kết quả build/test đã trực tiếp chạy và quan sát output; ghi rõ phần nào chưa kiểm thử runtime/tích hợp.

@@ -14,13 +14,13 @@ Hệ thống **Gợi ý công thức nấu ăn dựa trên hình ảnh cho các 
 
 ```mermaid
 flowchart LR
-    FE["fe_nckh (Flutter Mobile / Web)\nDart ^3.11.1, GoRouter"] -->|"REST JSON (snake_case)\nPort 5000"| BE["be_spring (Spring Boot Modular Monolith)\n[Thay thế be_nckh Flask]"]
+    FE["fe_nckh (Flutter Mobile / Web)\nDart ^3.11.1, GoRouter"] -->|"REST JSON (snake_case)\nPort 5000"| BE["backend_recomendation_system (Spring Boot Modular Monolith)\n[Thay thế be_nckh Flask]"]
     BE -->|"Spring Data JPA / Hibernate\n(nckh)"| DB[("MySQL `nckh`\n7 bảng, 96 món, 47 nguyên liệu")]
     BE -->|"POST /api/ai/analyze-image\nPOST /api/ai/recipe-suggest\nPOST /api/ai/chat/..."| AI["food-ai-service (FastAPI / Modal)\nRF-DETR-Medium v5 + RAG Qwen 2.5\nPort 8000"]
 ```
 
 ### Vì sao chọn Java Spring Boot Modular Monolith (tham chiếu TOEIC E-Learning)?
-1. **Một ứng dụng Spring Boot duy nhất (`be_spring/`):** Tách code rành mạch thành **6 module nghiệp vụ độc lập** (`ingredient`, `recipe`, `scan`, `suggestion`, `pantry`, `chat`) kết hợp `common/`, `config/`, `entity/`, `repository/`, `security/`.
+1. **Một ứng dụng Spring Boot duy nhất (`backend_recomendation_system/`):** Tách code rành mạch thành **6 module nghiệp vụ độc lập** (`ingredient`, `recipe`, `scan`, `suggestion`, `pantry`, `chat`) kết hợp `common/`, `config/`, `entity/`, `repository/`, `security/`.
 2. **Đơn giản vận hành, mạnh về tính nhất quán:** Toàn bộ luồng Scan → Match DB → Suggestion → Save `scan_sessions` chạy chung một cơ sở dữ liệu MySQL `nckh` với giao dịch ACID rõ ràng, không phát sinh chi phí mạng hay độ phức tạp của microservices.
 3. **Sẵn sàng mở rộng:** Khi cần tách `scan` hoặc `chat` thành dịch vụ riêng trong tương lai, ranh giới module (`Controller` / `Service` / `ServiceImpl` / `DTO` / `Mapper`) đã tách sẵn.
 4. **Kế thừa trực tiếp các bài học kỹ thuật đã kiểm chứng từ TOEIC E-Learning:**
@@ -46,12 +46,12 @@ flowchart LR
 
 ---
 
-## 4. Lộ trình 7 bước chuyển đổi sang `be_spring/`
+## 4. Lộ trình 7 bước chuyển đổi sang `backend_recomendation_system/`
 
-1. **Chuẩn bị (Phase 0):** Chốt phiên bản Spring Boot (`3.4.x` hoặc `4.x` trên Java 17), khởi tạo Maven project `be_spring/` song song `be_nckh/`.
+1. **Chuẩn bị (Phase 0):** Chốt phiên bản Spring Boot (`3.4.x` hoặc `4.x` trên Java 17), khởi tạo Maven project `backend_recomendation_system/` song song `be_nckh/`.
 2. **Nền tảng (Phase 1):** Cấu hình `application.properties`, `JacksonConfig` (`SNAKE_CASE`), `GlobalExceptionHandler` (`ApiResponse`, `ErrorCode`), 7 JPA Entities & Repositories khớp `nckh`.
 3. **Catalog & Pantry (Phase 2):** Port `ingredient`, `category`, `recipe`, `pantry` + CRUD + phân trang.
 4. **Thuật toán Suggestion & Scan (Phase 3):** Port `TextNormalizer`, `AiServiceClient` (`RestClient`), `RecipeSuggestionServiceImpl` (RAG + DB fallback ranking), `ScanServiceImpl`.
 5. **Chat RAG (Phase 4):** Port `ChatServiceImpl` gọi `/api/ai/chat/...` kèm ngữ cảnh 96 công thức.
 6. **Cache & Swagger (Phase 5):** Bật Caffeine Cache, `default_batch_fetch_size=50`, GZIP, `/swagger/` & `/apispec.json`.
-7. **Parity Test & Chuyển đổi (Phase 6–7):** Đối chiếu từng JSON response giữa `be_nckh` (Flask) và `be_spring` (Spring Boot) bằng `fe_nckh` (Flutter) và `food-ai-service`.
+7. **Parity Test & Chuyển đổi (Phase 6–7):** Đối chiếu từng JSON response giữa `be_nckh` (Flask) và `backend_recomendation_system` (Spring Boot) bằng `fe_nckh` (Flutter) và `food-ai-service`.

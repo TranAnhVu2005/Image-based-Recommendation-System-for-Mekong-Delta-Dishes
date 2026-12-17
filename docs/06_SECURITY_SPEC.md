@@ -1,4 +1,4 @@
-# 06. Đặc tả Bảo mật & Vận hành (`be_spring` & `TSV2026-122`)
+# 06. Đặc tả Bảo mật & Vận hành (`backend_recomendation_system` & `TSV2026-122`)
 
 > Tài liệu yêu cầu bảo mật khi chuyển đổi và vận hành Backend Spring Boot Modular Monolith, tham chiếu chuẩn bảo mật từ đồ án **TOEIC E-Learning**.
 
@@ -36,7 +36,7 @@
 
 ### 2.5. CORS, Security Headers & Git
 - **CORS:** Dev cho phép `*` trên `/api/**` giống Flask; Production bắt buộc dùng allowlist `APP_CORS_ALLOWED_ORIGINS` tường minh.
-- **Git hygiene:** `.gitignore` ở root và `be_spring/` bắt buộc chặn `.env`, `.env.*`, `*.pth`, `*.ckpt`, `*.onnx`, `*.pt`, `backups/`, `logs/`.
+- **Git hygiene:** `.gitignore` ở root và `backend_recomendation_system/` bắt buộc chặn `.env`, `.env.*`, `*.pth`, `*.ckpt`, `*.onnx`, `*.pt`, `backups/`, `logs/`.
 
 ---
 

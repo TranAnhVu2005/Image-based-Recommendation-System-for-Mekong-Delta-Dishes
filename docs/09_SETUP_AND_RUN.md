@@ -5,7 +5,7 @@
 ## 1. Yêu cầu môi trường
 
 - **MySQL / MariaDB** (XAMPP hoặc MySQL Server, database `nckh`)
-- **Java 17 (LTS) & Maven** (cho `be_spring/` khi chuyển đổi)
+- **Java 17 (LTS) & Maven** (cho `backend_recomendation_system/` khi chuyển đổi)
 - **Python 3.10+** (khuyến nghị `3.11`, cho `be_nckh/` và `food-ai-service`)
 - **Flutter SDK** hỗ trợ Dart `^3.11.1` (cho `fe_nckh/`)
 
@@ -25,7 +25,7 @@
 
 ## 3. Chạy Backend
 
-> Chỉ chạy **một trong hai** Backend (`be_nckh` hoặc `be_spring`) trên port `5000` tại một thời điểm.
+> Chỉ chạy **một trong hai** Backend (`be_nckh` hoặc `backend_recomendation_system`) trên port `5000` tại một thời điểm.
 
 ### 3A. Chạy `be_nckh` (Flask — Baseline hiện tại)
 ```powershell
@@ -49,8 +49,8 @@ API_PUBLIC_URL=http://127.0.0.1:5000
 ```
 Chạy server: `python run.py` → kiểm tra `http://127.0.0.1:5000/swagger/` và `http://127.0.0.1:5000/api/recipe/health`.
 
-### 3B. Chạy `be_spring` (Java Spring Boot — Sau khi khởi tạo)
-Tạo `be_spring/.env`:
+### 3B. Chạy `backend_recomendation_system` (Java Spring Boot — Sau khi khởi tạo)
+Tạo `backend_recomendation_system/.env`:
 ```env
 SERVER_PORT=5000
 DB_URL=jdbc:mysql://localhost:3306/nckh?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Ho_Chi_Minh
@@ -61,7 +61,7 @@ VISION_API_ENDPOINT=http://127.0.0.1:8000/api/ai/analyze-image
 AI_SERVICE_TIMEOUT=60
 API_PUBLIC_URL=http://127.0.0.1:5000
 ```
-Chạy server trong `be_spring/`:
+Chạy server trong `backend_recomendation_system/`:
 ```powershell
 .\mvnw.cmd spring-boot:run
 ```
@@ -96,7 +96,7 @@ flutter pub get
 | Vấn đề | Nguyên nhân / Chi tiết | Cách xử lý |
 |---|---|---|
 | Kết nối DB sai mật khẩu ở Flask | `be_nckh/app/config.py` fallback `root:161104` khi thiếu `DATABASE_URL` | Luôn tạo `.env` với thông tin DB đúng |
-| `GET /health` trả `404` ở Flask | `be_nckh` chưa có route `/health` ở root | Dùng `/api/recipe/health` ở Flask; `be_spring` sẽ bổ sung `/health` |
+| `GET /health` trả `404` ở Flask | `be_nckh` chưa có route `/health` ở root | Dùng `/api/recipe/health` ở Flask; `backend_recomendation_system` sẽ bổ sung `/health` |
 | Quét ảnh trả `matched: false` | Nhãn tiếng Anh (`tomato`, `chickenegg`...) chưa có trong `ingredients.aliases` | Bổ sung `aliases` trong bảng `ingredients` cho đủ 32 lớp |
 | Lỗi `FOR UPDATE OF` trên MariaDB (Spring Boot) | Hibernate sinh cú pháp JPQL không tương thích MariaDB | Dùng native `SELECT ... FOR UPDATE` như quy định tại `02_DATABASE.md` |
 | Chat trên Android Emulator lỗi kết nối | `ChatService` dùng `ApiConfig.baseUrl`, không dùng `candidateBaseUrls` | Chạy `adb reverse tcp:5000 tcp:5000` hoặc truyền `--dart-define=API_BASE_URL=http://10.0.2.2:5000` |

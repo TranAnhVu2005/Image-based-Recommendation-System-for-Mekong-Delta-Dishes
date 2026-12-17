@@ -6,13 +6,13 @@
 - **Đề tài `TSV2026-122`:** *Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long* (Trường CNTT&TT — ĐH Cần Thơ, `05/2026 – 10/2026`).
 - **Kiến trúc 3 tầng tách rời:**
   1. **Frontend (`fe_nckh/`):** Flutter Mobile/Web App (`Dart ^3.11.1`, `GoRouter`), giao tiếp REST JSON qua port `5000`.
-  2. **Backend (`be_nckh/` hiện hành → `be_spring/` mục tiêu chuyển đổi):**
+  2. **Backend (`be_nckh/` hiện hành → `backend_recomendation_system/` mục tiêu chuyển đổi):**
      - Hiện hành: Flask `2.3.3` + SQLAlchemy `2.0.37` + MySQL `nckh`.
      - Đích chuyển đổi: **Java Spring Boot Modular Monolith** (tham chiếu kiến trúc đồ án *TOEIC E-Learning*), giữ nguyên **100% REST JSON Contract (`snake_case`)** và schema MySQL `nckh` để không phá vỡ `fe_nckh`.
   3. **AI Service (`food-ai-service`, repo riêng):** FastAPI + `RF-DETR-Medium v5` + RAG (Qwen 2.5), port `8000` hoặc Modal Cloud (fork `maikhang160504/food-ai-service.git`, chưa clone vào workspace này).
 
 ## 2. Công nghệ & Entry Points
-- **Backend mục tiêu (`be_spring/`, đã khởi tạo & pass test H2):** Java 17, Spring Boot `3.5.6`, Maven, Spring Data JPA (Hibernate, `default_batch_fetch_size=50`), Caffeine Cache, GZIP, `RestClient`, `springdoc-openapi`, MySQL `nckh`, `server.port=5000`.
+- **Backend mục tiêu (`backend_recomendation_system/`, đã khởi tạo & pass test H2):** Java 17, Spring Boot `3.5.6`, Maven, Spring Data JPA (Hibernate, `default_batch_fetch_size=50`), Caffeine Cache, GZIP, `RestClient`, `springdoc-openapi`, MySQL `nckh`, `server.port=5000`.
   - 6 module nghiệp vụ: `ingredient`, `recipe`, `scan`, `suggestion`, `pantry`, `chat`, cùng `common/`, `config/`, `entity/`, `repository/`, `security/`.
 - **Backend hiện hành (`be_nckh/`):** `run.py` → `app/__init__.py`, 6 route blueprints (`ingredient_routes`, `recipe_routes`, `scan_routes`, `pantry_routes`, `chat_routes`, `recipe_suggestion_routes`), Swagger `/swagger/` & `/apispec.json`.
 - **Frontend (`fe_nckh/`):** Kiến trúc **Feature-First** (`app/`, `core/`, `shared/`, `features/{home,ingredient,recipe,scan,chat,profile}`), `lib/main.dart` → `lib/app/app.dart` → `lib/app/router/app_router.dart` (`ShellRoute` 5 tab + 6 standalone routes), `lib/core/config/api_config.dart` + `lib/core/network/api_client.dart`.
@@ -36,4 +36,4 @@
   2. `be_nckh` thiếu `GET /health` ở root (chỉ có `/api/recipe/health`) và `be_nckh/.env.example` thiếu `AI_SERVICE_BASE_URL`, `API_PUBLIC_URL`.
   3. `ChatService._ensure_ai_session` ở Flask tạo session AI không đồng bộ `session_id`; Spring Boot cần truyền/đồng bộ rõ.
   4. `recipe_suggestion_routes.py` trả key lỗi `error` thay vì `message` → Spring Boot nên trả cả `message` và `error` tại `/api/recipe/*` để tương thích tuyệt đối.
-- **Trạng thái hiện tại:** Đã khởi tạo hoàn chỉnh `be_spring/` (6 modules + core) và vượt qua `5/5` unit + MockMvc integration tests (H2 MySQL mode, mock `AiServiceClient`). `fe_nckh/` đã chuẩn hóa Feature-First + `ApiClient` thống nhất (`flutter analyze` 0 issues, `flutter test` 1/1 passed). Chưa kiểm thử runtime với MySQL `nckh` thật và `food-ai-service` thật. Chi tiết tại [`docs/07_IMPLEMENTATION_STATUS.md`](docs/07_IMPLEMENTATION_STATUS.md).
+- **Trạng thái hiện tại:** Đã khởi tạo hoàn chỉnh `backend_recomendation_system/` (6 modules + core) và vượt qua `5/5` unit + MockMvc integration tests (H2 MySQL mode, mock `AiServiceClient`). `fe_nckh/` đã chuẩn hóa Feature-First + `ApiClient` thống nhất (`flutter analyze` 0 issues, `flutter test` 1/1 passed). Chưa kiểm thử runtime với MySQL `nckh` thật và `food-ai-service` thật. Chi tiết tại [`docs/07_IMPLEMENTATION_STATUS.md`](docs/07_IMPLEMENTATION_STATUS.md).
