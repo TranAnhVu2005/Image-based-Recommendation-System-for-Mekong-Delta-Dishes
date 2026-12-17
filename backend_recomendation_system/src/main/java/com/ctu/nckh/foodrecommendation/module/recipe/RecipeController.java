@@ -34,8 +34,10 @@ public class RecipeController {
             @RequestParam(name = "per_page", defaultValue = "20") int perPage,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String difficulty,
-            @RequestParam(name = "is_featured", required = false) Boolean isFeatured) {
-        return ResponseEntity.ok(recipeService.getAllRecipes(page, perPage, search, difficulty, isFeatured));
+            @RequestParam(name = "is_featured", required = false) Boolean isFeatured,
+            @RequestParam(required = false) String ingredient) {
+        return ResponseEntity.ok(
+                recipeService.getAllRecipes(page, perPage, search, difficulty, isFeatured, ingredient));
     }
 
     @GetMapping("/{recipeId}")

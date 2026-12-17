@@ -16,10 +16,42 @@ public class ScanSessionDTO {
     private String userId;
     private String imageName;
     private String visionProvider;
+    private String modelName;
+    private Double inferenceTimeMs;
+    private Map<String, Integer> imageSize;
     private List<Map<String, Object>> rawDetections;
     private List<Map<String, Object>> ingredients;
     private List<String> matchedIngredientNames;
     private Map<String, Object> aiSuggestion;
     private Map<String, Object> recipeSuggestion;
     private LocalDateTime createdAt;
+
+    public ScanSessionDTO(
+            String id,
+            String userId,
+            String imageName,
+            String visionProvider,
+            List<Map<String, Object>> rawDetections,
+            List<Map<String, Object>> ingredients,
+            List<String> matchedIngredientNames,
+            Map<String, Object> aiSuggestion,
+            Map<String, Object> recipeSuggestion,
+            LocalDateTime createdAt
+    ) {
+        this(
+                id,
+                userId,
+                imageName,
+                visionProvider,
+                visionProvider,
+                null,
+                null,
+                rawDetections,
+                ingredients,
+                matchedIngredientNames,
+                aiSuggestion,
+                recipeSuggestion,
+                createdAt
+        );
+    }
 }

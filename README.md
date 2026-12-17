@@ -1,6 +1,10 @@
 # Hệ Thống Gợi Ý Công Thức Món Ăn Truyền Thống ĐBSCL (`TSV2026-122`)
 
-Monorepo chứa mã nguồn **Backend Java Spring Boot Modular Monolith (`backend_recomendation_system/`)**, **Frontend Flutter Feature-First (`frontend_recomendation_system/`)** và bộ tài liệu đặc tả kỹ thuật cho đề tài nghiên cứu khoa học *"Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long"*.
+Monorepo hoàn chỉnh **3 tầng** cho đề tài nghiên cứu khoa học *"Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long"* (Trường CNTT&TT — ĐH Cần Thơ):
+
+1. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` (Vision Detection `RF-DETR-Medium v5` / `YOLO26` / `RT-DETR` + Grounded RAG Recipe Suggestion + Pantry-Aware Chat AI + Modal Serverless GPU).
+2. **Backend (`backend_recomendation_system/`):** Java 17 + Spring Boot `3.5.6` Modular Monolith (6 modules nghiệp vụ, MySQL `nckh`, Swagger `/swagger/`, phục vụ 96 ảnh món ăn `/static/images/*`).
+3. **Frontend (`frontend_recomendation_system/`):** Flutter Mobile/Web App **Bếp Quê** (`Dart ^3.11.1`, kiến trúc Feature-First, GoRouter 5 tab cốt lõi, hiển thị Bounding Box AI, Tủ lạnh & Trợ lý Chat AI).
 
 ## Cấu trúc
 
@@ -10,14 +14,14 @@ main_code/
 ├── PROJECT_CONTEXT.md               # Bản tóm tắt ngữ cảnh dự án (≤ 130 dòng)
 ├── README.md                        # File giới thiệu này
 ├── docs/                            # Bộ đặc tả chuẩn hóa 01..09 (Modular Monolith, DB, API, Flow, Security...)
+├── ai_service_recomendation_system/ # AI Microservice FastAPI (core/, detectors/, rag/, api/, tests/, modal_app.py)
 ├── backend_recomendation_system/    # Backend Java 17 + Spring Boot 3.5.6 Modular Monolith (+ database/ + static/images/)
-└── frontend_recomendation_system/   # Frontend Flutter Mobile/Web App Feature-First (Dart ^3.11.1, GoRouter)
+└── frontend_recomendation_system/   # Frontend Flutter Mobile/Web App Feature-First (Bếp Quê)
 ```
-
-> **AI Service (`food-ai-service`)** là microservice tách riêng (FastAPI + `RF-DETR-Medium v5` + RAG Qwen 2.5), giao tiếp với Backend qua HTTP (`AI_SERVICE_BASE_URL`, mặc định `http://127.0.0.1:8000`).
 
 ## Đọc tài liệu theo thứ tự
 
 1. [`AGENTS.md`](AGENTS.md) — Quy trình làm việc & ưu tiên hiện tại của chủ dự án.
 2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — Toàn cảnh dự án & trạng thái kiểm chứng.
 3. [`docs/README.md`](docs/README.md) — Mục lục đầy đủ bộ tài liệu `01_OVERVIEW.md` → `09_SETUP_AND_RUN.md`.
+4. [`ai_service_recomendation_system/README.md`](ai_service_recomendation_system/README.md) — Kiến trúc, API và triển khai local / Modal cho AI Service.

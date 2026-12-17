@@ -1,6 +1,6 @@
 -- =============================================================================
 -- TSV2026-122 — Script khởi tạo Cơ sở dữ liệu hoàn chỉnh (MySQL 8 / MariaDB)
--- Sinh tự động từ: database/data_book.json (2026-12-17 13:18:45)
+-- Sinh tự động từ: database/data_book.json (2026-12-17 14:38:44)
 -- Tương thích 100% với Spring Boot JPA Entities (spring.jpa.hibernate.ddl-auto=validate)
 -- =============================================================================
 
@@ -186,22 +186,22 @@ INSERT INTO `ingredients` (`id`, `name`, `icon`, `category_id`, `image_url`, `is
   ('ing-book-0010', 'Đùi gà', '🍗', 'c1', NULL, 0, '["chickenleg", "chicken leg", "chicken drumstick"]', '2026-06-27 15:00:38'),
   ('ing-book-0011', 'Bắp cải', '🥬', 'c3', NULL, 1, '["cabbage", "cai bap", "cải bắp"]', '2026-06-27 15:00:37'),
   ('ing-book-0012', 'Cà rốt', '🥕', 'c3', NULL, 1, '["carrot"]', '2026-06-27 15:00:36'),
-  ('ing-book-0013', 'Gừng', '🌿', 'c3', NULL, 0, '["ginger"]', '2026-06-27 15:00:35'),
-  ('ing-book-0014', 'Nước mắm', '🍾', 'c5', NULL, 0, '["fish sauce"]', '2026-06-27 15:00:34'),
+  ('ing-book-0013', 'Gừng', '🫚', 'c3', NULL, 0, '["ginger"]', '2026-06-27 15:00:35'),
+  ('ing-book-0014', 'Nước mắm', '🫙', 'c5', NULL, 0, '["fish sauce"]', '2026-06-27 15:00:34'),
   ('ing-book-0015', 'Đường', '🧂', 'c5', NULL, 0, '["sugar"]', '2026-06-27 15:00:33'),
-  ('ing-book-0016', 'Thịt lợn', '🥩', 'c1', NULL, 1, '["pork", "thit heo", "thịt heo", "suon heo", "sườn heo", "ba chi", "ba chỉ"]', '2026-06-27 15:00:32'),
+  ('ing-book-0016', 'Thịt lợn', '🥓', 'c1', NULL, 1, '["pork", "thit heo", "thịt heo", "suon heo", "sườn heo", "ba chi", "ba chỉ"]', '2026-06-27 15:00:32'),
   ('ing-book-0017', 'Nước hàng', '🍯', 'c5', NULL, 0, '["caramel sauce", "nuoc mau", "nước màu"]', '2026-06-27 15:00:31'),
   ('ing-book-0018', 'Trứng gà', '🥚', 'c2', NULL, 1, '["chickenegg", "chicken egg", "egg", "trung", "trứng"]', '2026-06-27 15:00:30'),
   ('ing-book-0019', 'Hành lá', '🌿', 'c3', NULL, 1, '["scallion", "green onion", "spring onion", "hanh hoa", "hành hoa", "he", "hẹ"]', '2026-06-27 15:00:29'),
-  ('ing-book-0020', 'Dầu ăn', '🍾', 'c5', NULL, 0, '["cooking oil", "oil"]', '2026-06-27 15:00:28'),
+  ('ing-book-0020', 'Dầu ăn', '🫒', 'c5', NULL, 0, '["cooking oil", "oil"]', '2026-06-27 15:00:28'),
   ('ing-book-0021', 'Mướp hương', '🥒', 'c3', NULL, 0, '["spongegourd", "sponge gourd", "loofah", "muop", "mướp"]', '2026-06-27 15:00:27'),
   ('ing-book-0022', 'Tôm', '🦐', 'c1', NULL, 1, '["shrimp", "prawn", "tom tuoi", "tôm tươi"]', '2026-06-27 15:00:26'),
   ('ing-book-0023', 'Mì chính', '🧂', 'c5', NULL, 0, '["msg", "bot ngot", "bột ngọt"]', '2026-06-27 15:00:25'),
-  ('ing-book-0024', 'Su su', '🥬', 'c3', NULL, 0, '["chayote"]', '2026-06-27 15:00:24'),
-  ('ing-book-0025', 'Đậu bắp', '🥒', 'c3', NULL, 0, '["okra"]', '2026-06-27 15:00:23'),
+  ('ing-book-0024', 'Su su', '🍐', 'c3', NULL, 0, '["chayote"]', '2026-06-27 15:00:24'),
+  ('ing-book-0025', 'Đậu bắp', '🫛', 'c3', NULL, 0, '["okra"]', '2026-06-27 15:00:23'),
   ('ing-book-0026', 'Bông cải xanh', '🥦', 'c3', NULL, 0, '["broccoli", "sup lo xanh", "súp lơ xanh"]', '2026-06-27 15:00:22'),
-  ('ing-book-0027', 'Đậu phụ', '🥬', 'c3', NULL, 1, '["tofu", "dau hu", "đậu hũ", "tau hu", "tàu hũ"]', '2026-06-27 15:00:21'),
-  ('ing-book-0028', 'Ớt chuông', '🌶', 'c3', NULL, 0, '["bellpepper", "bell pepper", "ot da lat", "ớt đà lạt", "ot ngot", "ớt ngọt"]', '2026-06-27 15:00:20'),
+  ('ing-book-0027', 'Đậu phụ', '🧈', 'c3', NULL, 1, '["tofu", "dau hu", "đậu hũ", "tau hu", "tàu hũ"]', '2026-06-27 15:00:21'),
+  ('ing-book-0028', 'Ớt chuông', '🫑', 'c3', NULL, 0, '["bellpepper", "bell pepper", "ot da lat", "ớt đà lạt", "ot ngot", "ớt ngọt"]', '2026-06-27 15:00:20'),
   ('ing-book-0029', 'Bí đao', '🥒', 'c3', NULL, 0, '["bottlegourd", "bottle gourd", "bi xanh", "bí xanh", "bau", "bầu"]', '2026-06-27 15:00:19'),
   ('ing-book-0030', 'Hành khô', '🧅', 'c3', NULL, 0, '["shallot", "hanh tim", "hành tím"]', '2026-06-27 15:00:18'),
   ('ing-book-0031', 'Khoai tây', '🥔', 'c4', NULL, 0, '["potato"]', '2026-06-27 15:00:17'),
@@ -214,13 +214,13 @@ INSERT INTO `ingredients` (`id`, `name`, `icon`, `category_id`, `image_url`, `is
   ('ing-book-0038', 'Mướp đắng', '🥒', 'c3', NULL, 1, '["bittergourd", "bitter gourd", "kho qua", "khổ qua"]', '2026-06-27 15:00:10'),
   ('ing-book-0039', 'Khoai lang', '🍠', 'c4', NULL, 0, '["sweetpotato", "sweet potato"]', '2026-06-27 15:00:09'),
   ('ing-book-0040', 'Củ đậu', '🌱', 'c3', NULL, 0, '["jicama", "cu san", "củ sắn", "san nuoc", "sắn nước"]', '2026-06-27 15:00:08'),
-  ('ing-book-0041', 'Giấm', '🍾', 'c5', NULL, 0, '["vinegar", "dam", "dấm"]', '2026-06-27 15:00:07'),
+  ('ing-book-0041', 'Giấm', '🫙', 'c5', NULL, 0, '["vinegar", "dam", "dấm"]', '2026-06-27 15:00:07'),
   ('ing-book-0042', 'Súp lơ', '🥦', 'c3', NULL, 0, '["cauliflower", "sup lo trang", "súp lơ trắng", "bong cai trang", "bông cải trắng"]', '2026-06-27 15:00:06'),
   ('ing-book-0043', 'Cánh gà', '🍗', 'c1', NULL, 0, '["chickenwin", "chickenwing", "chicken wing"]', '2026-06-27 15:00:05'),
   ('ing-book-0044', 'Dưa chuột', '🥒', 'c3', NULL, 0, '["cucumber", "dua leo", "dưa leo"]', '2026-06-27 15:00:04'),
   ('ing-book-0045', 'Hạt nêm', '🧂', 'c5', NULL, 0, '["seasoning powder"]', '2026-06-27 15:00:03'),
   ('ing-book-0046', 'Mắm tôm', '🦐', 'c5', NULL, 0, '["shrimp paste"]', '2026-06-27 15:00:02'),
-  ('ing-book-0047', 'Xì dầu', '🍾', 'c5', NULL, 0, '["soy sauce", "nuoc tuong", "nước tương"]', '2026-06-27 15:00:01');
+  ('ing-book-0047', 'Xì dầu', '🫙', 'c5', NULL, 0, '["soy sauce", "nuoc tuong", "nước tương"]', '2026-06-27 15:00:01');
 
 -- -----------------------------------------------------------------------------
 -- 5. Nạp dữ liệu mẫu: recipes (96 công thức)

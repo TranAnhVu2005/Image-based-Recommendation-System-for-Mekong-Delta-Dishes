@@ -21,5 +21,6 @@
 | [`09_SETUP_AND_RUN.md`](09_SETUP_AND_RUN.md) | Hướng dẫn nạp `init_database.sql`, chạy `backend_recomendation_system` (Spring Boot), `frontend_recomendation_system` (Flutter) & troubleshooting | Khi dựng môi trường hoặc chạy kiểm thử |
 
 ## Tài liệu trong từng subproject
+- [`ai_service_recomendation_system/README.md`](../ai_service_recomendation_system/README.md) — Kiến trúc AI Service (`core/`, `detectors/`, `rag/`, `api/`, `modal_app.py`) & hướng dẫn kiểm thử `pytest`.
 - [`frontend_recomendation_system/docs/ARCHITECTURE.md`](../frontend_recomendation_system/docs/ARCHITECTURE.md) — Cấu trúc Flutter App Feature-First (`app/`, `core/`, `shared/`, `features/`).
 - [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) — Script SQL khởi tạo toàn bộ CSDL `nckh`.

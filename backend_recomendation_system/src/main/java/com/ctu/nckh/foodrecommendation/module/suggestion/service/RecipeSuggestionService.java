@@ -11,4 +11,6 @@ public interface RecipeSuggestionService {
     );
 
     Map<String, Object> getRecipeDetail(String recipeId);
+
+    Map<String, Object> getHealthStatus();
 }

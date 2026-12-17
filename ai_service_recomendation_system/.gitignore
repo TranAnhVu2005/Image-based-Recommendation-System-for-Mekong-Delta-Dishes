@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+.venv/
+
+# Python cache & test artifacts
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local cache/data
+data/
+
+# Heavy model weights (>50MB, not tracked by git without LFS)
+models_weights/*.pth
+models_weights/*.ckpt
+models_weights/*.onnx
+models_weights/rfdetr*
+models_weights/rtdetr*
+models_weights/yolo26*
+
+# User-trained YOLO26 model checkpoint (~6.2MB, safe for GitHub <100MB)
+!models_weights/yolo_best.pt

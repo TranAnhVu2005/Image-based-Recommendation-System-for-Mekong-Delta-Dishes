@@ -58,13 +58,9 @@ public class RecipeSuggestionController {
 
     @GetMapping("/health")
     public ResponseEntity<Map<String, Object>> healthCheck() {
-        Map<String, Object> serviceStatus = new LinkedHashMap<>();
-        serviceStatus.put("status", "healthy");
-        serviceStatus.put("message", "Recipe suggestion is ready (AI RAG + DB matching fallback)");
-
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("success", true);
-        body.put("service_status", serviceStatus);
+        body.put("service_status", suggestionService.getHealthStatus());
         return ResponseEntity.ok(body);
     }
 

@@ -61,7 +61,7 @@ public class RecipeSuggestionServiceImpl implements RecipeSuggestionService {
 
             Map<String, Object> aiResponse = aiServiceClient.suggestRecipe(aiPayload);
             if (aiResponse != null && (aiResponse.get("best_recipe") != null || aiResponse.get("recipe_id") != null)) {
-                return aiResponse;
+                return enrichAiSuggestionWithDbMetadata(aiResponse, candidates);
             }
         } catch (Exception ex) {
             log.warn("AI Service RAG suggestion failed ({}). Falling back to DB matching.", ex.getMessage());
@@ -85,6 +85,20 @@ public class RecipeSuggestionServiceImpl implements RecipeSuggestionService {
             }
             return toAiRecipePayload(recipe, false);
         });
+    }
+
+    @Override
+    public Map<String, Object> getHealthStatus() {
+        AiServiceClient.AiHealthStatus aiStatus = aiServiceClient.checkHealth();
+        boolean aiOnline = aiStatus != null && aiStatus.online();
+
+        Map<String, Object> serviceStatus = new LinkedHashMap<>();
+        serviceStatus.put("status", "healthy");
+        serviceStatus.put("ai_service_online", aiOnline);
+        serviceStatus.put("message", aiOnline
+                ? "Recipe suggestion is ready (Live AI RAG connected)"
+                : "Recipe suggestion is ready (DB matching fallback active)");
+        return serviceStatus;
     }
 
     private List<RecipeCandidate> loadCandidates(
@@ -298,7 +312,69 @@ public class RecipeSuggestionServiceImpl implements RecipeSuggestionService {
         result.put("substitutions", Collections.emptyList());
         result.put("instructions", instructions);
         result.put("alternative_recipes", alternatives);
+        result.put("source", "db_fallback");
         return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> enrichAiSuggestionWithDbMetadata(
+            Map<String, Object> aiResponse,
+            List<RecipeCandidate> candidates
+    ) {
+        Map<String, Object> enriched = new LinkedHashMap<>(aiResponse);
+        Map<String, RecipeCandidate> byId = new HashMap<>();
+        Map<String, RecipeCandidate> byName = new HashMap<>();
+        for (RecipeCandidate c : candidates) {
+            byId.put(c.id, c);
+            byName.put(TextNormalizer.normalize(c.name), c);
+        }
+
+        String recipeId = enriched.get("recipe_id") != null ? String.valueOf(enriched.get("recipe_id")).trim() : "";
+        String bestName = "";
+        if (enriched.get("best_recipe") instanceof String s) {
+            bestName = s.trim();
+        } else if (enriched.get("best_recipe") instanceof Map<?, ?> bestMap && bestMap.get("name") != null) {
+            bestName = String.valueOf(bestMap.get("name")).trim();
+        }
+
+        RecipeCandidate matched = byId.get(recipeId);
+        if (matched == null && !bestName.isEmpty()) {
+            matched = byName.get(TextNormalizer.normalize(bestName));
+        }
+
+        if (matched != null) {
+            enriched.put("recipe_id", matched.id);
+            enriched.put("image_url", matched.imageUrl);
+            if (enriched.get("cook_time_minutes") == null) enriched.put("cook_time_minutes", matched.cookTimeMinutes);
+            if (enriched.get("difficulty") == null) enriched.put("difficulty", matched.difficulty);
+            if (enriched.get("servings") == null) enriched.put("servings", matched.servings);
+        }
+
+        if (enriched.get("alternative_recipes") instanceof List<?> rawAlts) {
+            List<Map<String, Object>> enrichedAlts = new ArrayList<>();
+            for (Object item : rawAlts) {
+                if (item instanceof Map<?, ?> altRaw) {
+                    Map<String, Object> altCopy = new LinkedHashMap<>((Map<String, Object>) altRaw);
+                    String altId = altCopy.get("id") != null ? String.valueOf(altCopy.get("id")).trim() : "";
+                    RecipeCandidate altCand = byId.get(altId);
+                    if (altCand == null && altCopy.get("name") != null) {
+                        altCand = byName.get(TextNormalizer.normalize(String.valueOf(altCopy.get("name"))));
+                    }
+                    if (altCand != null) {
+                        altCopy.put("id", altCand.id);
+                        altCopy.put("image_url", altCand.imageUrl);
+                        if (altCopy.get("cook_time_minutes") == null) altCopy.put("cook_time_minutes", altCand.cookTimeMinutes);
+                        if (altCopy.get("difficulty") == null) altCopy.put("difficulty", altCand.difficulty);
+                        if (altCopy.get("description") == null) altCopy.put("description", altCand.description);
+                    }
+                    enrichedAlts.add(altCopy);
+                }
+            }
+            enriched.put("alternative_recipes", enrichedAlts);
+        }
+
+        enriched.putIfAbsent("source", "ai_rag");
+        return enriched;
     }
 
     private Map<String, Object> emptySuggestion(String reason) {

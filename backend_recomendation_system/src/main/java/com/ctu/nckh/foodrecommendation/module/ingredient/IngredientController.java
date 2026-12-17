@@ -54,9 +54,10 @@ public class IngredientController {
     @GetMapping("/random")
     public ResponseEntity<ApiResponse<List<IngredientDTO>>> getRandomIngredients(
             @RequestParam(defaultValue = "10") int limit,
-            @RequestParam(name = "category_id", required = false) String categoryId) {
+            @RequestParam(name = "category_id", required = false) String categoryId,
+            @RequestParam(name = "dataset_only", defaultValue = "false") boolean datasetOnly) {
         return ResponseEntity.ok(ApiResponse.ok(
-                ingredientService.getRandomIngredients(limit, categoryId),
+                ingredientService.getRandomIngredients(limit, categoryId, datasetOnly),
                 "Random ingredients retrieved successfully"
         ));
     }

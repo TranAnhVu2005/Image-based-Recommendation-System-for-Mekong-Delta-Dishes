@@ -8,5 +8,6 @@ public interface ChatService {
     List<Map<String, Object>> listSessions();
     List<Map<String, Object>> getMessages(String sessionId);
     Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry);
+    Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry, String userId);
     Map<String, String> deleteSession(String sessionId);
 }

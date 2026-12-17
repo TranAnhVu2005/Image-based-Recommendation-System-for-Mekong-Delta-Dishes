@@ -43,7 +43,7 @@
 |---|---|---|
 | `GET` | `/swagger/` | Swagger UI (`springdoc-openapi` cấu hình `springdoc.swagger-ui.path=/swagger/`) |
 | `GET` | `/apispec.json` | OpenAPI JSON spec (`springdoc.api-docs.path=/apispec.json`) |
-| `GET` | `/health` | *(Bổ sung mới cho Spring Boot)* Health check root trả `200` `{ "success": true, "status": "healthy" }` |
+| `GET` | `/health` | Health check 3 tầng trả `200` `{ "success": true, "status": "healthy", "service": "food-recommendation-be", "ai_service": { "online", "status", "active_detector", "detector_loaded", "available_detectors", "rag_recipes_count", "llm_provider", "llm_model", "llm_configured", "latency_ms" } }` |
 
 ### 2.2. Module `ingredient` (`IngredientController` & `CategoryController`)
 | Method | Path | Tham số / Body | Status | Mô tả |
@@ -51,7 +51,7 @@
 | `GET` | `/api/ingredients` | Query: `page` (1), `per_page` (20), `category_id`, `is_popular`, `search` | `200` | Danh sách nguyên liệu có phân trang |
 | `GET` | `/api/ingredients/{ingredientId}` | Path: `ingredientId` | `200`, `404` | Chi tiết nguyên liệu (kèm `category`) |
 | `GET` | `/api/ingredients/popular` | Query: `limit` (10, max 100) | `200` | Nguyên liệu phổ biến |
-| `GET` | `/api/ingredients/random` | Query: `limit` (10), `category_id` | `200` | Nguyên liệu ngẫu nhiên |
+| `GET` | `/api/ingredients/random` | Query: `limit` (10), `category_id`, `dataset_only` (`false`; khi `true` chỉ lấy trong 32 lớp dataset AI `RF-DETR`) | `200` | Nguyên liệu ngẫu nhiên |
 | `GET` | `/api/ingredients/category/{categoryId}` | Path: `categoryId`; Query: `limit` | `200` | Nguyên liệu theo danh mục |
 | `POST` | `/api/ingredients` | `{name, icon, category_id, image_url?, is_popular?, aliases?}` | `201`, `400` | Tạo nguyên liệu |
 | `PUT` | `/api/ingredients/{ingredientId}` | Các trường cập nhật | `200`, `400`, `404` | Cập nhật nguyên liệu |
@@ -67,7 +67,7 @@
 ### 2.3. Module `recipe` (`RecipeController`)
 | Method | Path | Tham số / Body | Status | Mô tả |
 |---|---|---|---|---|
-| `GET` | `/api/recipes` | Query: `page` (1), `per_page` (20), `search`, `difficulty`, `is_featured` | `200` | Danh sách công thức có phân trang |
+| `GET` | `/api/recipes` | Query: `page` (1), `per_page` (20), `search`, `ingredient`, `difficulty` (case-insensitive), `is_featured` | `200` | Danh sách công thức có phân trang (hỗ trợ lọc theo tên nguyên liệu) |
 | `GET` | `/api/recipes/{recipeId}` | Query: `include_ingredients` (`true`), `include_steps` (`true`) | `200`, `404` | Chi tiết công thức |
 | `GET` | `/api/recipes/random` | Query: `limit` (4, max 100) | `200` | Lấy ngẫu nhiên công thức |
 | `POST` | `/api/recipes` | `{name, description, image_url, cook_time_minutes, difficulty, servings?, cuisine_type?, diet_tags?, is_featured?, ingredients?, steps?}` | `201`, `400` | Tạo công thức mới |
@@ -85,8 +85,8 @@
 ### 2.4. Module `scan` (`ScanController`)
 | Method | Path | Headers / FormData | Status | Mô tả |
 |---|---|---|---|---|
-| `POST` | `/api/scan` | Header `X-User-Id` (or query `user_id`).<br>`multipart/form-data`: `image` (file, **bắt buộc**), `difficulty?`, `cook_time_max?`, `cuisine_type?`, `diet_tags?` (comma-separated) | `201`, `400` | Quét ảnh nhận diện, khớp DB và gợi ý món |
-| `GET` | `/api/scan/{scanId}` | Path: `scanId` | `200`, `404` | Xem lại phiên quét |
+| `POST` | `/api/scan` | Header `X-User-Id` (or query `user_id`).<br>`multipart/form-data`: `image` (file, **bắt buộc**), `difficulty?`, `cook_time_max?`, `cuisine_type?`, `diet_tags?` (comma-separated) | `201`, `400` | Quét ảnh nhận diện, khớp DB và gợi ý món. Trả thêm `model_name`, `inference_time_ms`, `image_size: {width, height}`, và `bbox` + `label_en` trong từng phần tử `ingredients` |
+| `GET` | `/api/scan/{scanId}` | Path: `scanId` | `200`, `404` | Xem lại phiên quét (khôi phục đầy đủ `model_name`, `inference_time_ms`, `image_size`, `bbox`) |
 
 ### 2.5. Module `pantry` (`PantryController`)
 | Method | Path | Headers / Body | Status | Mô tả |
@@ -101,29 +101,29 @@
 | `POST` | `/api/chat/sessions` | `{title?}` | `201` | Tạo phiên chat mới |
 | `GET` | `/api/chat/sessions` | — | `200` | Danh sách phiên chat (`updated_at` giảm dần) |
 | `GET` | `/api/chat/sessions/{sessionId}/messages` | Path: `sessionId` | `200`, `404` | Danh sách tin nhắn trong phiên |
-| `POST` | `/api/chat/sessions/{sessionId}/messages` | `{content, user_pantry?}` | `200`, `400`, `404` | Gửi tin nhắn & nhận phản hồi RAG (`{session, user_message, assistant_message}`) |
+| `POST` | `/api/chat/sessions/{sessionId}/messages` | Header `X-User-Id?`; `{content, user_pantry?}` | `200`, `400`, `404` | Gửi tin nhắn & nhận phản hồi RAG (`{session, user_message, assistant_message}`). Nếu client không truyền `user_pantry`, Backend tự động nạp nguyên liệu từ Tủ lạnh MySQL của `X-User-Id` |
 | `DELETE` | `/api/chat/sessions/{sessionId}` | Path: `sessionId` | `200`, `404` | Xóa phiên chat |
 
 ### 2.7. Module `suggestion` (`RecipeSuggestionController`)
 | Method | Path | Body / Params | Status | Mô tả |
 |---|---|---|---|---|
-| `POST` | `/api/recipe/suggest` | `{ingredients: string[], preferences?: {...}, limit_recipes?: int}` | `200`, `400`, `500` | Gợi ý món ăn (ưu tiên AI RAG, fallback DB) |
+| `POST` | `/api/recipe/suggest` | `{ingredients: string[], preferences?: {...}, limit_recipes?: int}` | `200`, `400`, `500` | Gợi ý món ăn (ưu tiên AI RAG + làm giàu metadata/ảnh từ MySQL, trả `source: "ai_rag"` / `"ai_rag_deterministic"`, tự fallback DB trả `source: "db_fallback"`) |
 | `GET` | `/api/recipe/detail/{recipeId}` | Path: `recipeId` | `200`, `404`, `500` | Chi tiết công thức (`steps` gộp thành string) |
-| `GET` | `/api/recipe/health` | — | `200` | Trạng thái dịch vụ gợi ý |
+| `GET` | `/api/recipe/health` | — | `200` | Trạng thái dịch vụ gợi ý (kèm `service_status.ai_service_online`) |
 
 ---
 
-## 3. Contract Backend (`backend_recomendation_system`) ↔ AI Service (`food-ai-service`)
+## 3. Contract Backend (`backend_recomendation_system`) ↔ AI Service (`ai_service_recomendation_system`, v4.0.0)
 
-1. **Vision (`POST ${AI_SERVICE_BASE_URL}/api/ai/analyze-image`):**
-   - Gửi `multipart/form-data` gồm `image` (file bytes + MIME type) và optional `recipe_chunks` (JSON `preferences`); optional header `Authorization: Bearer <VISION_API_KEY>`.
-   - Đọc linh hoạt cả 2 format phản hồi:
-     - Format chuẩn mới: `{ "detections": [{ "label" | "label_en" | "name": "...", "confidence": 0.91 }] }`
-     - Format legacy: `{ "success": true, "data": { "ingredients": [...], "ai_suggestion": ... } }`
-2. **Recipe Suggest RAG (`POST ${AI_SERVICE_BASE_URL}/api/ai/recipe-suggest`):**
-   - Request: `{ "user_ingredients": [...], "recipes": [...], "top_k": 5, "preferences": {...} }`.
-   - Response hợp lệ khi có `best_recipe` hoặc `recipe_id` (xem xử lý chuẩn tại `RecipeSuggestionServiceImpl` và `AiServiceClient`).
-3. **Chat RAG:**
-   - Tạo session: `POST ${AI_SERVICE_BASE_URL}/api/ai/chat/sessions` (`{ "title": "..." }`).
+1. **Health (`GET ${AI_SERVICE_BASE_URL}/health`):**
+   - Trả `{ "status": "healthy"|"degraded", "version": "4.0.0", "active_detector", "detector_loaded", "available_detectors", "rag_recipes_count", "rag_data_source", "llm": { "provider", "model", "configured" } }`.
+2. **Vision (`POST ${AI_SERVICE_BASE_URL}/api/ai/analyze-image` & `/api/v1/ingredients/detect`):**
+   - Gửi `multipart/form-data` gồm `image` (file bytes + MIME type) và optional `recipe_chunks` (JSON `preferences`); optional header `Authorization: Bearer <VISION_API_KEY>` (tương ứng `AI_API_KEY` phía AI Service).
+   - Trả `{ "success": true, "data": { "model": "...", "inference_time_ms": 42.5, "image_size": {"width": 640, "height": 480}, "ingredients": [{"name": "Cà chua", "label_en": "tomato", "confidence": 0.94, "bbox": [x1,y1,x2,y2]}], "detections": [...] } }` (đã lọc trùng theo confidence cao nhất và chuẩn hóa EXIF).
+3. **Recipe Suggest RAG (`POST ${AI_SERVICE_BASE_URL}/api/ai/recipe-suggest`):**
+   - Request: `{ "user_ingredients": [...], "recipes": [...], "top_k": 5, "preferences": {...} }`. AI Service ưu tiên sử dụng danh sách `recipes` động do Backend gửi lên (khi có) thay vì chỉ đọc file tĩnh.
+   - Response: `{ "best_recipe", "recipe_id", "reason", "matched_ingredients", "missing_ingredients", "substitutions", "instructions", "alternative_recipes", "source": "ai_rag"|"ai_rag_deterministic" }`.
+4. **Chat RAG (`POST /api/ai/chat/sessions`, `/messages`, `/messages/stream`):**
+   - Tạo session: `POST ${AI_SERVICE_BASE_URL}/api/ai/chat/sessions` (`{ "id": "<session_id>", "title": "..." }`).
    - Gửi tin nhắn: `POST ${AI_SERVICE_BASE_URL}/api/ai/chat/sessions/{session_id}/messages` (`{ "message": "...", "recipes": [...], "user_pantry": [...] }`).
-   - Response: `{ "success": true, "data": { "assistant_message": { "content": "...", "suggested_recipes": [...] } } }`.
+   - Response: `{ "success": true, "data": { "assistant_message": { "content": "...", "suggested_recipes": [...] } } }`. Hỗ trợ cả SSE streaming tại `/messages/stream`.

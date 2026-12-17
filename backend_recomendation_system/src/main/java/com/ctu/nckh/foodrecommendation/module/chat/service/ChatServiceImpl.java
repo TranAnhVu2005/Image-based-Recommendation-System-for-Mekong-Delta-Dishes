@@ -3,6 +3,8 @@ package com.ctu.nckh.foodrecommendation.module.chat.service;
 import com.ctu.nckh.foodrecommendation.common.client.AiServiceClient;
 import com.ctu.nckh.foodrecommendation.common.enums.ErrorCode;
 import com.ctu.nckh.foodrecommendation.common.exception.AppException;
+import com.ctu.nckh.foodrecommendation.module.pantry.dto.PantryItemDTO;
+import com.ctu.nckh.foodrecommendation.module.pantry.service.PantryService;
 import com.ctu.nckh.foodrecommendation.module.recipe.service.RecipeService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,7 +16,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Nghiệp vụ Chat Trợ lý AI RAG (Phase 1 Parity: lưu phiên in-memory bằng ConcurrentHashMap giống Flask).
+ * Nghiệp vụ Chat Trợ lý AI RAG — tự động nạp nguyên liệu từ Tủ lạnh của người dùng (X-User-Id)
+ * để chuyển làm ngữ cảnh cho food-ai-service.
  */
 @Slf4j
 @Service
@@ -24,6 +27,7 @@ public class ChatServiceImpl implements ChatService {
     private static final String DEFAULT_TITLE = "Cuộc trò chuyện mới";
 
     private final RecipeService recipeService;
+    private final PantryService pantryService;
     private final AiServiceClient aiServiceClient;
 
     private final Map<String, SessionState> sessions = new ConcurrentHashMap<>();
@@ -57,6 +61,11 @@ public class ChatServiceImpl implements ChatService {
 
     @Override
     public Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry) {
+        return sendMessage(sessionId, content, userPantry, null);
+    }
+
+    @Override
+    public Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry, String userId) {
         SessionState state = sessions.get(sessionId);
         if (state == null) {
             throw new AppException(ErrorCode.NOT_FOUND, "Chat session '" + sessionId + "' not found");
@@ -75,19 +84,21 @@ public class ChatServiceImpl implements ChatService {
         userMsg.put("created_at", now);
         state.messages.add(userMsg);
 
+        List<String> resolvedPantry = resolveUserPantry(userPantry, userId);
         List<Map<String, Object>> recipesContext = recipeService.getRecipesForRagContext();
+
         String assistantContent;
         List<Map<String, Object>> suggestedRecipes = Collections.emptyList();
 
         try {
             AiServiceClient.ChatAiReply reply = aiServiceClient.sendChatMessage(
-                    sessionId, state.title, trimmed, recipesContext, userPantry);
+                    sessionId, state.title, trimmed, recipesContext, resolvedPantry);
             assistantContent = reply.content();
             suggestedRecipes = reply.suggestedRecipes();
         } catch (Exception ex) {
             log.warn("AI chat call failed: {}", ex.getMessage());
             assistantContent = "Xin lỗi, tôi đang gặp sự cố kết nối với AI service. "
-                    + "Vui lòng thử lại sau hoặc kiểm tra xem AI service đã chạy chưa.";
+                    + "Vui lòng thử lại sau hoặc kiểm tra trạng thái AI service trong mục Hệ thống & Tiện ích.";
         }
 
         String replyTime = Instant.now().toString();
@@ -116,6 +127,36 @@ public class ChatServiceImpl implements ChatService {
             throw new AppException(ErrorCode.NOT_FOUND, "Chat session '" + sessionId + "' not found");
         }
         return Map.of("message", "Chat session deleted successfully");
+    }
+
+    private List<String> resolveUserPantry(List<String> explicitPantry, String userId) {
+        if (explicitPantry != null && !explicitPantry.isEmpty()) {
+            return explicitPantry.stream()
+                    .filter(Objects::nonNull)
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .distinct()
+                    .toList();
+        }
+        if (userId == null || userId.isBlank()) {
+            return Collections.emptyList();
+        }
+        try {
+            List<PantryItemDTO> items = pantryService.getPantry(userId);
+            if (items == null || items.isEmpty()) {
+                return Collections.emptyList();
+            }
+            return items.stream()
+                    .map(PantryItemDTO::getIngredient)
+                    .filter(Objects::nonNull)
+                    .map(ing -> ing.getName() == null ? "" : ing.getName().trim())
+                    .filter(s -> !s.isEmpty())
+                    .distinct()
+                    .toList();
+        } catch (Exception ex) {
+            log.debug("Could not resolve pantry context for user '{}': {}", userId, ex.getMessage());
+            return Collections.emptyList();
+        }
     }
 
     private Map<String, Object> serializeSession(SessionState state) {

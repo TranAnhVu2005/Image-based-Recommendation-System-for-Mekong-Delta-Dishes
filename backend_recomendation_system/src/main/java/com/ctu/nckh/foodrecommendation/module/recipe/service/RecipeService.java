@@ -13,7 +13,8 @@ import java.util.List;
 import java.util.Map;
 
 public interface RecipeService {
-    PaginatedResponse<RecipeDTO> getAllRecipes(int page, int perPage, String search, String difficulty, Boolean isFeatured);
+    PaginatedResponse<RecipeDTO> getAllRecipes(
+            int page, int perPage, String search, String difficulty, Boolean isFeatured, String ingredient);
     RecipeDTO getRecipeById(String recipeId, boolean includeIngredients, boolean includeSteps);
     List<RecipeDTO> getRandomRecipes(int limit);
     RecipeDTO createRecipe(CreateRecipeRequest request);

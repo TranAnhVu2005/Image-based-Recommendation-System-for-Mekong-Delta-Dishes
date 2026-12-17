@@ -52,16 +52,18 @@ public class RecipeServiceImpl implements RecipeService {
 
     @Override
     public PaginatedResponse<RecipeDTO> getAllRecipes(
-            int page, int perPage, String search, String difficulty, Boolean isFeatured) {
+            int page, int perPage, String search, String difficulty, Boolean isFeatured, String ingredient) {
         int safePage = Math.max(1, page);
         int safePerPage = (perPage < 1 || perPage > 100) ? 20 : perPage;
         String cleanSearch = (search == null || search.isBlank()) ? null : search.trim();
         String cleanDiff = (difficulty == null || difficulty.isBlank()) ? null : difficulty.trim();
+        String cleanIngredient = (ingredient == null || ingredient.isBlank()) ? null : ingredient.trim();
 
         Page<Recipe> pageData = recipeRepository.searchRecipes(
                 cleanSearch,
                 cleanDiff,
                 isFeatured,
+                cleanIngredient,
                 PageRequest.of(safePage - 1, safePerPage, Sort.by(Sort.Direction.DESC, "createdAt"))
         );
 

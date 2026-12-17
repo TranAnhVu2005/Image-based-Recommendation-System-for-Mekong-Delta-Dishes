@@ -6,7 +6,9 @@ import com.ctu.nckh.foodrecommendation.common.exception.AppException;
 import com.ctu.nckh.foodrecommendation.module.chat.request.CreateChatSessionRequest;
 import com.ctu.nckh.foodrecommendation.module.chat.request.SendChatMessageRequest;
 import com.ctu.nckh.foodrecommendation.module.chat.service.ChatService;
+import com.ctu.nckh.foodrecommendation.security.UserIdResolver;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +24,7 @@ import java.util.Map;
 public class ChatController {
 
     private final ChatService chatService;
+    private final UserIdResolver userIdResolver;
 
     @PostMapping("/sessions")
     public ResponseEntity<ApiResponse<Map<String, Object>>> createChatSession(
@@ -49,13 +52,15 @@ public class ChatController {
 
     @PostMapping("/sessions/{sessionId}/messages")
     public ResponseEntity<ApiResponse<Map<String, Object>>> sendChatMessage(
+            HttpServletRequest httpRequest,
             @PathVariable String sessionId,
             @RequestBody(required = false) SendChatMessageRequest request) {
         if (request == null || request.getContent() == null) {
             throw new AppException(ErrorCode.BAD_REQUEST, "Missing required field: content");
         }
+        String userId = userIdResolver.resolve(httpRequest);
         return ResponseEntity.ok(ApiResponse.ok(
-                chatService.sendMessage(sessionId, request.getContent(), request.getUserPantry()),
+                chatService.sendMessage(sessionId, request.getContent(), request.getUserPantry(), userId),
                 "Message sent successfully"
         ));
     }

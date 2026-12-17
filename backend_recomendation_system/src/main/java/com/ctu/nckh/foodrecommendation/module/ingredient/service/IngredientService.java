@@ -12,7 +12,7 @@ public interface IngredientService {
     PaginatedResponse<IngredientDTO> getAllIngredients(int page, int perPage, String categoryId, Boolean isPopular, String search);
     IngredientDTO getIngredientById(String ingredientId);
     List<IngredientDTO> getPopularIngredients(int limit);
-    List<IngredientDTO> getRandomIngredients(int limit, String categoryId);
+    List<IngredientDTO> getRandomIngredients(int limit, String categoryId, boolean datasetOnly);
     List<IngredientDTO> getIngredientsByCategory(String categoryId, Integer limit);
     IngredientDTO createIngredient(CreateIngredientRequest request);
     IngredientDTO updateIngredient(String ingredientId, UpdateIngredientRequest request);

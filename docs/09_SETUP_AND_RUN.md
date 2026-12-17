@@ -49,25 +49,52 @@ Kiểm tra: `http://127.0.0.1:5000/health`, `http://127.0.0.1:5000/swagger/`, `h
 
 ---
 
-## 4. Chạy AI Service (`food-ai-service`)
+## 4. Chạy AI Service (`ai_service_recomendation_system` — FastAPI v4.0.0)
 
-- Repo tách riêng (`https://github.com/maikhang160504/food-ai-service.git`, branch `main`), mặc định port `8000` (hoặc trỏ `AI_SERVICE_BASE_URL` tới endpoint Modal).
-- Nếu chưa bật AI Service: `POST /api/recipe/suggest` vẫn hoạt động nhờ DB fallback ranking; `POST /api/scan` và Chat RAG cần AI Service phản hồi.
+AI Service nằm ngay trong monorepo tại [`ai_service_recomendation_system/`](../ai_service_recomendation_system/README.md), hỗ trợ chạy **plug-and-play cục bộ** (với trọng số `models_weights/yolo_best.pt` kèm sẵn + chế độ RAG offline tất định không cần API key) hoặc triển khai **GPU Serverless trên Modal** với `RF-DETR-Medium v5` (`best_soup.pth`).
+
+### Cách 1 — Chạy cục bộ (Windows PowerShell, Python 3.13)
+```powershell
+cd ai_service_recomendation_system
+Copy-Item .env.example .env   # tùy chọn: cấu hình LLM_PROVIDER=gemini & GEMINI_API_KEY
+py -3.13 run_ai.py
+```
+- Mặc định chạy tại `http://127.0.0.1:8000` (Swagger UI: `http://127.0.0.1:8000/docs`, Health: `http://127.0.0.1:8000/health`).
+- Kiểm thử tự động AI Service: `py -3.13 -m pytest -v`.
+
+### Cách 2 — Triển khai GPU trên Modal (`RF-DETR-Medium v5`)
+```powershell
+cd ai_service_recomendation_system
+modal deploy modal_app.py
+```
+Sau đó trỏ `AI_SERVICE_BASE_URL` và `VISION_API_ENDPOINT` trong `backend_recomendation_system/.env` tới URL Modal vừa triển khai.
+
+> **Cơ chế chịu lỗi (Graceful Degradation):** Nếu tạm tắt AI Service, `GET /health` của Backend vẫn trả `200 OK` kèm `ai_service.online = false`, và `POST /api/recipe/suggest` tự động chuyển sang DB fallback ranking (`source: "db_fallback"`).
 
 ---
 
 ## 5. Chạy Frontend (`frontend_recomendation_system`)
 
+Tạo `frontend_recomendation_system/.env` từ mẫu [`.env.example`](../frontend_recomendation_system/.env.example) (đã được `.gitignore` chặn commit):
 ```powershell
 cd frontend_recomendation_system
+Copy-Item .env.example .env   # nếu chưa có file .env
 flutter pub get
 ```
-- **Web / Chrome:** `flutter run -d chrome --dart-define=API_BASE_URL=http://localhost:5000`
+Chỉnh `API_BASE_URL` (và timeout nếu cần) trong `frontend_recomendation_system/.env`:
+```env
+API_BASE_URL=http://127.0.0.1:5000
+API_TIMEOUT_SECONDS=15
+API_AI_TIMEOUT_SECONDS=45
+API_SCAN_TIMEOUT_SECONDS=60
+```
+- **Web / Chrome:** `flutter run -d chrome` (hoặc đặt `API_BASE_URL=http://localhost:5000` trong `.env` / ghi đè bằng `--dart-define=API_BASE_URL=http://localhost:5000`).
 - **Android Emulator / Thiết bị thật:**
   ```powershell
   adb reverse tcp:5000 tcp:5000
-  flutter run --dart-define=API_BASE_URL=http://127.0.0.1:5000
+  flutter run
   ```
+  *(Hoặc đổi `API_BASE_URL=http://10.0.2.2:5000` trong `.env` nếu chạy Android Emulator không dùng `adb reverse`, hay `http://<LAN_IP>:5000` cho máy thật.)*
 - **Kiểm tra static analysis & test:** `flutter analyze` và `flutter test`.
 
 ---

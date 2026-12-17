@@ -30,12 +30,13 @@
 > **Hướng dẫn cho chủ dự án:** Đánh dấu `[x]` vào mục tiêu ưu tiên, sửa phạm vi hoặc thêm ghi chú trực tiếp tại đây. Agent phải tuân thủ phần này cao nhất (chỉ sau các quy tắc an toàn).
 
 - **Mục tiêu hiện tại:**
-  - [x] Hoàn thiện kiến trúc & triển khai `backend_recomendation_system/` (**Java 17 + Spring Boot 3.5.6 Modular Monolith**, 6 modules + `database/init_database.sql` + `static/images/` 96 ảnh, pass `6/6` tests) và thay thế hoàn toàn bản Flask cũ.
-  - [x] Chuẩn hóa `frontend_recomendation_system/` sang kiến trúc **Feature-First** + `ApiClient` thống nhất (`flutter analyze` 0 issues, `flutter test` 1/1 passed).
-  - [ ] Kiểm thử tích hợp runtime toàn luồng `frontend_recomendation_system` → `backend_recomendation_system` → MySQL `nckh` + `food-ai-service` (`RF-DETR-Medium v5`, `best_soup.pth`, `conf=0.55`).
+  - [x] Refactor toàn diện `ai_service_recomendation_system/` (**FastAPI v4.0.0**: `core/`, `detectors/`, `rag/`, `api/`, `modal_app.py`, pass `32/32` pytest + live HTTP smoke test).
+  - [x] Hoàn thiện tích hợp 3 tầng `backend_recomendation_system/` (**Java 17 + Spring Boot 3.5.6 Modular Monolith**, `/health` 3 tầng, scan `bbox`/telemetry, AI RAG enrichment, Pantry-aware Chat, pass `6/6` Maven tests).
+  - [x] Nâng cấp `frontend_recomendation_system/` (**Bếp Quê** Flutter Feature-First: `ScanBoundingBoxOverlay`, telemetry mô hình/độ trễ, bảng giám sát 3 tầng tại `SettingsScreen`, Pantry-aware Chat `X-User-Id`, `flutter analyze` 0 issues, `flutter test` `11/11` passed).
+  - [ ] Kiểm thử demo runtime toàn luồng với MySQL `nckh` thật trên máy trình diễn / Modal GPU (`best_soup.pth`, `conf=0.55`).
 - **Phạm vi được phép sửa:**
   - `docs/`, `AGENTS.md`, `PROJECT_CONTEXT.md`, `README.md`: luôn cập nhật đồng bộ sau thay đổi.
-  - `backend_recomendation_system/`, `frontend_recomendation_system/`: được phép phát triển và chỉnh sửa theo yêu cầu chủ dự án.
+  - `ai_service_recomendation_system/`, `backend_recomendation_system/`, `frontend_recomendation_system/`: được phép phát triển và chỉnh sửa theo yêu cầu chủ dự án.
 - **Ghi chú / Yêu cầu thêm từ chủ dự án:**
   - *(Chủ dự án ghi chú thêm tại đây — ví dụ: phiên bản Java/Spring Boot cụ thể, tên package nếu muốn đổi, bật/tắt Phase 2...)*
 
@@ -74,6 +75,7 @@ Tham chiếu trực tiếp kiến trúc **TOEIC E-Learning** của chủ dự á
 
 - **Chú thích mã nguồn:** Dùng tiếng Việt tự nhiên giải thích trách nhiệm class/method và lý do nghiệp vụ/kỹ thuật khó thấy; tránh lặp lại từng dòng hiển nhiên.
 - **Kiểm chứng:**
+  - `ai_service_recomendation_system/`: `py -3.13 -m pytest -v`
   - `backend_recomendation_system/`: `mvn -f backend_recomendation_system\pom.xml test -o`
   - `frontend_recomendation_system/`: `flutter analyze` và `flutter test`
 - Chỉ báo cáo các kết quả build/test đã trực tiếp chạy và quan sát output; ghi rõ phần nào chưa kiểm thử runtime/tích hợp.
