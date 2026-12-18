@@ -1,9 +1,9 @@
 import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_bounding_box_overlay.dart';
 
@@ -66,18 +66,7 @@ class ScanHeroCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(color: const Color(0xFFD1FAE5)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x14000000),
-            blurRadius: 16,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -87,21 +76,21 @@ class ScanHeroCard extends StatelessWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF3),
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: const Icon(
                   Icons.document_scanner_outlined,
-                  color: Color(0xFF16A34A),
+                  color: AppColors.primary,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Nhận diện nguyên liệu',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF14532D),
-                    fontSize: 16,
+                  style: AppTextStyles.heading(
+                    color: AppColors.ink,
+                    fontSize: 17,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -113,16 +102,16 @@ class ScanHeroCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: isScanning
-                      ? const Color(0xFFFEF3C7)
-                      : const Color(0xFFDCFCE7),
+                      ? AppColors.accentSoft
+                      : AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   isScanning ? 'Đang quét' : 'Sẵn sàng',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.caption(
                     color: isScanning
-                        ? const Color(0xFF92400E)
-                        : const Color(0xFF166534),
+                        ? AppColors.accent
+                        : AppColors.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -138,7 +127,7 @@ class ScanHeroCard extends StatelessWidget {
               width: double.infinity,
               decoration: const BoxDecoration(
                 gradient: LinearGradient(
-                  colors: <Color>[Color(0xFFF0FDF4), Color(0xFFDCFCE7)],
+                  colors: <Color>[AppColors.canvas, AppColors.surfaceMuted],
                 ),
               ),
               child: imageBytes == null
@@ -150,7 +139,7 @@ class ScanHeroCard extends StatelessWidget {
                           fit: BoxFit.cover,
                           cacheWidth: 960,
                           errorBuilder: (_, _, _) =>
-                              const ColoredBox(color: Color(0xFFF0FDF4)),
+                              const ColoredBox(color: AppColors.canvas),
                         ),
                         const DecoratedBox(
                           decoration: BoxDecoration(
@@ -158,57 +147,51 @@ class ScanHeroCard extends StatelessWidget {
                               begin: Alignment.topCenter,
                               end: Alignment.bottomCenter,
                               colors: <Color>[
-                                Color(0x52092616),
-                                Color(0x880B331C),
+                                Color(0x4D1B140E),
+                                Color(0x9418261C),
                               ],
                             ),
                           ),
                         ),
                         Center(
                           child: Container(
-                            width: 215,
+                            width: 224,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 14,
+                              horizontal: 16,
+                              vertical: 15,
                             ),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.93),
-                              borderRadius: BorderRadius.circular(16),
+                              color: AppColors.surface.withValues(alpha: 0.95),
+                              borderRadius: BorderRadius.circular(18),
                               border: Border.all(
-                                color: const Color(0xFFBBF7D0),
+                                color: AppColors.border,
                               ),
-                              boxShadow: const <BoxShadow>[
-                                BoxShadow(
-                                  color: Color(0x26000000),
-                                  blurRadius: 14,
-                                  offset: Offset(0, 6),
-                                ),
-                              ],
+                              boxShadow: AppDecorations.softShadow,
                             ),
                             child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: <Widget>[
                                 const Icon(
                                   Icons.photo_camera_outlined,
-                                  color: Color(0xFF16A34A),
+                                  color: AppColors.primary,
                                   size: 24,
                                 ),
                                 const SizedBox(height: 6),
                                 Text(
                                   'Chưa có ảnh quét',
-                                  style: GoogleFonts.inter(
-                                    color: const Color(0xFF166534),
-                                    fontSize: 13,
+                                  style: AppTextStyles.heading(
+                                    color: AppColors.ink,
+                                    fontSize: 14.5,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 4),
                                 Text(
-                                  'Nhấn nút bên dưới để mở camera và nhận diện nguyên liệu.',
+                                  'Chụp hoặc chọn ảnh nguyên liệu để gợi ý món ngon.',
                                   textAlign: TextAlign.center,
-                                  style: GoogleFonts.inter(
-                                    color: const Color(0xFF166534),
-                                    fontSize: 11,
+                                  style: AppTextStyles.caption(
+                                    color: AppColors.inkSecondary,
+                                    fontSize: 11.5,
                                     fontWeight: FontWeight.w500,
                                   ),
                                 ),
@@ -247,16 +230,14 @@ class ScanHeroCard extends StatelessWidget {
                                       ),
                                       decoration: BoxDecoration(
                                         color: showBoundingBoxes
-                                            ? const Color(0xCC15803D)
-                                            : Colors.black.withValues(
-                                                alpha: 0.55,
-                                              ),
+                                            ? AppColors.primaryDark.withValues(alpha: 0.85)
+                                            : const Color(0x991B140E),
                                         borderRadius: BorderRadius.circular(
                                           999,
                                         ),
                                         border: Border.all(
-                                          color: Colors.white.withValues(
-                                            alpha: 0.4,
+                                          color: AppColors.surface.withValues(
+                                            alpha: 0.45,
                                           ),
                                         ),
                                       ),
@@ -275,7 +256,7 @@ class ScanHeroCard extends StatelessWidget {
                                             showBoundingBoxes
                                                 ? 'Khung AI'
                                                 : 'Ẩn khung',
-                                            style: GoogleFonts.inter(
+                                            style: AppTextStyles.caption(
                                               color: Colors.white,
                                               fontSize: 11,
                                               fontWeight: FontWeight.w600,
@@ -292,12 +273,12 @@ class ScanHeroCard extends StatelessWidget {
                                     vertical: 5,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: Colors.black.withValues(alpha: 0.45),
+                                    color: const Color(0x881B140E),
                                     borderRadius: BorderRadius.circular(999),
                                   ),
                                   child: Text(
                                     'Ảnh đã chụp',
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.caption(
                                       color: Colors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -315,10 +296,10 @@ class ScanHeroCard extends StatelessWidget {
                                 vertical: 5,
                               ),
                               decoration: BoxDecoration(
-                                color: Colors.black.withValues(alpha: 0.62),
+                                color: const Color(0xB31B140E),
                                 borderRadius: BorderRadius.circular(999),
                                 border: Border.all(
-                                  color: Colors.white.withValues(alpha: 0.25),
+                                  color: AppColors.surface.withValues(alpha: 0.28),
                                 ),
                               ),
                               child: Row(
@@ -327,12 +308,12 @@ class ScanHeroCard extends StatelessWidget {
                                   const Icon(
                                     Icons.bolt_rounded,
                                     size: 13,
-                                    color: Color(0xFF4ADE80),
+                                    color: Color(0xFFE7B889),
                                   ),
                                   const SizedBox(width: 4),
                                   Text(
                                     _telemetryLabel!,
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.caption(
                                       color: Colors.white,
                                       fontSize: 11,
                                       fontWeight: FontWeight.w600,
@@ -354,7 +335,7 @@ class ScanHeroCard extends StatelessWidget {
                 child: FilledButton.icon(
                   onPressed: isScanning ? null : onScanNow,
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: AppColors.primary,
                     minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
@@ -375,7 +356,7 @@ class ScanHeroCard extends StatelessWidget {
                     isScanning ? 'Đang quét...' : 'Chụp ảnh',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.label(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                     ),
@@ -391,8 +372,8 @@ class ScanHeroCard extends StatelessWidget {
                     minimumSize: const Size(0, 48),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     side: const BorderSide(
-                      color: Color(0xFF16A34A),
-                      width: 1.4,
+                      color: AppColors.primaryBorder,
+                      width: 1.3,
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -401,14 +382,14 @@ class ScanHeroCard extends StatelessWidget {
                   icon: const Icon(
                     Icons.photo_library_outlined,
                     size: 18,
-                    color: Color(0xFF16A34A),
+                    color: AppColors.primary,
                   ),
                   label: Text(
                     'Thư viện',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF16A34A),
+                    style: AppTextStyles.label(
+                      color: AppColors.primary,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
@@ -450,7 +431,7 @@ class ScanActionToolbar extends StatelessWidget {
             onPressed: canSuggest ? onSuggest : null,
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 46),
-              backgroundColor: const Color(0xFF16A34A),
+              backgroundColor: AppColors.primary,
               padding: const EdgeInsets.symmetric(horizontal: 12),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
@@ -470,7 +451,7 @@ class ScanActionToolbar extends StatelessWidget {
               isLoading ? 'Đang tìm món...' : 'Gợi ý ($ingredientCount NL)',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
+              style: AppTextStyles.label(
                 fontWeight: FontWeight.w700,
                 color: Colors.white,
                 fontSize: 13.5,
@@ -485,10 +466,10 @@ class ScanActionToolbar extends StatelessWidget {
             onPressed: isSavingPantry ? null : onSaveToPantry,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 46),
-              backgroundColor: Colors.white.withValues(alpha: 0.94),
-              foregroundColor: const Color(0xFF15803D),
+              backgroundColor: AppColors.surface,
+              foregroundColor: AppColors.primaryDark,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              side: const BorderSide(color: Color(0xFFBBF7D0), width: 1.3),
+              side: const BorderSide(color: AppColors.primaryBorder, width: 1.2),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -504,7 +485,8 @@ class ScanActionToolbar extends StatelessWidget {
               'Lưu tủ',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
+              style: AppTextStyles.label(
+                color: AppColors.primaryDark,
                 fontWeight: FontWeight.w600,
                 fontSize: 13,
               ),

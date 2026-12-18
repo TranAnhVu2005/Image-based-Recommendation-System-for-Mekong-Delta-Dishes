@@ -52,12 +52,12 @@ class _BoundingBoxPainter extends CustomPainter {
   final double imageHeight;
 
   static const List<Color> _palette = <Color>[
-    Color(0xFF22C55E),
-    Color(0xFFF59E0B),
-    Color(0xFF06B6D4),
-    Color(0xFFEC4899),
-    Color(0xFF8B5CF6),
-    Color(0xFF84CC16),
+    Color(0xFF2D5A3D),
+    Color(0xFFC86D3B),
+    Color(0xFFB47420),
+    Color(0xFF3B6E8C),
+    Color(0xFF7A4E6D),
+    Color(0xFF5B7A3B),
   ];
 
   @override

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/chat/data/models/chat_models.dart';
 import 'package:fe/features/chat/data/services/chat_service.dart';
 import 'package:fe/features/chat/presentation/widgets/chat_message_bubble.dart';
@@ -30,13 +30,13 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _sessionError;
   String? _messageError;
 
-  // Suggested prompts for users
+  // Gợi ý câu hỏi nhanh tự nhiên, thân thiện
   final List<String> _suggestedPrompts = <String>[
-    '🧊 Gợi ý món từ tủ lạnh của tôi',
-    '🍳 Tôi có trứng và cà chua, nấu gì?',
-    '🍲 Canh chua, canh ngọt giải nhiệt',
-    '🥩 Món kho đậm đà đưa cơm',
-    '🥘 Thực đơn nhanh 20 phút cho bữa tối',
+    'Gợi ý món từ tủ lạnh của tôi',
+    'Tôi có trứng và cà chua, nấu gì?',
+    'Canh chua, canh ngọt giải nhiệt',
+    'Món kho đậm đà đưa cơm',
+    'Thực đơn nhanh 20 phút cho bữa tối',
   ];
 
   @override
@@ -263,8 +263,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.94),
-        border: const Border(bottom: BorderSide(color: Color(0xFFE2ECE6))),
+        color: AppColors.surface.withValues(alpha: 0.96),
+        border: const Border(bottom: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: <Widget>[
@@ -274,8 +274,8 @@ class _ChatScreenState extends State<ChatScreen> {
                 : _sessionError != null
                 ? Text(
                     _sessionError!,
-                    style: GoogleFonts.inter(
-                      color: Colors.red.shade600,
+                    style: AppTextStyles.caption(
+                      color: AppColors.danger,
                       fontSize: 12,
                     ),
                   )
@@ -289,24 +289,24 @@ class _ChatScreenState extends State<ChatScreen> {
                           child: ChoiceChip(
                             selected: selected,
                             showCheckmark: false,
-                            selectedColor: const Color(0xFFDCFCE7),
-                            backgroundColor: const Color(0xFFF3F4F6),
+                            selectedColor: AppColors.primarySoft,
+                            backgroundColor: AppColors.surfaceMuted,
                             side: BorderSide(
                               color: selected
-                                  ? const Color(0xFF16A34A)
+                                  ? AppColors.primaryBorder
                                   : Colors.transparent,
                             ),
                             visualDensity: VisualDensity.compact,
                             label: Text(
                               session.title,
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 12,
                                 fontWeight: selected
                                     ? FontWeight.w600
                                     : FontWeight.w500,
                                 color: selected
-                                    ? const Color(0xFF15803D)
-                                    : const Color(0xFF4B5563),
+                                    ? AppColors.primaryDark
+                                    : AppColors.inkSecondary,
                               ),
                             ),
                             onSelected: (_) => _loadMessages(session.id),
@@ -320,7 +320,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: _createSession,
             icon: const Icon(
               Icons.add_comment_outlined,
-              color: Color(0xFF15803D),
+              color: AppColors.primary,
             ),
             tooltip: 'Tạo cuộc trò chuyện mới',
             iconSize: 20,
@@ -330,7 +330,7 @@ class _ChatScreenState extends State<ChatScreen> {
             onPressed: _currentSessionId == null ? null : _deleteCurrentSession,
             icon: const Icon(
               Icons.delete_outline_rounded,
-              color: Color(0xFF6B7280),
+              color: AppColors.inkMuted,
             ),
             tooltip: 'Xóa phiên hiện tại',
             iconSize: 20,
@@ -353,8 +353,8 @@ class _ChatScreenState extends State<ChatScreen> {
           children: <Widget>[
             Text(
               _messageError!,
-              style: GoogleFonts.inter(
-                color: Colors.red.shade700,
+              style: AppTextStyles.label(
+                color: AppColors.danger,
                 fontWeight: FontWeight.w500,
               ),
             ),
@@ -422,20 +422,20 @@ class _ChatScreenState extends State<ChatScreen> {
                   const SizedBox(height: 12),
                   Text(
                     'Trợ lý Bếp Quê',
-                    style: GoogleFonts.inter(
-                      fontSize: 19,
+                    style: AppTextStyles.display(
+                      fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      color: Colors.white,
+                      color: AppColors.surface,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
                     'Hỏi mình về công thức truyền thống, cách kết hợp nguyên liệu có sẵn hoặc lên thực đơn cho bữa cơm gia đình nhé!',
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.body(
                       fontSize: 13,
-                      height: 1.45,
-                      color: Colors.white.withValues(alpha: 0.93),
+                      height: 1.5,
+                      color: AppColors.canvas.withValues(alpha: 0.94),
                     ),
                   ),
                 ],
@@ -444,10 +444,10 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(height: 20),
             Text(
               'Gợi ý câu hỏi nhanh:',
-              style: GoogleFonts.inter(
+              style: AppTextStyles.caption(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF4B5563),
+                color: AppColors.inkSecondary,
               ),
             ),
             const SizedBox(height: 10),
@@ -457,7 +457,7 @@ class _ChatScreenState extends State<ChatScreen> {
               alignment: WrapAlignment.center,
               children: _suggestedPrompts.map((String prompt) {
                 return Material(
-                  color: Colors.white.withValues(alpha: 0.95),
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(20),
                   child: InkWell(
                     onTap: () => _sendMessage(prompt),
@@ -467,23 +467,13 @@ class _ChatScreenState extends State<ChatScreen> {
                         horizontal: 14,
                         vertical: 9,
                       ),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: const Color(0xFFD1FAE5)),
-                        boxShadow: const <BoxShadow>[
-                          BoxShadow(
-                            color: Color(0x0E000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
-                          ),
-                        ],
-                      ),
+                      decoration: AppDecorations.card(radius: 20),
                       child: Text(
                         prompt,
-                        style: GoogleFonts.inter(
+                        style: AppTextStyles.label(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,
-                          color: const Color(0xFF1F2937),
+                          color: AppColors.ink,
                         ),
                       ),
                     ),
@@ -503,17 +493,9 @@ class _ChatScreenState extends State<ChatScreen> {
       child: Container(
         margin: const EdgeInsets.only(bottom: 10),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.96),
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFD1FAE5)),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x10000000),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
+        decoration: AppDecorations.card(
+          radius: 16,
+          borderColor: AppColors.primaryBorder,
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -523,14 +505,14 @@ class _ChatScreenState extends State<ChatScreen> {
               height: 15,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(Color(0xFF16A34A)),
+                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
               ),
             ),
             const SizedBox(width: 10),
             Text(
               'Bếp Quê đang tư vấn...',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF15803D),
+              style: AppTextStyles.label(
+                color: AppColors.primary,
                 fontSize: 13,
                 fontWeight: FontWeight.w500,
               ),
@@ -555,8 +537,8 @@ class _ChatScreenState extends State<ChatScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.96),
-        border: const Border(top: BorderSide(color: Color(0xFFE2ECE6))),
+        color: AppColors.surface.withValues(alpha: 0.98),
+        border: const Border(top: BorderSide(color: AppColors.border)),
       ),
       child: Row(
         children: <Widget>[
@@ -569,25 +551,25 @@ class _ChatScreenState extends State<ChatScreen> {
               maxLines: 4,
               decoration: InputDecoration(
                 hintText: 'Hỏi về công thức, nguyên liệu...',
-                hintStyle: GoogleFonts.inter(color: const Color(0xFF9CA3AF)),
+                hintStyle: AppTextStyles.body(color: AppColors.inkMuted),
                 filled: true,
-                fillColor: const Color(0xFFF3F6F4),
+                fillColor: AppColors.canvas,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 11,
                 ),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+                  borderSide: const BorderSide(color: AppColors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
-                  borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+                  borderSide: const BorderSide(color: AppColors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(22),
                   borderSide: const BorderSide(
-                    color: Color(0xFF16A34A),
+                    color: AppColors.primary,
                     width: 1.4,
                   ),
                 ),
@@ -601,7 +583,7 @@ class _ChatScreenState extends State<ChatScreen> {
             child: ElevatedButton(
               onPressed: _isSending ? null : () => _sendMessage(),
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF16A34A),
+                backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
                 elevation: 0,
                 padding: EdgeInsets.zero,

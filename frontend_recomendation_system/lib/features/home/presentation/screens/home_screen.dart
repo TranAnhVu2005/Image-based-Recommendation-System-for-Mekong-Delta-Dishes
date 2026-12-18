@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
@@ -197,17 +197,17 @@ class _HomeScreenState extends State<HomeScreen> {
       return Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          color: const Color(0xFFFEF2F2),
-          border: Border.all(color: const Color(0xFFFECACA)),
-          borderRadius: BorderRadius.circular(14),
+          color: AppColors.dangerSoft,
+          border: Border.all(color: AppColors.dangerBorder),
+          borderRadius: BorderRadius.circular(16),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
             Text(
               'Không tải được danh sách nguyên liệu.',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF991B1B),
+              style: AppTextStyles.label(
+                color: AppColors.danger,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -216,8 +216,8 @@ class _HomeScreenState extends State<HomeScreen> {
               _ingredientError!,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.inter(
-                color: const Color(0xFFB91C1C),
+              style: AppTextStyles.caption(
+                color: AppColors.danger,
                 fontSize: 12,
               ),
             ),
@@ -257,35 +257,25 @@ class _SearchBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.surface.withValues(alpha: 0.96),
+      borderRadius: BorderRadius.circular(18),
       elevation: 0,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
           height: 50,
-          decoration: BoxDecoration(
-            border: Border.all(color: const Color(0xFFE2EBE5)),
-            borderRadius: BorderRadius.circular(16),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x12000000),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
+          decoration: AppDecorations.card(radius: 18),
           child: Row(
             children: <Widget>[
               const SizedBox(width: 14),
-              const Icon(Icons.search_rounded, color: Color(0xFF16A34A)),
+              const Icon(Icons.search_rounded, color: AppColors.primary),
               const SizedBox(width: 10),
               Text(
                 'Tìm món ăn hoặc nguyên liệu...',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF6B7280),
-                  fontSize: 14.5,
+                style: AppTextStyles.body(
+                  color: AppColors.inkMuted,
+                  fontSize: 14,
                 ),
               ),
             ],
@@ -315,25 +305,25 @@ class _ScanCtaCard extends StatelessWidget {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.2),
+              color: AppColors.accent.withValues(alpha: 0.25),
               borderRadius: BorderRadius.circular(999),
               border: Border.all(
-                color: Colors.white.withValues(alpha: 0.35),
+                color: AppColors.accentBorder.withValues(alpha: 0.55),
               ),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 const Icon(
-                  Icons.auto_awesome_rounded,
+                  Icons.restaurant_rounded,
                   size: 13,
-                  color: Color(0xFFFEF08A),
+                  color: Color(0xFFF6D5BE),
                 ),
-                const SizedBox(width: 5),
+                const SizedBox(width: 6),
                 Text(
-                  'Ẩm thực truyền thống miền Tây',
-                  style: GoogleFonts.inter(
-                    color: Colors.white,
+                  'Bếp Quê • Ẩm thực miền Tây',
+                  style: AppTextStyles.caption(
+                    color: AppColors.surface,
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
                   ),
@@ -344,20 +334,20 @@ class _ScanCtaCard extends StatelessWidget {
           const SizedBox(height: 14),
           Text(
             'Quét nguyên liệu,\nlên mâm cơm ngon',
-            style: GoogleFonts.inter(
-              color: Colors.white,
-              fontSize: 21,
+            style: AppTextStyles.display(
+              color: AppColors.surface,
+              fontSize: 22,
               fontWeight: FontWeight.w700,
               height: 1.22,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Chụp ảnh nguyên liệu hoặc mở tủ lạnh để AI gợi ý món ăn đậm vị quê nhà.',
-            style: GoogleFonts.inter(
-              color: Colors.white.withValues(alpha: 0.92),
+            'Chụp ảnh nguyên liệu hoặc mở tủ lạnh để gợi ý món ăn đậm vị quê nhà.',
+            style: AppTextStyles.body(
+              color: AppColors.canvas.withValues(alpha: 0.92),
               fontSize: 13,
-              height: 1.4,
+              height: 1.45,
             ),
           ),
           const SizedBox(height: 16),
@@ -368,8 +358,8 @@ class _ScanCtaCard extends StatelessWidget {
                 child: ElevatedButton.icon(
                   onPressed: onOpenCamera,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF15803D),
+                    backgroundColor: AppColors.surface,
+                    foregroundColor: AppColors.primaryDark,
                     minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     shape: RoundedRectangleBorder(
@@ -381,7 +371,10 @@ class _ScanCtaCard extends StatelessWidget {
                     'Quét ảnh AI',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w700),
+                    style: AppTextStyles.label(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ),
@@ -391,12 +384,12 @@ class _ScanCtaCard extends StatelessWidget {
                 child: OutlinedButton.icon(
                   onPressed: onOpenPantry,
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white.withValues(alpha: 0.16),
-                    foregroundColor: Colors.white,
+                    backgroundColor: AppColors.surface.withValues(alpha: 0.16),
+                    foregroundColor: AppColors.surface,
                     minimumSize: const Size(0, 46),
                     padding: const EdgeInsets.symmetric(horizontal: 10),
                     side: BorderSide(
-                      color: Colors.white.withValues(alpha: 0.55),
+                      color: AppColors.surface.withValues(alpha: 0.55),
                     ),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -407,7 +400,10 @@ class _ScanCtaCard extends StatelessWidget {
                     'Tủ lạnh',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                    style: AppTextStyles.label(
+                      color: AppColors.surface,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -436,10 +432,10 @@ class _SectionTitle extends StatelessWidget {
       children: <Widget>[
         Text(
           title,
-          style: GoogleFonts.inter(
-            color: const Color(0xFF111827),
-            fontSize: 18,
-            fontWeight: FontWeight.w600,
+          style: AppTextStyles.heading(
+            color: AppColors.ink,
+            fontSize: 18.5,
+            fontWeight: FontWeight.w700,
           ),
         ),
         const Spacer(),
@@ -450,8 +446,8 @@ class _SectionTitle extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
             child: Text(
               trailingText,
-              style: GoogleFonts.inter(
-                color: const Color(0xFF16A34A),
+              style: AppTextStyles.label(
+                color: AppColors.accent,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -472,29 +468,28 @@ class _IngredientCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.94),
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: const Color(0xFFE5ECE7)),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x10000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
-          ),
+          decoration: AppDecorations.card(radius: 18),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             mainAxisSize: MainAxisSize.min,
             children: <Widget>[
-              Text(item.icon, style: const TextStyle(fontSize: 26)),
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Text(item.icon, style: const TextStyle(fontSize: 22)),
+              ),
               const SizedBox(height: 6),
               Flexible(
                 child: Text(
@@ -502,9 +497,9 @@ class _IngredientCard extends StatelessWidget {
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF374151),
-                    fontSize: 12,
+                  style: AppTextStyles.caption(
+                    color: AppColors.ink,
+                    fontSize: 11.5,
                     fontWeight: FontWeight.w500,
                     height: 1.2,
                   ),
@@ -568,8 +563,8 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
       builder: (_, ScrollController scrollController) {
         return Container(
           decoration: const BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
           ),
           child: ListView(
             controller: scrollController,
@@ -580,7 +575,7 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
                   width: 42,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFE2E8F0),
+                    color: AppColors.border,
                     borderRadius: BorderRadius.circular(999),
                   ),
                 ),
@@ -591,9 +586,9 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
                 onChanged: (String value) => setState(() => _query = value),
                 decoration: InputDecoration(
                   hintText: 'Tìm nguyên liệu hoặc món ăn...',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const Icon(Icons.search, color: AppColors.primary),
                   filled: true,
-                  fillColor: const Color(0xFFF8FAFC),
+                  fillColor: AppColors.surfaceMuted,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(14),
                     borderSide: BorderSide.none,
@@ -603,17 +598,17 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
               const SizedBox(height: 14),
               Text(
                 'Nguyên liệu',
-                style: GoogleFonts.inter(
-                  fontSize: 15,
+                style: AppTextStyles.heading(
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 8),
               if (ingredientResults.isEmpty)
                 Text(
                   'Không có nguyên liệu phù hợp.',
-                  style: GoogleFonts.inter(color: const Color(0xFF64748B)),
+                  style: AppTextStyles.body(color: AppColors.inkSecondary),
                 )
               else
                 ...ingredientResults.map((IngredientItem item) {
@@ -631,17 +626,17 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
               const SizedBox(height: 10),
               Text(
                 'Món ăn',
-                style: GoogleFonts.inter(
-                  fontSize: 15,
+                style: AppTextStyles.heading(
+                  fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: const Color(0xFF0F172A),
+                  color: AppColors.ink,
                 ),
               ),
               const SizedBox(height: 8),
               if (recipeResults.isEmpty)
                 Text(
                   'Không có món ăn phù hợp.',
-                  style: GoogleFonts.inter(color: const Color(0xFF64748B)),
+                  style: AppTextStyles.body(color: AppColors.inkSecondary),
                 )
               else
                 ...recipeResults.map((Recipe item) {
@@ -686,24 +681,14 @@ class _RecipeCard extends StatelessWidget {
     );
 
     return Material(
-      color: Colors.white.withValues(alpha: 0.96),
-      borderRadius: BorderRadius.circular(18),
+      color: AppColors.surface,
+      borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
         child: Container(
           padding: const EdgeInsets.all(12),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2ECE6)),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x12000000),
-                blurRadius: 12,
-                offset: Offset(0, 4),
-              ),
-            ],
-          ),
+          decoration: AppDecorations.card(radius: 20),
           child: Row(
             children: <Widget>[
               ClipRRect(
@@ -711,21 +696,21 @@ class _RecipeCard extends StatelessWidget {
                 child: imageUrl.isNotEmpty
                     ? Image.network(
                         imageUrl,
-                        width: 74,
-                        height: 74,
+                        width: 76,
+                        height: 76,
                         fit: BoxFit.cover,
                         errorBuilder: (_, _, _) => Image.asset(
                           AppAssets.feastBanner,
-                          width: 74,
-                          height: 74,
+                          width: 76,
+                          height: 76,
                           fit: BoxFit.cover,
                           cacheWidth: 200,
                         ),
                       )
                     : Image.asset(
                         AppAssets.feastBanner,
-                        width: 74,
-                        height: 74,
+                        width: 76,
+                        height: 76,
                         fit: BoxFit.cover,
                         cacheWidth: 200,
                       ),
@@ -742,10 +727,10 @@ class _RecipeCard extends StatelessWidget {
                             recipe.name,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: GoogleFonts.inter(
-                              fontSize: 15,
-                              fontWeight: FontWeight.w600,
-                              color: const Color(0xFF111827),
+                            style: AppTextStyles.dishTitle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.ink,
                               height: 1.25,
                             ),
                           ),
@@ -758,13 +743,13 @@ class _RecipeCard extends StatelessWidget {
                               vertical: 3,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFFEF3C7),
+                              color: AppColors.accentSoft,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: const Icon(
                               Icons.star_rounded,
                               size: 13,
-                              color: Color(0xFFD97706),
+                              color: AppColors.accent,
                             ),
                           ),
                         ],
@@ -787,7 +772,7 @@ class _RecipeCard extends StatelessWidget {
                           ),
                           child: Text(
                             difficultyLabel,
-                            style: GoogleFonts.inter(
+                            style: AppTextStyles.caption(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
                               color: difficultyFg,
@@ -800,14 +785,14 @@ class _RecipeCard extends StatelessWidget {
                             const Icon(
                               Icons.schedule_rounded,
                               size: 13.5,
-                              color: Color(0xFF6B7280),
+                              color: AppColors.inkSecondary,
                             ),
                             const SizedBox(width: 3),
                             Text(
                               '${recipe.cookTimeMinutes} phút',
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 12,
-                                color: const Color(0xFF4B5563),
+                                color: AppColors.inkSecondary,
                               ),
                             ),
                           ],
@@ -818,14 +803,14 @@ class _RecipeCard extends StatelessWidget {
                             const Icon(
                               Icons.people_outline_rounded,
                               size: 13.5,
-                              color: Color(0xFF6B7280),
+                              color: AppColors.inkSecondary,
                             ),
                             const SizedBox(width: 3),
                             Text(
                               '${recipe.servings} người',
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 12,
-                                color: const Color(0xFF4B5563),
+                                color: AppColors.inkSecondary,
                               ),
                             ),
                           ],
@@ -838,7 +823,7 @@ class _RecipeCard extends StatelessWidget {
               const SizedBox(width: 4),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF9CA3AF),
+                color: AppColors.inkMuted,
               ),
             ],
           ),
@@ -857,14 +842,13 @@ class _EmptyHint extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF9FAFB),
-        border: Border.all(color: const Color(0xFFE5E7EB)),
-        borderRadius: BorderRadius.circular(16),
+      decoration: AppDecorations.card(
+        radius: 16,
+        color: AppColors.surfaceMuted,
       ),
       child: Text(
         message,
-        style: GoogleFonts.inter(color: const Color(0xFF6B7280)),
+        style: AppTextStyles.body(color: AppColors.inkSecondary),
       ),
     );
   }
@@ -931,7 +915,7 @@ class _PulseSkeletonState extends State<_PulseSkeleton>
           opacity: _controller.value,
           child: DecoratedBox(
             decoration: BoxDecoration(
-              color: const Color(0xFFE5E7EB),
+              color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(widget.borderRadius),
             ),
             child: widget.child,

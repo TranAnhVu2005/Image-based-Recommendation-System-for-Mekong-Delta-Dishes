@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 
 /// Nền đồng bộ toàn ứng dụng sử dụng ảnh ẩm thực truyền thống `background.jpg`
-/// kết hợp lớp phủ sáng ấm bán trong suốt để giữ độ tương phản chữ sắc nét.
+/// phủ lớp sương giấy gạo ấm (`#FAF6EF`) dịu mắt để thẻ nội dung nổi bật tự nhiên.
 class AppScreenBackground extends StatelessWidget {
   const AppScreenBackground({super.key, required this.child});
 
@@ -21,15 +22,7 @@ class AppScreenBackground extends StatelessWidget {
             alignment: Alignment.center,
             cacheWidth: 1080,
             filterQuality: FilterQuality.medium,
-            errorBuilder: (_, _, _) => const DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  begin: Alignment.topCenter,
-                  end: Alignment.bottomCenter,
-                  colors: <Color>[Color(0xFFF0FDF4), Color(0xFFF9FAFB)],
-                ),
-              ),
-            ),
+            errorBuilder: (_, _, _) => const ColoredBox(color: AppColors.canvas),
           ),
         ),
         const Positioned.fill(
@@ -39,11 +32,11 @@ class AppScreenBackground extends StatelessWidget {
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
                 colors: <Color>[
-                  Color(0xD6FAFDF9),
-                  Color(0xE0FCFBF7),
-                  Color(0xEAF3F9F4),
+                  Color(0xE8FAF6EF),
+                  Color(0xF2F7F1E7),
+                  Color(0xF5FAF6EF),
                 ],
-                stops: <double>[0.0, 0.48, 1.0],
+                stops: <double>[0.0, 0.5, 1.0],
               ),
             ),
           ),
@@ -54,21 +47,22 @@ class AppScreenBackground extends StatelessWidget {
   }
 }
 
-/// Khung banner ảnh mâm cơm (`banan.jpg`) có lớp phủ tối-xanh mượt giúp chữ trắng nổi bật.
+/// Khung banner ảnh mâm cơm (`banan.jpg`) có lớp phủ espresso-xanh trầm ấm
+/// giúp chữ kem/trắng sắc nét mà vẫn giữ trọn không khí ẩm thực truyền thống.
 class AppFeastBannerCard extends StatelessWidget {
   const AppFeastBannerCard({
     super.key,
     required this.child,
     this.borderRadius = 24,
-    this.padding = const EdgeInsets.all(18),
+    this.padding = const EdgeInsets.all(20),
     this.scrimColors = const <Color>[
-      Color(0x4D082414),
-      Color(0xB80B331C),
-      Color(0xE80A2D18),
+      Color(0x441B140E),
+      Color(0xA61E2B21),
+      Color(0xE618261C),
     ],
     this.boxShadow = const <BoxShadow>[
       BoxShadow(
-        color: Color(0x2E0F5132),
+        color: Color(0x28261E18),
         blurRadius: 22,
         offset: Offset(0, 10),
       ),
@@ -102,7 +96,7 @@ class AppFeastBannerCard extends StatelessWidget {
                 errorBuilder: (_, _, _) => const DecoratedBox(
                   decoration: BoxDecoration(
                     gradient: LinearGradient(
-                      colors: <Color>[Color(0xFF22C55E), Color(0xFF15803D)],
+                      colors: <Color>[AppColors.primary, AppColors.primaryDark],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
                     ),

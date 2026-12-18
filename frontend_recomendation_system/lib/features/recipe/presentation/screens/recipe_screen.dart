@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
@@ -90,10 +90,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 child: Text(
                   'Tìm thấy $_totalCount công thức',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.label(
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF4B5563),
+                    color: AppColors.inkSecondary,
                   ),
                 ),
               ),
@@ -129,11 +129,11 @@ class _RecipeScreenState extends State<RecipeScreen> {
             hintText: 'Tìm món ăn (vd: Canh chua, Thịt kho...)',
             prefixIcon: const Icon(
               Icons.search_rounded,
-              color: Color(0xFF16A34A),
+              color: AppColors.primary,
             ),
             suffixIcon: IconButton(
               tooltip: 'Xóa từ khóa',
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(Icons.close_rounded, color: AppColors.inkMuted),
               onPressed: () {
                 if (_searchController.text.isEmpty) return;
                 _searchController.clear();
@@ -141,19 +141,19 @@ class _RecipeScreenState extends State<RecipeScreen> {
               },
             ),
             filled: true,
-            fillColor: Colors.white.withValues(alpha: 0.96),
+            fillColor: AppColors.surface,
             contentPadding: const EdgeInsets.symmetric(horizontal: 16),
             border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
             enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFFE2ECE6)),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: AppColors.border),
             ),
             focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: Color(0xFF16A34A), width: 1.5),
+              borderRadius: BorderRadius.circular(18),
+              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
             ),
           ),
         ),
@@ -167,9 +167,9 @@ class _RecipeScreenState extends State<RecipeScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: const Color(0xFFECFDF5),
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFA7F3D0)),
+          color: AppColors.primarySoft,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: AppColors.primaryBorder),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,
@@ -177,16 +177,16 @@ class _RecipeScreenState extends State<RecipeScreen> {
             const Icon(
               Icons.eco_outlined,
               size: 16,
-              color: Color(0xFF15803D),
+              color: AppColors.primary,
             ),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
                 'Nguyên liệu: $_activeIngredientFilter',
-                style: GoogleFonts.inter(
+                style: AppTextStyles.label(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: const Color(0xFF15803D),
+                  color: AppColors.primaryDark,
                 ),
               ),
             ),
@@ -199,7 +199,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                 child: Icon(
                   Icons.close_rounded,
                   size: 16,
-                  color: Color(0xFF15803D),
+                  color: AppColors.primary,
                 ),
               ),
             ),
@@ -232,18 +232,18 @@ class _RecipeScreenState extends State<RecipeScreen> {
               child: ChoiceChip(
                 label: Text(
                   filter,
-                  style: GoogleFonts.inter(
-                    fontWeight: FontWeight.w500,
-                    color: isSelected ? Colors.white : const Color(0xFF1F2937),
+                  style: AppTextStyles.label(
+                    fontWeight: FontWeight.w600,
+                    color: isSelected ? Colors.white : AppColors.ink,
                   ),
                 ),
                 selected: isSelected,
                 showCheckmark: false,
-                selectedColor: const Color(0xFF16A34A),
-                backgroundColor: Colors.white,
+                selectedColor: AppColors.primary,
+                backgroundColor: AppColors.surface,
                 side: isSelected
                     ? BorderSide.none
-                    : const BorderSide(color: Color(0xFFE5E7EB)),
+                    : const BorderSide(color: AppColors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(20),
                 ),
@@ -279,15 +279,16 @@ class _RecipeScreenState extends State<RecipeScreen> {
           width: double.infinity,
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEE2E2),
+            color: AppColors.dangerSoft,
             borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: AppColors.dangerBorder),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
               Text(
                 _errorMessage!,
-                style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
+                style: AppTextStyles.body(color: AppColors.danger),
               ),
               const SizedBox(height: 10),
               ElevatedButton(
@@ -306,17 +307,13 @@ class _RecipeScreenState extends State<RecipeScreen> {
         child: Container(
           width: double.infinity,
           padding: const EdgeInsets.all(24),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.95),
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFE2ECE6)),
-          ),
+          decoration: AppDecorations.card(radius: 20),
           child: Column(
             children: <Widget>[
               const Icon(
                 Icons.restaurant_menu_rounded,
                 size: 40,
-                color: Color(0xFF9CA3AF),
+                color: AppColors.inkMuted,
               ),
               const SizedBox(height: 10),
               Text(
@@ -324,9 +321,9 @@ class _RecipeScreenState extends State<RecipeScreen> {
                     ? 'Không tìm thấy công thức chứa "$_activeIngredientFilter".'
                     : 'Không tìm thấy công thức phù hợp.',
                 textAlign: TextAlign.center,
-                style: GoogleFonts.inter(
+                style: AppTextStyles.body(
                   fontSize: 14,
-                  color: const Color(0xFF4B5563),
+                  color: AppColors.inkSecondary,
                 ),
               ),
               if (_activeIngredientFilter != null ||
@@ -401,7 +398,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
     );
 
     return Material(
-      color: Colors.white.withValues(alpha: 0.96),
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(22),
       child: InkWell(
         borderRadius: BorderRadius.circular(22),
@@ -412,17 +409,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
           );
         },
         child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
-            border: Border.all(color: const Color(0xFFE5ECE7)),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x14000000),
-                blurRadius: 14,
-                offset: Offset(0, 5),
-              ),
-            ],
-          ),
+          decoration: AppDecorations.card(radius: 22),
           clipBehavior: Clip.antiAlias,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -453,7 +440,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                           const SizedBox(width: 4),
                           Text(
                             difficultyLabel,
-                            style: GoogleFonts.inter(
+                            style: AppTextStyles.caption(
                               fontSize: 12,
                               fontWeight: FontWeight.w600,
                               color: difficultyFg,
@@ -473,7 +460,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
                           vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFEF3C7).withValues(alpha: 0.95),
+                          color: AppColors.accentSoft.withValues(alpha: 0.95),
                           borderRadius: BorderRadius.circular(999),
                         ),
                         child: Row(
@@ -482,15 +469,15 @@ class _RecipeScreenState extends State<RecipeScreen> {
                             const Icon(
                               Icons.star_rounded,
                               size: 14,
-                              color: Color(0xFFD97706),
+                              color: AppColors.accent,
                             ),
                             const SizedBox(width: 4),
                             Text(
                               'Nổi bật',
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w600,
-                                color: const Color(0xFFB45309),
+                                color: AppColors.accent,
                               ),
                             ),
                           ],
@@ -506,10 +493,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
                   children: <Widget>[
                     Text(
                       recipe.name,
-                      style: GoogleFonts.inter(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFF1F2937),
+                      style: AppTextStyles.dishTitle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 10),
@@ -518,28 +505,28 @@ class _RecipeScreenState extends State<RecipeScreen> {
                         const Icon(
                           Icons.timer_outlined,
                           size: 16,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.inkSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${recipe.cookTimeMinutes} phút',
-                          style: GoogleFonts.inter(
+                          style: AppTextStyles.caption(
                             fontSize: 13,
-                            color: const Color(0xFF4B5563),
+                            color: AppColors.inkSecondary,
                           ),
                         ),
                         const SizedBox(width: 16),
                         const Icon(
                           Icons.people_outline_rounded,
                           size: 16,
-                          color: Color(0xFF6B7280),
+                          color: AppColors.inkSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${recipe.servings} người',
-                          style: GoogleFonts.inter(
+                          style: AppTextStyles.caption(
                             fontSize: 13,
-                            color: const Color(0xFF4B5563),
+                            color: AppColors.inkSecondary,
                           ),
                         ),
                       ],
@@ -550,10 +537,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
                         recipe.description,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.inter(
+                        style: AppTextStyles.body(
                           fontSize: 13,
-                          height: 1.4,
-                          color: const Color(0xFF6B7280),
+                          height: 1.45,
+                          color: AppColors.inkSecondary,
                         ),
                       ),
                     ],
@@ -569,15 +556,15 @@ class _RecipeScreenState extends State<RecipeScreen> {
                               vertical: 4,
                             ),
                             decoration: BoxDecoration(
-                              color: const Color(0xFFECFDF5),
+                              color: AppColors.primarySoft,
                               borderRadius: BorderRadius.circular(999),
                             ),
                             child: Text(
                               tag,
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 11,
                                 fontWeight: FontWeight.w500,
-                                color: const Color(0xFF15803D),
+                                color: AppColors.primary,
                               ),
                             ),
                           );
@@ -587,9 +574,9 @@ class _RecipeScreenState extends State<RecipeScreen> {
                     const SizedBox(height: 12),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(vertical: 9),
+                      padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFECFDF5),
+                        color: AppColors.primarySoft,
                         borderRadius: BorderRadius.circular(14),
                       ),
                       child: Row(
@@ -598,14 +585,14 @@ class _RecipeScreenState extends State<RecipeScreen> {
                           const Icon(
                             Icons.restaurant_rounded,
                             size: 15,
-                            color: Color(0xFF15803D),
+                            color: AppColors.primaryDark,
                           ),
                           const SizedBox(width: 6),
                           Text(
                             'Xem chi tiết công thức',
-                            style: GoogleFonts.inter(
+                            style: AppTextStyles.label(
                               fontSize: 13,
-                              color: const Color(0xFF15803D),
+                              color: AppColors.primaryDark,
                               fontWeight: FontWeight.w600,
                             ),
                           ),
@@ -637,7 +624,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
             return Container(
               width: double.infinity,
               height: 196,
-              color: const Color(0xFFF3F4F6),
+              color: AppColors.surfaceMuted,
               alignment: Alignment.center,
               child: const SizedBox(
                 width: 24,

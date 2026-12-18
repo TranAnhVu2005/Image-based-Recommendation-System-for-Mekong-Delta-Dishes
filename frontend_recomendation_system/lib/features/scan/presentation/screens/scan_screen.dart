@@ -2,11 +2,11 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/pantry/pantry.dart';
@@ -323,7 +323,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 bottom: MediaQuery.of(context).viewInsets.bottom + 24,
               ),
               decoration: const BoxDecoration(
-                color: Colors.white,
+                color: AppColors.surface,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
               ),
               child: Column(
@@ -335,7 +335,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       width: 40,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE2E8F0),
+                        color: AppColors.border,
                         borderRadius: BorderRadius.circular(2),
                       ),
                     ),
@@ -346,12 +346,12 @@ class _ScanScreenState extends State<ScanScreen> {
                       Container(
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFDCFCE7),
+                          color: AppColors.primarySoft,
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: const Icon(
                           Icons.add_circle_outline,
-                          color: Color(0xFF16A34A),
+                          color: AppColors.primary,
                           size: 22,
                         ),
                       ),
@@ -362,17 +362,17 @@ class _ScanScreenState extends State<ScanScreen> {
                           children: <Widget>[
                             Text(
                               'Thêm nguyên liệu',
-                              style: GoogleFonts.inter(
-                                fontSize: 16,
+                              style: AppTextStyles.heading(
+                                fontSize: 17,
                                 fontWeight: FontWeight.w700,
-                                color: const Color(0xFF0F172A),
+                                color: AppColors.ink,
                               ),
                             ),
                             Text(
                               'Nhập tên nguyên liệu có sẵn trong bếp của bạn',
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.caption(
                                 fontSize: 12,
-                                color: const Color(0xFF64748B),
+                                color: AppColors.inkSecondary,
                               ),
                             ),
                           ],
@@ -380,7 +380,7 @@ class _ScanScreenState extends State<ScanScreen> {
                       ),
                       IconButton(
                         onPressed: () => Navigator.pop(bottomSheetContext),
-                        icon: const Icon(Icons.close, color: Color(0xFF64748B)),
+                        icon: const Icon(Icons.close, color: AppColors.inkMuted),
                       ),
                     ],
                   ),
@@ -395,12 +395,12 @@ class _ScanScreenState extends State<ScanScreen> {
                           onSubmitted: (_) => submit(),
                           decoration: InputDecoration(
                             hintText: 'Ví dụ: Tôm, Cà rốt, Hành tây...',
-                            hintStyle: GoogleFonts.inter(
-                              color: const Color(0xFF94A3B8),
+                            hintStyle: AppTextStyles.body(
+                              color: AppColors.inkMuted,
                               fontSize: 14,
                             ),
                             filled: true,
-                            fillColor: const Color(0xFFF8FAFC),
+                            fillColor: AppColors.canvas,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
                               vertical: 12,
@@ -408,19 +408,19 @@ class _ScanScreenState extends State<ScanScreen> {
                             border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE2E8F0),
+                                color: AppColors.border,
                               ),
                             ),
                             enabledBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: const BorderSide(
-                                color: Color(0xFFE2E8F0),
+                                color: AppColors.border,
                               ),
                             ),
                             focusedBorder: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(14),
                               borderSide: const BorderSide(
-                                color: Color(0xFF16A34A),
+                                color: AppColors.primary,
                                 width: 1.5,
                               ),
                             ),
@@ -433,7 +433,7 @@ class _ScanScreenState extends State<ScanScreen> {
                         child: FilledButton(
                           onPressed: localLoading ? null : submit,
                           style: FilledButton.styleFrom(
-                            backgroundColor: const Color(0xFF16A34A),
+                            backgroundColor: AppColors.primary,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(14),
                             ),
@@ -450,7 +450,8 @@ class _ScanScreenState extends State<ScanScreen> {
                                 )
                               : Text(
                                   'Thêm',
-                                  style: GoogleFonts.inter(
+                                  style: AppTextStyles.label(
+                                    color: Colors.white,
                                     fontWeight: FontWeight.w600,
                                   ),
                                 ),
@@ -462,19 +463,19 @@ class _ScanScreenState extends State<ScanScreen> {
                     const SizedBox(height: 8),
                     Text(
                       localError!,
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.caption(
                         fontSize: 12,
-                        color: const Color(0xFFDC2626),
+                        color: AppColors.danger,
                       ),
                     ),
                   ],
                   const SizedBox(height: 14),
                   Text(
                     'Gợi ý nhanh:',
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.caption(
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
-                      color: const Color(0xFF64748B),
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -497,16 +498,16 @@ class _ScanScreenState extends State<ScanScreen> {
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFF1F5F9),
+                            color: AppColors.surfaceMuted,
                             borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: const Color(0xFFE2E8F0)),
+                            border: Border.all(color: AppColors.border),
                           ),
                           child: Text(
                             sug,
-                            style: GoogleFonts.inter(
+                            style: AppTextStyles.caption(
                               fontSize: 12,
                               fontWeight: FontWeight.w500,
-                              color: const Color(0xFF334155),
+                              color: AppColors.ink,
                             ),
                           ),
                         ),
@@ -716,11 +717,7 @@ class _ScanScreenState extends State<ScanScreen> {
           const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
+            decoration: AppDecorations.card(radius: 16),
             child: Row(
               children: <Widget>[
                 const SizedBox(
@@ -732,8 +729,8 @@ class _ScanScreenState extends State<ScanScreen> {
                 Expanded(
                   child: Text(
                     'Đang gợi ý món phù hợp...',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF475569),
+                    style: AppTextStyles.body(
+                      color: AppColors.inkSecondary,
                       fontSize: 13,
                       fontWeight: FontWeight.w500,
                     ),
@@ -757,23 +754,23 @@ class _ScanScreenState extends State<ScanScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
+              color: AppColors.warningSoft,
               borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: const Color(0xFFFCD34D)),
+              border: Border.all(color: AppColors.warningBorder),
             ),
             child: Row(
               children: <Widget>[
                 const Icon(
                   Icons.info_outline,
-                  color: Color(0xFFD97706),
+                  color: AppColors.warning,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Chưa có gợi ý. Nhấn "Gợi ý món" để tìm công thức phù hợp.',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF92400E),
+                    'Chưa có gợi ý. Nhấn "Gợi ý" để tìm công thức phù hợp.',
+                    style: AppTextStyles.body(
+                      color: AppColors.ink,
                       fontSize: 13,
                     ),
                   ),

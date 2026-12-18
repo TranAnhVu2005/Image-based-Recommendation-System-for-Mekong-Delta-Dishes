@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 
@@ -14,19 +14,19 @@ class ScanInlineErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
+        color: AppColors.dangerSoft,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        border: Border.all(color: AppColors.dangerBorder),
       ),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.error_outline, color: Color(0xFFB91C1C)),
+          const Icon(Icons.error_outline, color: AppColors.danger),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.inter(
-                color: const Color(0xFFB91C1C),
+              style: AppTextStyles.caption(
+                color: AppColors.danger,
                 fontSize: 12,
               ),
             ),
@@ -58,9 +58,9 @@ class ScanResultHeader extends StatelessWidget {
             children: <Widget>[
               Text(
                 'Kết quả nhận diện ($count)',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF0F172A),
-                  fontSize: 16,
+                style: AppTextStyles.heading(
+                  color: AppColors.ink,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -72,15 +72,15 @@ class ScanResultHeader extends StatelessWidget {
                     vertical: 2,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFDCFCE7),
+                    color: AppColors.primarySoft,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Text(
                     '$count NL',
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.caption(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
-                      color: const Color(0xFF166534),
+                      color: AppColors.primary,
                     ),
                   ),
                 ),
@@ -95,13 +95,13 @@ class ScanResultHeader extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               visualDensity: VisualDensity.compact,
             ),
-            icon: const Icon(Icons.add, size: 16, color: Color(0xFF16A34A)),
+            icon: const Icon(Icons.add, size: 16, color: AppColors.accent),
             label: Text(
               'Thêm',
-              style: GoogleFonts.inter(
-                fontSize: 12,
+              style: AppTextStyles.label(
+                fontSize: 12.5,
                 fontWeight: FontWeight.w600,
-                color: const Color(0xFF16A34A),
+                color: AppColors.accent,
               ),
             ),
           ),
@@ -111,7 +111,7 @@ class ScanResultHeader extends StatelessWidget {
             height: 18,
             child: CircularProgressIndicator(
               strokeWidth: 2,
-              color: Color(0xFF16A34A),
+              color: AppColors.primary,
             ),
           ),
       ],
@@ -128,18 +128,7 @@ class ScanEmptyResultCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x06000000),
-            blurRadius: 8,
-            offset: Offset(0, 2),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 18),
       child: Column(
         children: <Widget>[
           Row(
@@ -147,12 +136,12 @@ class ScanEmptyResultCard extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFF1F5F9),
+                  color: AppColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.soup_kitchen_outlined,
-                  color: Color(0xFF64748B),
+                  color: AppColors.inkSecondary,
                   size: 24,
                 ),
               ),
@@ -163,18 +152,18 @@ class ScanEmptyResultCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       'Chưa có nguyên liệu nào',
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.label(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: const Color(0xFF1E293B),
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       'Chụp ảnh hoặc thêm tay để tìm công thức nấu.',
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.caption(
                         fontSize: 12,
-                        color: const Color(0xFF64748B),
+                        color: AppColors.inkSecondary,
                       ),
                     ),
                   ],
@@ -189,17 +178,20 @@ class ScanEmptyResultCard extends StatelessWidget {
               onPressed: onAddTap,
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size(0, 42),
-                side: const BorderSide(color: Color(0xFF22C55E), width: 1.2),
+                side: const BorderSide(
+                  color: AppColors.primaryBorder,
+                  width: 1.1,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
-                backgroundColor: const Color(0xFFF0FDF4),
+                backgroundColor: AppColors.primarySoft,
               ),
-              icon: const Icon(Icons.add, color: Color(0xFF16A34A), size: 18),
+              icon: const Icon(Icons.add, color: AppColors.primary, size: 18),
               label: Text(
                 'Thêm nguyên liệu thủ công',
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF16A34A),
+                style: AppTextStyles.label(
+                  color: AppColors.primaryDark,
                   fontWeight: FontWeight.w600,
                   fontSize: 13,
                 ),
@@ -226,35 +218,27 @@ class ScanIngredientCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final bool isManual = item.isManual;
 
-    final Color bgColor = isManual
-        ? const Color(0xFFFFFBEB)
-        : const Color(0xFFF0FDF4);
+    final Color bgColor = isManual ? AppColors.accentSoft : AppColors.surface;
     final Color borderColor = isManual
-        ? const Color(0xFFFCD34D)
-        : const Color(0xFF86EFAC);
+        ? AppColors.accentBorder
+        : AppColors.primaryBorder;
     final Color badgeBg = isManual
-        ? const Color(0xFFFEF3C7)
-        : const Color(0xFFDCFCE7);
+        ? AppColors.accentSoft
+        : AppColors.primarySoft;
     final Color badgeTextColor = isManual
-        ? const Color(0xFFB45309)
-        : const Color(0xFF166534);
+        ? AppColors.accent
+        : AppColors.primary;
     final String badgeText = isManual
-        ? '✍️ Thủ công'
-        : '🤖 ${(item.confidence * 100).toInt()}%';
+        ? 'Thủ công'
+        : 'AI · ${(item.confidence * 100).toInt()}%';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
       decoration: BoxDecoration(
         color: bgColor,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: borderColor, width: 1.2),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x08000000),
-            blurRadius: 4,
-            offset: Offset(0, 1),
-          ),
-        ],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: borderColor, width: 1.0),
+        boxShadow: AppDecorations.softShadow,
       ),
       child: Row(
         children: <Widget>[
@@ -262,11 +246,8 @@ class ScanIngredientCard extends StatelessWidget {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(10),
-              border: Border.all(
-                color: borderColor.withValues(alpha: 0.5),
-              ),
             ),
             child: Center(
               child: Text(
@@ -288,8 +269,8 @@ class ScanIngredientCard extends StatelessWidget {
                   item.ingredientName ?? item.detectedName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF0F172A),
+                  style: AppTextStyles.label(
+                    color: AppColors.ink,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -297,16 +278,16 @@ class ScanIngredientCard extends StatelessWidget {
                 const SizedBox(height: 3),
                 Container(
                   padding: const EdgeInsets.symmetric(
-                    horizontal: 5,
+                    horizontal: 6,
                     vertical: 1.5,
                   ),
                   decoration: BoxDecoration(
                     color: badgeBg,
-                    borderRadius: BorderRadius.circular(5),
+                    borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
                     badgeText,
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.caption(
                       fontSize: 10,
                       fontWeight: FontWeight.w600,
                       color: badgeTextColor,
@@ -325,8 +306,8 @@ class ScanIngredientCard extends StatelessWidget {
                 Icons.close_rounded,
                 size: 16,
                 color: isManual
-                    ? const Color(0xFFB45309).withValues(alpha: 0.7)
-                    : const Color(0xFF64748B),
+                    ? AppColors.accent.withValues(alpha: 0.8)
+                    : AppColors.inkMuted,
               ),
             ),
           ),
@@ -347,15 +328,15 @@ class ScanAddIngredientTile extends StatelessWidget {
       color: Colors.transparent,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
-            color: const Color(0xFFF8FAFC),
-            borderRadius: BorderRadius.circular(14),
+            color: AppColors.surface,
+            borderRadius: BorderRadius.circular(16),
             border: Border.all(
-              color: const Color(0xFF22C55E),
-              width: 1.2,
+              color: AppColors.primaryBorder,
+              width: 1.1,
             ),
           ),
           child: Row(
@@ -365,12 +346,12 @@ class ScanAddIngredientTile extends StatelessWidget {
                 width: 28,
                 height: 28,
                 decoration: const BoxDecoration(
-                  color: Color(0xFFDCFCE7),
+                  color: AppColors.primarySoft,
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
                   Icons.add,
-                  color: Color(0xFF16A34A),
+                  color: AppColors.primary,
                   size: 18,
                 ),
               ),
@@ -380,8 +361,8 @@ class ScanAddIngredientTile extends StatelessWidget {
                   'Thêm NL',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF16A34A),
+                  style: AppTextStyles.label(
+                    color: AppColors.primary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                   ),
@@ -442,8 +423,8 @@ class _ScanResultSkeletonState extends State<ScanResultSkeleton>
             itemCount: 4,
             itemBuilder: (BuildContext context, int index) => Container(
               decoration: BoxDecoration(
-                color: const Color(0xFFE2E8F0),
-                borderRadius: BorderRadius.circular(14),
+                color: AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(16),
               ),
             ),
           ),

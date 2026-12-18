@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 
 class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   const AppHeaderBar({
@@ -40,7 +40,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
         borderRadius: BorderRadius.vertical(bottom: Radius.circular(24)),
         boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Color(0x330B2E19),
+            color: Color(0x2B261E18),
             blurRadius: 16,
             offset: Offset(0, 6),
           ),
@@ -52,7 +52,6 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
           width: double.infinity,
           child: Stack(
             children: <Widget>[
-              // Ảnh nền mâm cơm truyền thống hiển thị tự nhiên, rõ nét
               Positioned.fill(
                 child: Image.asset(
                   AppAssets.feastBanner,
@@ -63,7 +62,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   errorBuilder: (_, _, _) => const DecoratedBox(
                     decoration: BoxDecoration(
                       gradient: LinearGradient(
-                        colors: <Color>[Color(0xFF16A34A), Color(0xFF14532D)],
+                        colors: <Color>[AppColors.primary, AppColors.primaryDark],
                         begin: Alignment.topLeft,
                         end: Alignment.bottomRight,
                       ),
@@ -71,7 +70,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
               ),
-              // Lớp phủ tối-xanh nhẹ giúp ảnh mâm cơm hiện rõ mà chữ trắng vẫn sắc nét
+              // Lớp phủ espresso-lá dứa ấm áp giúp ảnh mâm cơm rõ nét và chữ kem dịu mắt
               const Positioned.fill(
                 child: DecoratedBox(
                   decoration: BoxDecoration(
@@ -79,9 +78,9 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: <Color>[
-                        Color(0x78071B0F),
-                        Color(0x52092213),
-                        Color(0xBD0A2B18),
+                        Color(0x661B140E),
+                        Color(0x5C1E2B21),
+                        Color(0xC918261C),
                       ],
                       stops: <double>[0.0, 0.45, 1.0],
                     ),
@@ -114,15 +113,15 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xE6FEF3C7),
+                              color: AppColors.border,
                               width: 1.8,
                             ),
                             boxShadow: const <BoxShadow>[
                               BoxShadow(
-                                color: Color(0x40000000),
+                                color: Color(0x38261E18),
                                 blurRadius: 10,
                                 offset: Offset(0, 3),
                               ),
@@ -138,7 +137,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                                 errorBuilder: (_, _, _) => Icon(
                                   leadingIcon,
                                   size: 20,
-                                  color: const Color(0xFF15803D),
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ),
@@ -149,10 +148,10 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                           width: 40,
                           height: 40,
                           decoration: BoxDecoration(
-                            color: const Color(0x47000000),
+                            color: const Color(0x401B140E),
                             borderRadius: BorderRadius.circular(13),
                             border: Border.all(
-                              color: const Color(0x5CFFFFFF),
+                              color: const Color(0x47FFFDF9),
                               width: 0.9,
                             ),
                           ),
@@ -160,7 +159,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                             child: Icon(
                               leadingIcon,
                               size: 20,
-                              color: Colors.white.withValues(alpha: 0.96),
+                              color: AppColors.surface.withValues(alpha: 0.96),
                             ),
                           ),
                         ),
@@ -174,15 +173,15 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                               title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                color: Colors.white,
-                                fontSize: 20,
+                              style: AppTextStyles.display(
+                                color: AppColors.surface,
+                                fontSize: 21,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: -0.2,
                                 height: 1.15,
                                 shadows: const <Shadow>[
                                   Shadow(
-                                    color: Color(0x73000000),
+                                    color: Color(0x731B140E),
                                     blurRadius: 6,
                                     offset: Offset(0, 1),
                                   ),
@@ -194,18 +193,11 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                               subtitle,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.inter(
-                                color: const Color(0xF5FFFFFF),
-                                fontSize: 12.2,
+                              style: AppTextStyles.caption(
+                                color: const Color(0xEBFAF6EF),
+                                fontSize: 12,
                                 fontWeight: FontWeight.w500,
                                 height: 1.3,
-                                shadows: const <Shadow>[
-                                  Shadow(
-                                    color: Color(0x66000000),
-                                    blurRadius: 4,
-                                    offset: Offset(0, 1),
-                                  ),
-                                ],
                               ),
                             ),
                           ],
@@ -262,10 +254,10 @@ class _HeaderIconButton extends StatelessWidget {
       tooltip: tooltip,
       onPressed: onPressed,
       style: IconButton.styleFrom(
-        backgroundColor: const Color(0x47000000),
-        foregroundColor: Colors.white,
+        backgroundColor: const Color(0x401B140E),
+        foregroundColor: AppColors.surface,
         minimumSize: const Size(40, 40),
-        side: const BorderSide(color: Color(0x5CFFFFFF), width: 0.9),
+        side: const BorderSide(color: Color(0x47FFFDF9), width: 0.9),
       ),
       icon: Icon(icon, size: iconSize),
     );

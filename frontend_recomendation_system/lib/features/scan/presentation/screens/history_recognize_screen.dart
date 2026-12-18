@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
 import 'package:fe/features/scan/data/models/scan_history_item.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
@@ -123,7 +123,7 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
                 child: FilledButton.icon(
                   onPressed: () => context.go(AppRoutes.scan),
                   style: FilledButton.styleFrom(
-                    backgroundColor: const Color(0xFF16A34A),
+                    backgroundColor: AppColors.primary,
                     minimumSize: const Size(0, 48),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),
@@ -132,7 +132,7 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
                   icon: const Icon(Icons.camera_alt_outlined),
                   label: Text(
                     'Quét thêm',
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.label(
                       color: Colors.white,
                       fontWeight: FontWeight.w600,
                     ),
@@ -158,27 +158,16 @@ class _HistorySummary extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFD1FAE5)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 14,
-            offset: Offset(0, 6),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 20),
       child: Row(
         children: <Widget>[
-          const Icon(Icons.history, color: Color(0xFF16A34A)),
+          const Icon(Icons.history, color: AppColors.primary),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Bạn có $historyCount phiên quét được lưu cục bộ',
-              style: GoogleFonts.inter(
-                color: const Color(0xFF111827),
+              style: AppTextStyles.label(
+                color: AppColors.ink,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -260,13 +249,13 @@ class _FilterBar extends StatelessWidget {
         selected: selected,
         label: Text(text),
         onSelected: (_) => onFilterChanged(filter),
-        selectedColor: const Color(0xFFDCFCE7),
-        checkmarkColor: const Color(0xFF15803D),
+        selectedColor: AppColors.primarySoft,
+        checkmarkColor: AppColors.primary,
         side: BorderSide(
-          color: selected ? const Color(0xFF22C55E) : const Color(0xFFE2E8F0),
+          color: selected ? AppColors.primaryBorder : AppColors.border,
         ),
-        labelStyle: GoogleFonts.inter(
-          color: selected ? const Color(0xFF166534) : const Color(0xFF475569),
+        labelStyle: AppTextStyles.caption(
+          color: selected ? AppColors.primaryDark : AppColors.inkSecondary,
           fontWeight: FontWeight.w600,
           fontSize: 12,
         ),
@@ -285,18 +274,7 @@ class _HistorySessionCard extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2ECE6)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x10000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -306,21 +284,21 @@ class _HistorySessionCard extends StatelessWidget {
                 width: 32,
                 height: 32,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF3),
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
                   Icons.document_scanner_rounded,
                   size: 16,
-                  color: Color(0xFF16A34A),
+                  color: AppColors.primary,
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
                   '${item.items.length} nguyên liệu đã nhận diện',
-                  style: GoogleFonts.inter(
-                    color: const Color(0xFF111827),
+                  style: AppTextStyles.label(
+                    color: AppColors.ink,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -328,8 +306,8 @@ class _HistorySessionCard extends StatelessWidget {
               ),
               Text(
                 _formatTime(item.createdAt),
-                style: GoogleFonts.inter(
-                  color: const Color(0xFF64748B),
+                style: AppTextStyles.caption(
+                  color: AppColors.inkMuted,
                   fontSize: 11.5,
                 ),
               ),
@@ -353,16 +331,16 @@ class _HistorySessionCard extends StatelessWidget {
                 ),
                 decoration: BoxDecoration(
                   color: detection.matched
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFFEF3C7),
+                      ? AppColors.primarySoft
+                      : AppColors.accentSoft,
                   borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   '$icon $name',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.caption(
                     color: detection.matched
-                        ? const Color(0xFF166534)
-                        : const Color(0xFF92400E),
+                        ? AppColors.primaryDark
+                        : AppColors.accent,
                     fontSize: 12,
                     fontWeight: FontWeight.w600,
                   ),
@@ -395,8 +373,8 @@ class _ErrorCard extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        color: AppColors.dangerSoft,
+        border: Border.all(color: AppColors.dangerBorder),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -404,8 +382,8 @@ class _ErrorCard extends StatelessWidget {
         children: <Widget>[
           Text(
             'Có lỗi khi tải dữ liệu',
-            style: GoogleFonts.inter(
-              color: const Color(0xFF991B1B),
+            style: AppTextStyles.label(
+              color: AppColors.danger,
               fontWeight: FontWeight.w700,
             ),
           ),
@@ -414,8 +392,8 @@ class _ErrorCard extends StatelessWidget {
             message,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              color: const Color(0xFFB91C1C),
+            style: AppTextStyles.caption(
+              color: AppColors.danger,
               fontSize: 12,
             ),
           ),
@@ -442,18 +420,14 @@ class _EmptyStateCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
-        borderRadius: BorderRadius.circular(14),
-      ),
+      decoration: AppDecorations.card(radius: 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Text(
             message,
-            style: GoogleFonts.inter(
-              color: const Color(0xFF475569),
+            style: AppTextStyles.body(
+              color: AppColors.inkSecondary,
               fontSize: 13,
             ),
           ),
@@ -461,7 +435,7 @@ class _EmptyStateCard extends StatelessWidget {
           FilledButton(
             onPressed: onTap,
             style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF22C55E),
+              backgroundColor: AppColors.primary,
             ),
             child: Text(buttonText),
           ),
@@ -515,8 +489,8 @@ class _HistoryLoadingSkeletonState extends State<_HistoryLoadingSkeleton>
                 width: double.infinity,
                 height: 72,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE2E8F0),
-                  borderRadius: BorderRadius.circular(14),
+                  color: AppColors.surfaceMuted,
+                  borderRadius: BorderRadius.circular(16),
                 ),
               ),
             ),

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:fe/core/theme/app_theme.dart';
 
 class SettingsStatPill extends StatelessWidget {
   const SettingsStatPill({
@@ -17,28 +18,17 @@ class SettingsStatPill extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 10),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2ECE6)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x10000000),
-            blurRadius: 10,
-            offset: Offset(0, 3),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 18),
       child: Column(
         children: <Widget>[
-          Icon(icon, size: 20, color: const Color(0xFF16A34A)),
+          Icon(icon, size: 20, color: AppColors.primary),
           const SizedBox(height: 6),
           Text(
             value,
-            style: GoogleFonts.inter(
-              fontSize: 18,
+            style: AppTextStyles.heading(
+              fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF111827),
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 2),
@@ -46,9 +36,9 @@ class SettingsStatPill extends StatelessWidget {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
+            style: AppTextStyles.caption(
               fontSize: 11.5,
-              color: const Color(0xFF6B7280),
+              color: AppColors.inkSecondary,
             ),
           ),
         ],
@@ -74,23 +64,16 @@ class SettingsQuickActionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: Colors.white.withValues(alpha: 0.96),
+      color: AppColors.surface,
       borderRadius: BorderRadius.circular(18),
       child: InkWell(
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: const Color(0xFFBBF7D0)),
-            boxShadow: const <BoxShadow>[
-              BoxShadow(
-                color: Color(0x10000000),
-                blurRadius: 10,
-                offset: Offset(0, 3),
-              ),
-            ],
+          decoration: AppDecorations.card(
+            radius: 18,
+            borderColor: AppColors.primaryBorder,
           ),
           child: Row(
             children: <Widget>[
@@ -98,10 +81,10 @@ class SettingsQuickActionTile extends StatelessWidget {
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFDCFCE7),
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(icon, color: const Color(0xFF15803D), size: 22),
+                child: Icon(icon, color: AppColors.primary, size: 22),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -110,18 +93,18 @@ class SettingsQuickActionTile extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       title,
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.label(
                         fontSize: 14.5,
                         fontWeight: FontWeight.w600,
-                        color: const Color(0xFF111827),
+                        color: AppColors.ink,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       subtitle,
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.caption(
                         fontSize: 12,
-                        color: const Color(0xFF4B5563),
+                        color: AppColors.inkSecondary,
                       ),
                     ),
                   ],
@@ -129,7 +112,7 @@ class SettingsQuickActionTile extends StatelessWidget {
               ),
               const Icon(
                 Icons.chevron_right_rounded,
-                color: Color(0xFF15803D),
+                color: AppColors.primary,
               ),
             ],
           ),
@@ -155,18 +138,7 @@ class SettingsSectionCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE2ECE6)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -176,18 +148,18 @@ class SettingsSectionCard extends StatelessWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFECFDF5),
+                  color: AppColors.primarySoft,
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Icon(icon, size: 18, color: const Color(0xFF15803D)),
+                child: Icon(icon, size: 18, color: AppColors.primary),
               ),
               const SizedBox(width: 10),
               Text(
                 title,
-                style: GoogleFonts.inter(
-                  fontSize: 15,
-                  fontWeight: FontWeight.w600,
-                  color: const Color(0xFF111827),
+                style: AppTextStyles.heading(
+                  fontSize: 16.5,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.ink,
                 ),
               ),
             ],
@@ -217,18 +189,18 @@ class SettingsInfoRow extends StatelessWidget {
       children: <Widget>[
         Text(
           label,
-          style: GoogleFonts.inter(
+          style: AppTextStyles.caption(
             fontSize: 12,
-            color: const Color(0xFF6B7280),
+            color: AppColors.inkSecondary,
           ),
         ),
         const SizedBox(height: 2),
         Text(
           value,
-          style: GoogleFonts.inter(
+          style: AppTextStyles.body(
             fontSize: 13.5,
             fontWeight: FontWeight.w500,
-            color: const Color(0xFF1F2937),
+            color: AppColors.ink,
           ),
         ),
       ],
@@ -281,10 +253,10 @@ class AiServiceTelemetryCard extends StatelessWidget {
       width: double.infinity,
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: online ? const Color(0xFFF0FDF4) : const Color(0xFFFFFBEB),
-        borderRadius: BorderRadius.circular(12),
+        color: online ? AppColors.primarySoft : AppColors.warningSoft,
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: online ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+          color: online ? AppColors.primaryBorder : AppColors.warningBorder,
         ),
       ),
       child: Column(
@@ -297,9 +269,7 @@ class AiServiceTelemetryCard extends StatelessWidget {
                     ? Icons.auto_awesome_rounded
                     : Icons.cloud_off_rounded,
                 size: 18,
-                color: online
-                    ? const Color(0xFF15803D)
-                    : const Color(0xFFB45309),
+                color: online ? AppColors.primary : AppColors.warning,
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -307,22 +277,20 @@ class AiServiceTelemetryCard extends StatelessWidget {
                   online
                       ? 'AI Service (Vision & RAG) đang hoạt động'
                       : 'AI Service đang ngoại tuyến (đã kích hoạt DB Fallback)',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.label(
                     fontSize: 12.5,
                     fontWeight: FontWeight.w700,
-                    color: online
-                        ? const Color(0xFF166534)
-                        : const Color(0xFF92400E),
+                    color: online ? AppColors.primaryDark : AppColors.warning,
                   ),
                 ),
               ),
               if (aiLatency != null)
                 Text(
                   '${aiLatency}ms',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.caption(
                     fontSize: 11.5,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF64748B),
+                    color: AppColors.inkSecondary,
                   ),
                 ),
             ],
@@ -375,10 +343,10 @@ class _StatusBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.circular(8),
         border: Border.all(
-          color: isHealthy ? const Color(0xFFBBF7D0) : const Color(0xFFFDE68A),
+          color: isHealthy ? AppColors.primaryBorder : AppColors.warningBorder,
         ),
       ),
       child: Row(
@@ -387,19 +355,15 @@ class _StatusBadge extends StatelessWidget {
           Icon(
             icon,
             size: 13,
-            color: isHealthy
-                ? const Color(0xFF15803D)
-                : const Color(0xFFB45309),
+            color: isHealthy ? AppColors.primary : AppColors.warning,
           ),
           const SizedBox(width: 4),
           Text(
             label,
-            style: GoogleFonts.inter(
+            style: AppTextStyles.caption(
               fontSize: 11.5,
               fontWeight: FontWeight.w600,
-              color: isHealthy
-                  ? const Color(0xFF166534)
-                  : const Color(0xFF92400E),
+              color: isHealthy ? AppColors.primaryDark : AppColors.warning,
             ),
           ),
         ],

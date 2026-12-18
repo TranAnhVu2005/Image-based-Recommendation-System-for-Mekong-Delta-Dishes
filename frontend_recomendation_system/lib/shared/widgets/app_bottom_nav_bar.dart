@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
+
+import 'package:fe/core/theme/app_theme.dart';
 
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
@@ -51,11 +52,11 @@ class AppBottomNavBar extends StatelessWidget {
   Widget build(BuildContext context) {
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.97),
-        border: const Border(top: BorderSide(color: Color(0xFFE2ECE6))),
+        color: AppColors.surface.withValues(alpha: 0.98),
+        border: const Border(top: BorderSide(color: AppColors.border, width: 0.9)),
         boxShadow: const <BoxShadow>[
           BoxShadow(
-            color: Color(0x16000000),
+            color: Color(0x143D2B1F),
             blurRadius: 18,
             offset: Offset(0, -4),
           ),
@@ -113,25 +114,23 @@ class _CenterScanNavItem extends StatelessWidget {
       children: <Widget>[
         AnimatedContainer(
           duration: const Duration(milliseconds: 200),
-          width: 44,
+          width: 46,
           height: 40,
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
               colors: isActive
-                  ? const <Color>[Color(0xFF16A34A), Color(0xFF14532D)]
-                  : const <Color>[Color(0xFF22C55E), Color(0xFF16A34A)],
+                  ? const <Color>[AppColors.primary, AppColors.primaryDark]
+                  : const <Color>[Color(0xFF396F4C), AppColors.primary],
             ),
             borderRadius: BorderRadius.circular(15),
             border: isActive
-                ? Border.all(color: const Color(0xFFBBF7D0), width: 2)
+                ? Border.all(color: AppColors.accentBorder, width: 1.8)
                 : null,
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: const Color(
-                  0xFF16A34A,
-                ).withValues(alpha: isActive ? 0.42 : 0.28),
+                color: AppColors.primary.withValues(alpha: isActive ? 0.34 : 0.22),
                 blurRadius: isActive ? 12 : 8,
                 offset: const Offset(0, 3),
               ),
@@ -139,7 +138,7 @@ class _CenterScanNavItem extends StatelessWidget {
           ),
           child: const Icon(
             Icons.camera_alt_rounded,
-            size: 21,
+            size: 20,
             color: Colors.white,
           ),
         ),
@@ -148,12 +147,10 @@ class _CenterScanNavItem extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
+          style: AppTextStyles.caption(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w600,
-            color: isActive
-                ? const Color(0xFF15803D)
-                : const Color(0xFF16A34A),
+            color: isActive ? AppColors.primaryDark : AppColors.primary,
           ),
         ),
       ],
@@ -174,9 +171,7 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final Color color = isActive
-        ? const Color(0xFF15803D)
-        : const Color(0xFF6B7280);
+    final Color color = isActive ? AppColors.primary : AppColors.inkMuted;
 
     return Column(
       mainAxisAlignment: MainAxisAlignment.center,
@@ -185,7 +180,7 @@ class _NavItem extends StatelessWidget {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
           decoration: BoxDecoration(
-            color: isActive ? const Color(0xFFDCFCE7) : Colors.transparent,
+            color: isActive ? AppColors.primarySoft : Colors.transparent,
             borderRadius: BorderRadius.circular(999),
           ),
           child: Icon(icon, size: 22, color: color),
@@ -195,7 +190,7 @@ class _NavItem extends StatelessWidget {
           label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.inter(
+          style: AppTextStyles.caption(
             fontSize: 11,
             fontWeight: isActive ? FontWeight.w700 : FontWeight.w500,
             color: color,

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_match_utils.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
@@ -131,7 +131,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                   Text(
                     _error!,
                     textAlign: TextAlign.center,
-                    style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
+                    style: AppTextStyles.body(color: AppColors.danger),
                   ),
                   const SizedBox(height: 12),
                   ElevatedButton(
@@ -181,7 +181,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                     },
                   ),
                 ),
-              backgroundColor: const Color(0xFF16A34A),
+              backgroundColor: AppColors.primary,
               flexibleSpace: FlexibleSpaceBar(
                 background: Stack(
                   fit: StackFit.expand,
@@ -192,7 +192,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                         gradient: LinearGradient(
                           begin: Alignment.topCenter,
                           end: Alignment.bottomCenter,
-                          colors: <Color>[Color(0x33000000), Color(0xAA000000)],
+                          colors: <Color>[Color(0x331B140E), Color(0xBA1B140E)],
                         ),
                       ),
                     ),
@@ -205,10 +205,10 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                         children: <Widget>[
                           Text(
                             recipe.name,
-                            style: GoogleFonts.inter(
+                            style: AppTextStyles.display(
                               color: Colors.white,
-                              fontSize: 24,
-                              fontWeight: FontWeight.w600,
+                              fontSize: 25,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
                           const SizedBox(height: 8),
@@ -248,10 +248,10 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                     if (recipe.description.isNotEmpty) ...<Widget>[
                       Text(
                         recipe.description,
-                        style: GoogleFonts.inter(
+                        style: AppTextStyles.body(
                           fontSize: 15,
-                          height: 1.5,
-                          color: const Color(0xFF4B5563),
+                          height: 1.55,
+                          color: AppColors.inkSecondary,
                         ),
                       ),
                       const SizedBox(height: 16),
@@ -268,15 +268,15 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFECFDF5),
+                                  color: AppColors.primarySoft,
                                   borderRadius: BorderRadius.circular(999),
                                 ),
                                 child: Text(
                                   tag,
-                                  style: GoogleFonts.inter(
+                                  style: AppTextStyles.caption(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w500,
-                                    color: const Color(0xFF15803D),
+                                    color: AppColors.primary,
                                   ),
                                 ),
                               ),
@@ -296,15 +296,15 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                               _availabilityFor(item);
                           final Color backgroundColor = switch (availability) {
                             _IngredientAvailability.matched =>
-                              const Color(0xFFDCFCE7),
+                              AppColors.primarySoft,
                             _IngredientAvailability.missing =>
-                              const Color(0xFFFEF3C7),
+                              AppColors.accentSoft,
                             _IngredientAvailability.optional =>
-                              const Color(0xFFF3F4F6),
+                              AppColors.surfaceMuted,
                             _IngredientAvailability.required =>
-                              const Color(0xFFDCFCE7),
+                              AppColors.primarySoft,
                             _IngredientAvailability.neutral =>
-                              const Color(0xFFF9FAFB),
+                              AppColors.surfaceMuted,
                           };
                           final IconData icon = switch (availability) {
                             _IngredientAvailability.matched =>
@@ -320,15 +320,15 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                           };
                           final Color iconColor = switch (availability) {
                             _IngredientAvailability.matched =>
-                              const Color(0xFF22C55E),
+                              AppColors.primary,
                             _IngredientAvailability.missing =>
-                              const Color(0xFFEA580C),
+                              AppColors.accent,
                             _IngredientAvailability.optional =>
-                              const Color(0xFF6B7280),
+                              AppColors.inkSecondary,
                             _IngredientAvailability.required =>
-                              const Color(0xFF22C55E),
+                              AppColors.primary,
                             _IngredientAvailability.neutral =>
-                              const Color(0xFF9CA3AF),
+                              AppColors.inkMuted,
                           };
 
                           return Container(
@@ -354,10 +354,10 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                     item.name.isNotEmpty
                                         ? item.name
                                         : 'Nguyên liệu',
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.body(
                                       fontSize: 14,
                                       fontWeight: FontWeight.w500,
-                                      color: const Color(0xFF1F2937),
+                                      color: AppColors.ink,
                                     ),
                                   ),
                                 ),
@@ -365,28 +365,28 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                     _IngredientAvailability.missing)
                                   Text(
                                     'Thiếu',
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.caption(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFFEA580C),
+                                      color: AppColors.accent,
                                     ),
                                   )
                                 else if (availability ==
                                     _IngredientAvailability.matched)
                                   Text(
                                     'Đã có',
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.caption(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: const Color(0xFF16A34A),
+                                      color: AppColors.primary,
                                     ),
                                   )
                                 else if (item.displayAmount.isNotEmpty)
                                   Text(
                                     item.displayAmount,
-                                    style: GoogleFonts.inter(
+                                    style: AppTextStyles.caption(
                                       fontSize: 13,
-                                      color: const Color(0xFF374151),
+                                      color: AppColors.inkSecondary,
                                     ),
                                   ),
                               ],
@@ -415,8 +415,8 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                               },
                               child: Text(
                                 'Từng bước',
-                                style: GoogleFonts.inter(
-                                  color: const Color(0xFF16A34A),
+                                style: AppTextStyles.label(
+                                  color: AppColors.accent,
                                   fontSize: 13,
                                   fontWeight: FontWeight.w600,
                                 ),
@@ -425,9 +425,9 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                       child: detail.steps.isEmpty
                           ? Text(
                               'Công thức này chưa cập nhật các bước nấu.',
-                              style: GoogleFonts.inter(
+                              style: AppTextStyles.body(
                                 fontSize: 13.5,
-                                color: const Color(0xFF6B7280),
+                                color: AppColors.inkSecondary,
                               ),
                             )
                           : Column(
@@ -442,13 +442,13 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                         width: 30,
                                         height: 30,
                                         decoration: const BoxDecoration(
-                                          color: Color(0xFF16A34A),
+                                          color: AppColors.primary,
                                           shape: BoxShape.circle,
                                         ),
                                         alignment: Alignment.center,
                                         child: Text(
                                           '${step.stepNumber == 0 ? '?' : step.stepNumber}',
-                                          style: GoogleFonts.inter(
+                                          style: AppTextStyles.label(
                                             color: Colors.white,
                                             fontWeight: FontWeight.w600,
                                           ),
@@ -463,19 +463,17 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                             if (step.title.isNotEmpty)
                                               Text(
                                                 step.title,
-                                                style: GoogleFonts.inter(
+                                                style: AppTextStyles.label(
                                                   fontWeight: FontWeight.w600,
-                                                  color: const Color(
-                                                    0xFF1F2937,
-                                                  ),
+                                                  color: AppColors.ink,
                                                 ),
                                               ),
                                             Text(
                                               step.description,
-                                              style: GoogleFonts.inter(
+                                              style: AppTextStyles.body(
                                                 fontSize: 14,
-                                                height: 1.45,
-                                                color: const Color(0xFF374151),
+                                                height: 1.5,
+                                                color: AppColors.ink,
                                               ),
                                             ),
                                             if (step.durationMinutes != null ||
@@ -492,27 +490,19 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                                                         null)
                                                       Text(
                                                         '${step.durationMinutes} phút',
-                                                        style:
-                                                            GoogleFonts.inter(
-                                                              fontSize: 12,
-                                                              color:
-                                                                  const Color(
-                                                                    0xFF6B7280,
-                                                                  ),
-                                                            ),
+                                                        style: AppTextStyles.caption(
+                                                          fontSize: 12,
+                                                          color: AppColors.inkSecondary,
+                                                        ),
                                                       ),
                                                     if ((step.tip ?? '')
                                                         .isNotEmpty)
                                                       Text(
                                                         'Mẹo: ${step.tip}',
-                                                        style:
-                                                            GoogleFonts.inter(
-                                                              fontSize: 12,
-                                                              color:
-                                                                  const Color(
-                                                                    0xFFB45309,
-                                                                  ),
-                                                            ),
+                                                        style: AppTextStyles.caption(
+                                                          fontSize: 12,
+                                                          color: AppColors.accent,
+                                                        ),
                                                       ),
                                                   ],
                                                 ),
@@ -538,13 +528,13 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
           ? null
           : DecoratedBox(
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.96),
+                color: AppColors.surface.withValues(alpha: 0.98),
                 border: const Border(
-                  top: BorderSide(color: Color(0xFFE2ECE6)),
+                  top: BorderSide(color: AppColors.border, width: 0.9),
                 ),
                 boxShadow: const <BoxShadow>[
                   BoxShadow(
-                    color: Color(0x14000000),
+                    color: Color(0x143D2B1F),
                     blurRadius: 14,
                     offset: Offset(0, -3),
                   ),
@@ -566,8 +556,9 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                       icon: const Icon(Icons.play_arrow_rounded, size: 22),
                       label: Text(
                         'Bắt đầu nấu (${detail.steps.length} bước)',
-                        style: GoogleFonts.inter(
-                          fontSize: 15.5,
+                        style: AppTextStyles.label(
+                          color: Colors.white,
+                          fontSize: 15,
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -588,18 +579,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.95),
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0xFFE5ECE7)),
-        boxShadow: const <BoxShadow>[
-          BoxShadow(
-            color: Color(0x12000000),
-            blurRadius: 12,
-            offset: Offset(0, 4),
-          ),
-        ],
-      ),
+      decoration: AppDecorations.card(radius: 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
@@ -608,10 +588,10 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
               Expanded(
                 child: Text(
                   title,
-                  style: GoogleFonts.inter(
-                    fontSize: 17,
+                  style: AppTextStyles.heading(
+                    fontSize: 17.5,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF1F2937),
+                    color: AppColors.ink,
                   ),
                 ),
               ),
@@ -629,8 +609,9 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0x33FFFFFF),
+        color: const Color(0x3D1B140E),
         borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: const Color(0x47FFFDF9), width: 0.8),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -639,7 +620,7 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
           const SizedBox(width: 6),
           Text(
             text,
-            style: GoogleFonts.inter(color: Colors.white, fontSize: 13),
+            style: AppTextStyles.caption(color: Colors.white, fontSize: 12.5),
           ),
         ],
       ),

@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
@@ -173,7 +173,7 @@ class _PantryScreenState extends State<PantryScreen> {
     await showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.surface,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -217,10 +217,10 @@ class _PantryScreenState extends State<PantryScreen> {
                 const SizedBox(height: 16),
                 Text(
                   'Gợi ý món từ tủ lạnh',
-                  style: GoogleFonts.inter(
-                    fontSize: 19,
+                  style: AppTextStyles.heading(
+                    fontSize: 20,
                     fontWeight: FontWeight.w700,
-                    color: const Color(0xFF111827),
+                    color: AppColors.ink,
                   ),
                 ),
                 if (suggestion.reason != null &&
@@ -228,9 +228,9 @@ class _PantryScreenState extends State<PantryScreen> {
                   const SizedBox(height: 6),
                   Text(
                     suggestion.reason!,
-                    style: GoogleFonts.inter(
+                    style: AppTextStyles.body(
                       fontSize: 13,
-                      color: const Color(0xFF4B5563),
+                      color: AppColors.inkSecondary,
                       height: 1.45,
                     ),
                   ),
@@ -266,10 +266,9 @@ class _PantryScreenState extends State<PantryScreen> {
                         },
                         child: Container(
                           padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: const Color(0xFFF9FAFB),
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(color: const Color(0xFFE5E7EB)),
+                          decoration: AppDecorations.card(
+                            radius: 16,
+                            color: AppColors.surfaceMuted,
                           ),
                           child: Row(
                             children: <Widget>[
@@ -298,27 +297,27 @@ class _PantryScreenState extends State<PantryScreen> {
                                       option.name,
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.inter(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF111827),
+                                      style: AppTextStyles.dishTitle(
+                                        fontSize: 15.5,
+                                        fontWeight: FontWeight.w700,
+                                        color: AppColors.ink,
                                       ),
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
                                       '${option.cookTimeMinutes ?? 20} phút • ${RecipeFormatUtils.formatDifficulty(option.difficulty ?? 'medium')}',
-                                      style: GoogleFonts.inter(
+                                      style: AppTextStyles.caption(
                                         fontSize: 12.5,
-                                        color: const Color(0xFF6B7280),
+                                        color: AppColors.inkSecondary,
                                       ),
                                     ),
                                     const SizedBox(height: 6),
                                     Text(
                                       'Khớp ${option.matchedCount} nguyên liệu • Thiếu ${option.missingCount}',
-                                      style: GoogleFonts.inter(
+                                      style: AppTextStyles.caption(
                                         fontSize: 12,
                                         fontWeight: FontWeight.w600,
-                                        color: const Color(0xFF15803D),
+                                        color: AppColors.primary,
                                       ),
                                     ),
                                   ],
@@ -326,7 +325,7 @@ class _PantryScreenState extends State<PantryScreen> {
                               ),
                               const Icon(
                                 Icons.chevron_right_rounded,
-                                color: Color(0xFF9CA3AF),
+                                color: AppColors.inkMuted,
                               ),
                             ],
                           ),
@@ -357,13 +356,16 @@ class _PantryScreenState extends State<PantryScreen> {
             child: FloatingActionButton.extended(
               heroTag: 'pantry-add-fab',
               onPressed: _openAddIngredientSheet,
-              backgroundColor: const Color(0xFF16A34A),
+              backgroundColor: AppColors.primary,
               foregroundColor: Colors.white,
               elevation: 4,
               icon: const Icon(Icons.add_rounded),
               label: Text(
                 'Thêm nguyên liệu',
-                style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                style: AppTextStyles.label(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
             ),
           ),
@@ -383,16 +385,16 @@ class _PantryScreenState extends State<PantryScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF2F2),
+              color: AppColors.dangerSoft,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFFECACA)),
+              border: Border.all(color: AppColors.dangerBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 Text(
                   _error!,
-                  style: GoogleFonts.inter(color: const Color(0xFF991B1B)),
+                  style: AppTextStyles.body(color: AppColors.danger),
                 ),
                 const SizedBox(height: 12),
                 ElevatedButton(
@@ -412,18 +414,7 @@ class _PantryScreenState extends State<PantryScreen> {
         children: <Widget>[
           Container(
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.95),
-              borderRadius: BorderRadius.circular(24),
-              border: Border.all(color: const Color(0xFFE5ECE7)),
-              boxShadow: const <BoxShadow>[
-                BoxShadow(
-                  color: Color(0x16000000),
-                  blurRadius: 16,
-                  offset: Offset(0, 6),
-                ),
-              ],
-            ),
+            decoration: AppDecorations.card(radius: 24),
             child: Column(
               children: <Widget>[
                 SizedBox(
@@ -437,7 +428,7 @@ class _PantryScreenState extends State<PantryScreen> {
                         fit: BoxFit.cover,
                         cacheWidth: 960,
                         errorBuilder: (_, _, _) => const ColoredBox(
-                          color: Color(0xFFDCFCE7),
+                          color: AppColors.primarySoft,
                         ),
                       ),
                       const DecoratedBox(
@@ -446,8 +437,8 @@ class _PantryScreenState extends State<PantryScreen> {
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter,
                             colors: <Color>[
-                              Color(0x26000000),
-                              Color(0x990D3B20),
+                              Color(0x261B140E),
+                              Color(0x9918261C),
                             ],
                           ),
                         ),
@@ -455,11 +446,11 @@ class _PantryScreenState extends State<PantryScreen> {
                       const Center(
                         child: CircleAvatar(
                           radius: 28,
-                          backgroundColor: Color(0xE6FFFFFF),
+                          backgroundColor: Color(0xEDFFFDF9),
                           child: Icon(
                             Icons.kitchen_rounded,
                             size: 28,
-                            color: Color(0xFF15803D),
+                            color: AppColors.primary,
                           ),
                         ),
                       ),
@@ -472,19 +463,19 @@ class _PantryScreenState extends State<PantryScreen> {
                     children: <Widget>[
                       Text(
                         'Tủ lạnh đang trống',
-                        style: GoogleFonts.inter(
-                          fontSize: 18,
+                        style: AppTextStyles.heading(
+                          fontSize: 19,
                           fontWeight: FontWeight.w700,
-                          color: const Color(0xFF111827),
+                          color: AppColors.ink,
                         ),
                       ),
                       const SizedBox(height: 8),
                       Text(
                         'Thêm các nguyên liệu bạn đang có sẵn để hệ thống gợi ý mâm cơm truyền thống phù hợp ngay lập tức.',
                         textAlign: TextAlign.center,
-                        style: GoogleFonts.inter(
+                        style: AppTextStyles.body(
                           fontSize: 13.5,
-                          color: const Color(0xFF6B7280),
+                          color: AppColors.inkSecondary,
                           height: 1.5,
                         ),
                       ),
@@ -515,17 +506,17 @@ class _PantryScreenState extends State<PantryScreen> {
             children: <Widget>[
               Text(
                 'Đang có ${_items.length} nguyên liệu sẵn trong bếp',
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontSize: 16,
+                style: AppTextStyles.heading(
+                  color: AppColors.surface,
+                  fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 'Nhấn bên dưới để hệ thống gợi ý món ăn khớp nhiều nguyên liệu nhất.',
-                style: GoogleFonts.inter(
-                  color: Colors.white.withValues(alpha: 0.92),
+                style: AppTextStyles.body(
+                  color: AppColors.canvas.withValues(alpha: 0.92),
                   fontSize: 12.5,
                 ),
               ),
@@ -535,8 +526,8 @@ class _PantryScreenState extends State<PantryScreen> {
                 child: ElevatedButton.icon(
                   onPressed: _isSuggesting ? null : _suggestFromPantry,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF15803D),
+                    backgroundColor: AppColors.surface,
+                    foregroundColor: AppColors.primaryDark,
                     minimumSize: const Size(0, 44),
                   ),
                   icon: _isSuggesting
@@ -550,7 +541,10 @@ class _PantryScreenState extends State<PantryScreen> {
                     _isSuggesting
                         ? 'Đang tìm món phù hợp...'
                         : 'Gợi ý món từ tủ lạnh',
-                    style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                    style: AppTextStyles.label(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
               ),
@@ -563,25 +557,14 @@ class _PantryScreenState extends State<PantryScreen> {
             padding: const EdgeInsets.only(bottom: 10),
             child: Container(
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-              decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: 0.95),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: const Color(0xFFE5ECE7)),
-                boxShadow: const <BoxShadow>[
-                  BoxShadow(
-                    color: Color(0x10000000),
-                    blurRadius: 10,
-                    offset: Offset(0, 3),
-                  ),
-                ],
-              ),
+              decoration: AppDecorations.card(radius: 18),
               child: Row(
                 children: <Widget>[
                   Container(
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF0FDF4),
+                      color: AppColors.surfaceMuted,
                       borderRadius: BorderRadius.circular(12),
                     ),
                     alignment: Alignment.center,
@@ -597,10 +580,10 @@ class _PantryScreenState extends State<PantryScreen> {
                       children: <Widget>[
                         Text(
                           item.displayName,
-                          style: GoogleFonts.inter(
+                          style: AppTextStyles.label(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: const Color(0xFF111827),
+                            color: AppColors.ink,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -614,15 +597,15 @@ class _PantryScreenState extends State<PantryScreen> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFDCFCE7),
+                                color: AppColors.primarySoft,
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
                                 item.quantity,
-                                style: GoogleFonts.inter(
+                                style: AppTextStyles.caption(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: const Color(0xFF15803D),
+                                  color: AppColors.primary,
                                 ),
                               ),
                             ),
@@ -630,9 +613,9 @@ class _PantryScreenState extends State<PantryScreen> {
                                 item.categoryName!.isNotEmpty)
                               Text(
                                 item.categoryName!,
-                                style: GoogleFonts.inter(
+                                style: AppTextStyles.caption(
                                   fontSize: 12,
-                                  color: const Color(0xFF6B7280),
+                                  color: AppColors.inkSecondary,
                                 ),
                               ),
                           ],
@@ -646,7 +629,7 @@ class _PantryScreenState extends State<PantryScreen> {
                     icon: const Icon(
                       Icons.edit_outlined,
                       size: 20,
-                      color: Color(0xFF4B5563),
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                   IconButton(
@@ -655,7 +638,7 @@ class _PantryScreenState extends State<PantryScreen> {
                     icon: const Icon(
                       Icons.delete_outline_rounded,
                       size: 20,
-                      color: Color(0xFFDC2626),
+                      color: AppColors.danger,
                     ),
                   ),
                 ],
@@ -777,7 +760,7 @@ class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
       margin: const EdgeInsets.only(top: 56),
       padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
       decoration: const BoxDecoration(
-        color: Colors.white,
+        color: AppColors.surface,
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
       child: Column(
@@ -789,7 +772,7 @@ class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFD1D5DB),
+                color: AppColors.border,
                 borderRadius: BorderRadius.circular(999),
               ),
             ),
@@ -797,10 +780,10 @@ class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
           const SizedBox(height: 14),
           Text(
             'Thêm nguyên liệu vào tủ lạnh',
-            style: GoogleFonts.inter(
-              fontSize: 18,
+            style: AppTextStyles.heading(
+              fontSize: 19,
               fontWeight: FontWeight.w700,
-              color: const Color(0xFF111827),
+              color: AppColors.ink,
             ),
           ),
           const SizedBox(height: 12),
@@ -838,7 +821,7 @@ class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
                         final bool isSelected = _selected?.id == ing.id;
                         return ChoiceChip(
                           selected: isSelected,
-                          selectedColor: const Color(0xFFDCFCE7),
+                          selectedColor: AppColors.primarySoft,
                           label: Text('${ing.icon} ${ing.name}'),
                           onSelected: (_) {
                             setState(() {
@@ -853,10 +836,10 @@ class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
           const SizedBox(height: 12),
           Text(
             'Định lượng',
-            style: GoogleFonts.inter(
+            style: AppTextStyles.label(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF374151),
+              color: AppColors.inkSecondary,
             ),
           ),
           const SizedBox(height: 6),

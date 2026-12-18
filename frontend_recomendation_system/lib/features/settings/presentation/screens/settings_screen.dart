@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/network/api_client.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/recipe.dart';
 import 'package:fe/features/scan/scan.dart';
@@ -126,11 +126,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return AlertDialog(
           title: Text(
             'Xóa lịch sử quét?',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 17),
+            style: AppTextStyles.heading(fontWeight: FontWeight.w700, fontSize: 18),
           ),
           content: Text(
             'Thao tác này sẽ xóa toàn bộ $_scanHistoryCount phiên quét nguyên liệu được lưu cục bộ trên máy này.',
-            style: GoogleFonts.inter(fontSize: 14, height: 1.45),
+            style: AppTextStyles.body(fontSize: 14, height: 1.45),
           ),
           actions: <Widget>[
             TextButton(
@@ -139,7 +139,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ElevatedButton(
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFFDC2626),
+                backgroundColor: AppColors.danger,
                 foregroundColor: Colors.white,
               ),
               onPressed: () => Navigator.of(context).pop(true),
@@ -252,13 +252,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
                           color: _isServerOnline == true
-                              ? const Color(0xFFECFDF5)
-                              : const Color(0xFFFEF2F2),
+                              ? AppColors.primarySoft
+                              : AppColors.dangerSoft,
                           borderRadius: BorderRadius.circular(12),
                           border: Border.all(
                             color: _isServerOnline == true
-                                ? const Color(0xFFA7F3D0)
-                                : const Color(0xFFFECACA),
+                                ? AppColors.primaryBorder
+                                : AppColors.dangerBorder,
                           ),
                         ),
                         child: Row(
@@ -270,19 +270,19 @@ class _SettingsScreenState extends State<SettingsScreen> {
                                   : Icons.error_outline_rounded,
                               size: 18,
                               color: _isServerOnline == true
-                                  ? const Color(0xFF15803D)
-                                  : const Color(0xFFB91C1C),
+                                  ? AppColors.primary
+                                  : AppColors.danger,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
                                 _healthStatusMessage!,
-                                style: GoogleFonts.inter(
+                                style: AppTextStyles.body(
                                   fontSize: 12.5,
                                   height: 1.4,
                                   color: _isServerOnline == true
-                                      ? const Color(0xFF166534)
-                                      : const Color(0xFF991B1B),
+                                      ? AppColors.primaryDark
+                                      : AppColors.danger,
                                 ),
                               ),
                             ),
@@ -336,8 +336,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       width: double.infinity,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFFDC2626),
-                          side: const BorderSide(color: Color(0xFFFCA5A5)),
+                          foregroundColor: AppColors.danger,
+                          side: const BorderSide(color: AppColors.dangerBorder),
                         ),
                         onPressed: _scanHistoryCount == 0
                             ? null
@@ -362,10 +362,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           width: 54,
                           height: 54,
                           decoration: BoxDecoration(
-                            color: Colors.white,
+                            color: AppColors.surface,
                             shape: BoxShape.circle,
                             border: Border.all(
-                              color: const Color(0xFFBBF7D0),
+                              color: AppColors.primaryBorder,
                               width: 1.5,
                             ),
                           ),
@@ -389,18 +389,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                             children: <Widget>[
                               Text(
                                 'Bếp Quê',
-                                style: GoogleFonts.inter(
-                                  fontSize: 16,
+                                style: AppTextStyles.dishTitle(
+                                  fontSize: 17,
                                   fontWeight: FontWeight.w700,
-                                  color: const Color(0xFF14532D),
+                                  color: AppColors.primaryDark,
                                 ),
                               ),
                               const SizedBox(height: 2),
                               Text(
                                 'Phiên bản 1.0.0 • ĐH Cần Thơ (CTU)',
-                                style: GoogleFonts.inter(
+                                style: AppTextStyles.caption(
                                   fontSize: 12,
-                                  color: const Color(0xFF6B7280),
+                                  color: AppColors.inkSecondary,
                                 ),
                               ),
                             ],

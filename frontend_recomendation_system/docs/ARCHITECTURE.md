@@ -28,6 +28,8 @@ frontend_recomendation_system/lib/
 │   │   ├── app_assets.dart                    # AppAssets (assets/img/logo.jpg, background.jpg, banan.jpg)
 │   │   ├── env_config.dart                    # EnvConfig (đọc .env qua flutter_dotenv, ưu tiên --dart-define)
 │   │   └── api_config.dart                    # ApiConfig (baseUrl, timeouts, paths, buildUri)
+│   ├── theme/
+│   │   └── app_theme.dart                     # Design System "Ấm áp Miền Tây" (AppColors, AppTextStyles Lora + Be Vietnam Pro, AppDecorations, AppTheme)
 │   ├── network/api_client.dart                # ApiClient HTTP dùng chung (không fallback đa host)
 │   └── utils/
 │       ├── ingredient_icon_utils.dart         # Chuẩn hóa icon 47 nguyên liệu & phân loại 32 lớp dataset AI

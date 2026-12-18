@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'package:fe/core/theme/app_theme.dart';
+
 class RecipeFormatUtils {
   RecipeFormatUtils._();
 
@@ -27,22 +29,22 @@ class RecipeFormatUtils {
   static Color difficultyTextColor(String raw) {
     switch (formatDifficulty(raw)) {
       case 'Dễ':
-        return const Color(0xFF15803D);
+        return AppColors.primary;
       case 'Khó':
-        return const Color(0xFFB91C1C);
+        return AppColors.danger;
       default:
-        return const Color(0xFFB45309);
+        return AppColors.warning;
     }
   }
 
   static Color difficultyBadgeColor(String raw) {
     switch (formatDifficulty(raw)) {
       case 'Dễ':
-        return const Color(0xFFDCFCE7);
+        return AppColors.primarySoft;
       case 'Khó':
-        return const Color(0xFFFEE2E2);
+        return AppColors.dangerSoft;
       default:
-        return const Color(0xFFFEF3C7);
+        return AppColors.warningSoft;
     }
   }
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import 'package:fe/core/config/app_assets.dart';
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/recipe.dart';
@@ -35,12 +35,12 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: const Color(0xFFDCFCE7),
+                color: AppColors.primarySoft,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: const Icon(
                 Icons.restaurant_menu,
-                color: Color(0xFF16A34A),
+                color: AppColors.primary,
                 size: 22,
               ),
             ),
@@ -51,16 +51,16 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                 children: <Widget>[
                   Text(
                     'Gợi ý công thức',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF14532D),
-                      fontSize: 16,
+                    style: AppTextStyles.heading(
+                      color: AppColors.ink,
+                      fontSize: 17.5,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
                     'Dựa trên ${suggestion.matchedIngredients.length} nguyên liệu bạn có',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF64748B),
+                    style: AppTextStyles.caption(
+                      color: AppColors.inkSecondary,
                       fontSize: 12,
                     ),
                   ),
@@ -69,16 +69,16 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
             ),
             if (suggestion.source != null && suggestion.source!.isNotEmpty)
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                 decoration: BoxDecoration(
                   color: suggestion.source!.startsWith('ai_rag')
-                      ? const Color(0xFFDCFCE7)
-                      : const Color(0xFFE0F2FE),
+                      ? AppColors.primarySoft
+                      : AppColors.accentSoft,
                   borderRadius: BorderRadius.circular(999),
                   border: Border.all(
                     color: suggestion.source!.startsWith('ai_rag')
-                        ? const Color(0xFF86EFAC)
-                        : const Color(0xFFBAE6FD),
+                        ? AppColors.primaryBorder
+                        : AppColors.accentBorder,
                   ),
                 ),
                 child: Text(
@@ -87,12 +87,12 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                       : suggestion.source == 'ai_rag_deterministic'
                       ? 'RAG Nội bộ'
                       : 'Khớp CSDL',
-                  style: GoogleFonts.inter(
+                  style: AppTextStyles.caption(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     color: suggestion.source!.startsWith('ai_rag')
-                        ? const Color(0xFF166534)
-                        : const Color(0xFF0369A1),
+                        ? AppColors.primary
+                        : AppColors.accent,
                   ),
                 ),
               ),
@@ -111,16 +111,16 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(14),
             decoration: BoxDecoration(
-              color: const Color(0xFFFEF3C7),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: const Color(0xFFFCD34D)),
+              color: AppColors.warningSoft,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: AppColors.warningBorder),
             ),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 const Icon(
                   Icons.info_outline,
-                  color: Color(0xFFD97706),
+                  color: AppColors.warning,
                   size: 20,
                 ),
                 const SizedBox(width: 10),
@@ -129,10 +129,10 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                     suggestion.reason ??
                         suggestion.errorMessage ??
                         'Không tìm thấy công thức phù hợp với nguyên liệu hiện có.',
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF92400E),
+                    style: AppTextStyles.body(
+                      color: AppColors.ink,
                       fontSize: 13,
-                      height: 1.4,
+                      height: 1.45,
                     ),
                   ),
                 ),
@@ -140,13 +140,13 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
             ),
           ),
         if (suggestion.alternativeRecipes.isNotEmpty) ...<Widget>[
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
           Text(
             'Các món khác có thể làm',
-            style: GoogleFonts.inter(
-              color: const Color(0xFF475569),
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
+            style: AppTextStyles.heading(
+              color: AppColors.ink,
+              fontSize: 15.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 10),
@@ -194,17 +194,10 @@ class _BestRecipeCard extends StatelessWidget {
         }
       },
       child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFF22C55E), width: 2),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x1422C55E),
-              blurRadius: 16,
-              offset: Offset(0, 4),
-            ),
-          ],
+        decoration: AppDecorations.card(
+          radius: 20,
+          borderColor: AppColors.primaryBorder,
+          borderWidth: 1.4,
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -213,16 +206,16 @@ class _BestRecipeCard extends StatelessWidget {
               children: <Widget>[
                 ClipRRect(
                   borderRadius: const BorderRadius.vertical(
-                    top: Radius.circular(14),
+                    top: Radius.circular(18.5),
                   ),
                   child: Image.network(
                     recipeImageUrl,
-                    height: 160,
+                    height: 168,
                     width: double.infinity,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Image.asset(
                       AppAssets.feastBanner,
-                      height: 160,
+                      height: 168,
                       width: double.infinity,
                       fit: BoxFit.cover,
                       cacheWidth: 720,
@@ -235,24 +228,22 @@ class _BestRecipeCard extends StatelessWidget {
                   child: Container(
                     padding: const EdgeInsets.symmetric(
                       horizontal: 10,
-                      vertical: 6,
+                      vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: <Color>[Color(0xFF22C55E), Color(0xFF16A34A)],
-                      ),
-                      borderRadius: BorderRadius.circular(20),
+                      color: AppColors.accent,
+                      borderRadius: BorderRadius.circular(999),
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
-                        const Icon(Icons.star, color: Colors.amber, size: 16),
+                        const Icon(Icons.star_rounded, color: Colors.white, size: 15),
                         const SizedBox(width: 4),
                         Text(
                           'Phù hợp nhất',
-                          style: GoogleFonts.inter(
+                          style: AppTextStyles.caption(
                             color: Colors.white,
-                            fontSize: 12,
+                            fontSize: 11.5,
                             fontWeight: FontWeight.w600,
                           ),
                         ),
@@ -265,16 +256,16 @@ class _BestRecipeCard extends StatelessWidget {
                   right: 10,
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
+                      horizontal: 9,
                       vertical: 4,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.black.withValues(alpha: 0.6),
+                      color: const Color(0xAD1B140E),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       '${suggestion.matchedIngredients.length}/${suggestion.matchedIngredients.length + suggestion.missingIngredients.length} nguyên liệu',
-                      style: GoogleFonts.inter(
+                      style: AppTextStyles.caption(
                         color: Colors.white,
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
@@ -285,15 +276,15 @@ class _BestRecipeCard extends StatelessWidget {
               ],
             ),
             Padding(
-              padding: const EdgeInsets.all(14),
+              padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
                     suggestion.bestRecipe!,
-                    style: GoogleFonts.inter(
-                      color: const Color(0xFF0F172A),
-                      fontSize: 18,
+                    style: AppTextStyles.dishTitle(
+                      color: AppColors.ink,
+                      fontSize: 19,
                       fontWeight: FontWeight.w700,
                     ),
                     maxLines: 2,
@@ -305,14 +296,14 @@ class _BestRecipeCard extends StatelessWidget {
                       if (suggestion.cookTimeMinutes != null) ...<Widget>[
                         const Icon(
                           Icons.schedule,
-                          size: 16,
-                          color: Color(0xFF64748B),
+                          size: 15,
+                          color: AppColors.inkSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${suggestion.cookTimeMinutes} phút',
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF64748B),
+                          style: AppTextStyles.caption(
+                            color: AppColors.inkSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -321,16 +312,16 @@ class _BestRecipeCard extends StatelessWidget {
                       if (suggestion.difficulty != null) ...<Widget>[
                         const Icon(
                           Icons.signal_cellular_alt,
-                          size: 16,
-                          color: Color(0xFF64748B),
+                          size: 15,
+                          color: AppColors.inkSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           RecipeFormatUtils.formatDifficulty(
                             suggestion.difficulty!,
                           ),
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF64748B),
+                          style: AppTextStyles.caption(
+                            color: AppColors.inkSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -339,14 +330,14 @@ class _BestRecipeCard extends StatelessWidget {
                       if (suggestion.servings != null) ...<Widget>[
                         const Icon(
                           Icons.people_outline,
-                          size: 16,
-                          color: Color(0xFF64748B),
+                          size: 15,
+                          color: AppColors.inkSecondary,
                         ),
                         const SizedBox(width: 4),
                         Text(
                           '${suggestion.servings} người',
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF64748B),
+                          style: AppTextStyles.caption(
+                            color: AppColors.inkSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -359,8 +350,8 @@ class _BestRecipeCard extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(10),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF0FDF4),
-                        borderRadius: BorderRadius.circular(10),
+                        color: AppColors.primarySoft,
+                        borderRadius: BorderRadius.circular(12),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -368,15 +359,15 @@ class _BestRecipeCard extends StatelessWidget {
                           const Icon(
                             Icons.lightbulb_outline,
                             size: 16,
-                            color: Color(0xFF16A34A),
+                            color: AppColors.primary,
                           ),
                           const SizedBox(width: 8),
                           Expanded(
                             child: Text(
                               suggestion.reason!,
-                              style: GoogleFonts.inter(
-                                color: const Color(0xFF166534),
-                                fontSize: 12,
+                              style: AppTextStyles.body(
+                                color: AppColors.primaryDark,
+                                fontSize: 12.5,
                                 height: 1.4,
                               ),
                               maxLines: 3,
@@ -394,14 +385,14 @@ class _BestRecipeCard extends StatelessWidget {
                         const Icon(
                           Icons.shopping_cart_outlined,
                           size: 14,
-                          color: Color(0xFFEA580C),
+                          color: AppColors.accent,
                         ),
                         const SizedBox(width: 6),
                         Expanded(
                           child: Text(
                             'Cần mua: ${suggestion.missingIngredients.take(3).join(", ")}${suggestion.missingIngredients.length > 3 ? "..." : ""}',
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFFEA580C),
+                            style: AppTextStyles.caption(
+                              color: AppColors.accent,
                               fontSize: 12,
                             ),
                             maxLines: 1,
@@ -439,13 +430,16 @@ class _BestRecipeCard extends StatelessWidget {
                       icon: const Icon(Icons.arrow_forward, size: 18),
                       label: Text(
                         'Xem công thức',
-                        style: GoogleFonts.inter(fontWeight: FontWeight.w600),
+                        style: AppTextStyles.label(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
                       style: FilledButton.styleFrom(
-                        backgroundColor: const Color(0xFF22C55E),
+                        backgroundColor: AppColors.primary,
                         minimumSize: const Size(0, 44),
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(14),
                         ),
                       ),
                     ),
@@ -490,23 +484,12 @@ class _AlternativeRecipeCard extends StatelessWidget {
         }
       },
       child: Container(
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Color(0x0A000000),
-              blurRadius: 8,
-              offset: Offset(0, 2),
-            ),
-          ],
-        ),
+        decoration: AppDecorations.card(radius: 18),
         child: Row(
           children: <Widget>[
             ClipRRect(
               borderRadius: const BorderRadius.horizontal(
-                left: Radius.circular(13),
+                left: Radius.circular(17),
               ),
               child: Image.network(
                 recipeImageUrl,
@@ -530,10 +513,10 @@ class _AlternativeRecipeCard extends StatelessWidget {
                   children: <Widget>[
                     Text(
                       recipe.name,
-                      style: GoogleFonts.inter(
-                        color: const Color(0xFF0F172A),
-                        fontSize: 14,
-                        fontWeight: FontWeight.w600,
+                      style: AppTextStyles.dishTitle(
+                        color: AppColors.ink,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
                       ),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
@@ -544,15 +527,15 @@ class _AlternativeRecipeCard extends StatelessWidget {
                         if (recipe.cookTimeMinutes != null) ...<Widget>[
                           const Icon(
                             Icons.schedule,
-                            size: 14,
-                            color: Color(0xFF94A3B8),
+                            size: 13.5,
+                            color: AppColors.inkMuted,
                           ),
                           const SizedBox(width: 3),
                           Text(
                             '${recipe.cookTimeMinutes}\'',
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF64748B),
-                              fontSize: 11,
+                            style: AppTextStyles.caption(
+                              color: AppColors.inkSecondary,
+                              fontSize: 11.5,
                             ),
                           ),
                           const SizedBox(width: 8),
@@ -560,17 +543,17 @@ class _AlternativeRecipeCard extends StatelessWidget {
                         if (recipe.difficulty != null) ...<Widget>[
                           const Icon(
                             Icons.signal_cellular_alt,
-                            size: 14,
-                            color: Color(0xFF94A3B8),
+                            size: 13.5,
+                            color: AppColors.inkMuted,
                           ),
                           const SizedBox(width: 3),
                           Text(
                             RecipeFormatUtils.formatDifficulty(
                               recipe.difficulty!,
                             ),
-                            style: GoogleFonts.inter(
-                              color: const Color(0xFF64748B),
-                              fontSize: 11,
+                            style: AppTextStyles.caption(
+                              color: AppColors.inkSecondary,
+                              fontSize: 11.5,
                             ),
                           ),
                         ],
@@ -584,13 +567,13 @@ class _AlternativeRecipeCard extends StatelessWidget {
                             borderRadius: BorderRadius.circular(4),
                             child: LinearProgressIndicator(
                               value: matchPercent,
-                              backgroundColor: const Color(0xFFE2E8F0),
+                              backgroundColor: AppColors.surfaceMuted,
                               valueColor: AlwaysStoppedAnimation<Color>(
                                 matchPercent >= 0.7
-                                    ? const Color(0xFF22C55E)
+                                    ? AppColors.primary
                                     : matchPercent >= 0.5
-                                    ? const Color(0xFFFBBF24)
-                                    : const Color(0xFFFB923C),
+                                    ? AppColors.warning
+                                    : AppColors.accent,
                               ),
                               minHeight: 6,
                             ),
@@ -599,8 +582,8 @@ class _AlternativeRecipeCard extends StatelessWidget {
                         const SizedBox(width: 8),
                         Text(
                           '${recipe.matchedCount}/$total',
-                          style: GoogleFonts.inter(
-                            color: const Color(0xFF22C55E),
+                          style: AppTextStyles.caption(
+                            color: AppColors.primary,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                           ),
@@ -613,7 +596,7 @@ class _AlternativeRecipeCard extends StatelessWidget {
             ),
             const Padding(
               padding: EdgeInsets.only(right: 12),
-              child: Icon(Icons.chevron_right, color: Color(0xFF94A3B8)),
+              child: Icon(Icons.chevron_right, color: AppColors.inkMuted),
             ),
           ],
         ),
