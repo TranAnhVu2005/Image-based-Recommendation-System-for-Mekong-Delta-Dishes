@@ -18,7 +18,7 @@
    - Tiến độ chuyển đổi & Parity Matrix → [`docs/07_IMPLEMENTATION_STATUS.md`](docs/07_IMPLEMENTATION_STATUS.md)
    - Mô hình AI `RF-DETR-Medium v5` → [`docs/08_AI_MODEL_SPEC.md`](docs/08_AI_MODEL_SPEC.md)
    - Cài đặt, chạy thử & troubleshooting → [`docs/09_SETUP_AND_RUN.md`](docs/09_SETUP_AND_RUN.md)
-   - Flutter App (`frontend_recomendation_system/`) → [`frontend_recomendation_system/docs/ARCHITECTURE.md`](frontend_recomendation_system/docs/ARCHITECTURE.md)
+   - Flutter App (`frontend_recomendation_system/`) → [`frontend_recomendation_system/docs/ARCHITECTURE.md`](frontend_recomendation_system/docs/ARCHITECTURE.md) & [`frontend_recomendation_system/docs/UI_DESIGN_SYSTEM.md`](frontend_recomendation_system/docs/UI_DESIGN_SYSTEM.md)
 4. **Bước 4 — Kiểm tra mã nguồn mục tiêu:** Mở trực tiếp file code/SQL liên quan trước khi sửa; đặc tả không thay thế xác minh mã nguồn thực tế.
 5. **Bước 5 — Phân biệt yêu cầu đã chốt và đề xuất:** Không tự ý triển khai các tính năng gắn nhãn **Đề xuất (Phase 2)** (như JWT Auth, bảng `chat_session`/`chat_message` dưới DB, Admin Dashboard) nếu chủ dự án chưa duyệt.
 6. **Bước 6 — Cập nhật đồng bộ `.md` sau khi hoàn tất (Bắt buộc):** Mọi thay đổi về module, endpoint, schema DB, cấu hình hoặc trạng thái kiểm chứng **PHẢI** được cập nhật ngay vào `PROJECT_CONTEXT.md` và các file `docs/01`..`09` liên quan trong cùng tác vụ.

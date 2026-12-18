@@ -23,4 +23,5 @@
 ## Tài liệu trong từng subproject
 - [`ai_service_recomendation_system/README.md`](../ai_service_recomendation_system/README.md) — Kiến trúc AI Service (`core/`, `detectors/`, `rag/`, `api/`, `modal_app.py`) & hướng dẫn kiểm thử `pytest`.
 - [`frontend_recomendation_system/docs/ARCHITECTURE.md`](../frontend_recomendation_system/docs/ARCHITECTURE.md) — Cấu trúc Flutter App Feature-First (`app/`, `core/`, `shared/`, `features/`).
+- [`frontend_recomendation_system/docs/UI_DESIGN_SYSTEM.md`](../frontend_recomendation_system/docs/UI_DESIGN_SYSTEM.md) — Chuẩn thiết kế UI/UX **Bếp Quê** (*Ấm áp Miền Tây*: 60/30/10, 8pt grid, Lora + Be Vietnam Pro, Peak-End Rule).
 - [`backend_recomendation_system/database/init_database.sql`](../backend_recomendation_system/database/init_database.sql) — Script SQL khởi tạo toàn bộ CSDL `nckh`.

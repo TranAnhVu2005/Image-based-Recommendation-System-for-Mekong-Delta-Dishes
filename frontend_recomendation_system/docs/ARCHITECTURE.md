@@ -25,7 +25,7 @@ frontend_recomendation_system/lib/
 │   └── router/app_router.dart                 # AppRoutes + GoRouter
 ├── core/
 │   ├── config/
-│   │   ├── app_assets.dart                    # AppAssets (assets/img/logo.jpg, background.jpg, banan.jpg)
+│   │   ├── app_assets.dart                    # AppAssets (assets/img/logo.png, background.jpg, banan.jpg)
 │   │   ├── env_config.dart                    # EnvConfig (đọc .env qua flutter_dotenv, ưu tiên --dart-define)
 │   │   └── api_config.dart                    # ApiConfig (baseUrl, timeouts, paths, buildUri)
 │   ├── theme/
@@ -39,8 +39,8 @@ frontend_recomendation_system/lib/
 ├── shared/
 │   └── widgets/
 │       ├── app_bottom_nav_bar.dart            # Bottom nav 5 tab cốt lõi (nút Camera Quét AI nổi bật ở giữa)
-│       ├── app_header_bar.dart                # Header gọn 102px phủ ảnh banan.jpg, icon ngữ cảnh, callbacks onHistoryPressed/onSettingsPressed
-│       └── app_screen_background.dart         # AppScreenBackground (nền background.jpg toàn app) & AppFeastBannerCard (banner banan.jpg)
+│       ├── app_header_bar.dart                # Header trắng ngà sạch sẽ (`88px`, không ảnh nền), chữ Lora, icon ngữ cảnh, callbacks onHistoryPressed/onSettingsPressed
+│       └── app_screen_background.dart         # AppScreenBackground (nền giấy gạo ấm) & AppFeastBannerCard (banner banan.jpg cho nội dung bên dưới)
 └── features/
     ├── home/                                  # Trang chủ (home.dart + presentation/screens/home_screen.dart)
     ├── ingredient/                            # Nguyên liệu & danh mục (data/models, data/services)
@@ -98,6 +98,7 @@ Mỗi feature cung cấp một barrel export ở gốc feature (`home.dart`, `in
 ---
 
 ## 5. Tài liệu liên quan
+- [`UI_DESIGN_SYSTEM.md`](UI_DESIGN_SYSTEM.md) — Đặc tả hệ thống thiết kế UI/UX **Bếp Quê** ("Ấm áp Miền Tây": 60/30/10, Lora + Be Vietnam Pro, 8pt grid, Peak-End Rule)
 - [`AGENTS.md`](../../AGENTS.md)
 - [`PROJECT_CONTEXT.md`](../../PROJECT_CONTEXT.md)
 - [`docs/03_API_SPEC.md`](../../docs/03_API_SPEC.md)

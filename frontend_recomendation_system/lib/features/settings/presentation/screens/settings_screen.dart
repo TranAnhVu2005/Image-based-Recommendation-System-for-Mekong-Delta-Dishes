@@ -363,15 +363,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                           height: 54,
                           decoration: BoxDecoration(
                             color: AppColors.surface,
-                            shape: BoxShape.circle,
+                            borderRadius: BorderRadius.circular(15),
                             border: Border.all(
-                              color: AppColors.primaryBorder,
-                              width: 1.5,
+                              color: AppColors.border,
+                              width: 1.2,
                             ),
+                            boxShadow: AppDecorations.softShadow,
                           ),
-                          child: ClipOval(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
                             child: Transform.scale(
-                              scale: 1.24,
+                              scale: 1.32,
                               child: Image.asset(
                                 AppAssets.appLogo,
                                 fit: BoxFit.cover,

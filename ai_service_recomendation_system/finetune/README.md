@@ -10,6 +10,7 @@ Thư mục này chứa **công cụ ngoại tuyến (offline tooling)** phục v
 | `formatters.py` | Định dạng câu trả lời chuẩn Markdown cho tập SFT |
 | `templates.py` | Bộ mẫu prompt đa dạng (hỏi công thức, gợi ý nguyên liệu, mẹo nấu, RAG, từ chối ngoài phạm vi) |
 | `serve_docker.py` | FastAPI server độc lập (`PORT=8001`) chạy model Qwen3-4B + LoRA adapter nội bộ |
+| `train_modal.py` | Script huấn luyện QLoRA `Qwen2.5-7B-Instruct` trên Modal GPU (A10G) và xuất GGUF (`q4_k_m`) |
 | `requirements-modal.txt` | Danh sách thư viện GPU cho việc phục vụ LoRA adapter |
 
 ## 1. Sinh dữ liệu huấn luyện SFT
@@ -43,3 +44,35 @@ QWEN_API_URL=http://localhost:8001/chat
 ```
 
 Khi `serve_docker.py` không chạy hoặc không cấu hình API key, AI Service chính vẫn hoạt động bình thường với tầng **RAG nội bộ (deterministic fallback)** tại `rag/service.py` (`RAGService`).
+
+## 4. Tự Fine-tune `Qwen2.5-7B-Instruct` trên Modal GPU & chạy qua Ollama
+
+1. Đảm bảo đã sinh tập dữ liệu `finetune/data/nckh_sft_train.json` (Mục 1) và đăng nhập Modal CLI (`modal setup`).
+2. Chạy huấn luyện QLoRA trên Modal (GPU mặc định `A10G`, xuất sẵn GGUF `q4_k_m` ~4.7 GB và biểu đồ loss):
+
+```powershell
+cd ai_service_recomendation_system
+modal run finetune/train_modal.py
+```
+
+3. Tải file `.gguf` và biểu đồ `training_loss.png` từ Modal Volume `bep-que-qwen-lora` về máy:
+
+```powershell
+modal volume get bep-que-qwen-lora qwen25-7b-bepque/training_loss.png finetune/training_loss.png
+modal volume get bep-que-qwen-lora qwen25-7b-bepque/gguf/bep-que-qwen25-7b-q4_k_m.gguf models_weights/bep-que-qwen25-7b-q4_k_m.gguf
+```
+
+4. Nạp vào Ollama bằng `Modelfile` có sẵn ở thư mục gốc `ai_service_recomendation_system/`:
+
+```powershell
+ollama create bep-que-lora -f Modelfile
+```
+
+5. Cấu hình `ai_service_recomendation_system/.env` và chạy lại `py -3.13 run_ai.py`:
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_BASE_URL=http://localhost:11434/v1
+OLLAMA_CHAT_MODEL=bep-que-lora
+LLM_TIMEOUT_SECONDS=120
+```

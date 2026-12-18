@@ -17,5 +17,7 @@ models_weights/*.pth
 models_weights/*.pt
 models_weights/*.ckpt
 models_weights/*.onnx
+models_weights/*.gguf
+*.gguf
 models_weights/rfdetr*
 models_weights/rtdetr*
