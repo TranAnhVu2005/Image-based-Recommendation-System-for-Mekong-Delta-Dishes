@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fe/app/router/app_router.dart';
-import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/config/app_assets.dart';
-import 'package:fe/core/network/api_client.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/recipe.dart';
@@ -23,12 +21,6 @@ class SettingsScreen extends StatefulWidget {
 class _SettingsScreenState extends State<SettingsScreen> {
   final RecipeService _recipeService = const RecipeService();
 
-  bool _isCheckingHealth = false;
-  bool? _isServerOnline;
-  int? _latencyMs;
-  String? _healthStatusMessage;
-  Map<String, dynamic>? _aiServiceHealth;
-
   int _scanHistoryCount = 0;
   int? _pantryCount;
   int? _totalRecipesCount;
@@ -37,7 +29,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
   void initState() {
     super.initState();
     _loadOverviewStats();
-    _checkServerHealth();
   }
 
   Future<void> _loadOverviewStats() async {
@@ -74,49 +65,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
       _pantryCount = pantryCount;
       _totalRecipesCount = totalRecipes;
     });
-  }
-
-  Future<void> _checkServerHealth() async {
-    if (_isCheckingHealth) return;
-
-    setState(() {
-      _isCheckingHealth = true;
-      _healthStatusMessage = null;
-    });
-
-    final Stopwatch stopwatch = Stopwatch()..start();
-    try {
-      final Map<String, dynamic> response = await ApiClient.getJson(
-        ApiConfig.healthPath,
-        timeout: const Duration(seconds: 8),
-      );
-      stopwatch.stop();
-      if (!mounted) return;
-      final String status = (response['status'] ?? 'ok').toString();
-      final Map<String, dynamic>? aiHealth =
-          response['ai_service'] is Map<String, dynamic>
-          ? response['ai_service'] as Map<String, dynamic>
-          : null;
-      setState(() {
-        _isCheckingHealth = false;
-        _isServerOnline = true;
-        _latencyMs = stopwatch.elapsedMilliseconds;
-        _aiServiceHealth = aiHealth;
-        _healthStatusMessage =
-            'Backend Spring Boot hoạt động bình thường ($status • ${_latencyMs}ms)';
-      });
-    } catch (e) {
-      stopwatch.stop();
-      if (!mounted) return;
-      setState(() {
-        _isCheckingHealth = false;
-        _isServerOnline = false;
-        _latencyMs = null;
-        _aiServiceHealth = null;
-        _healthStatusMessage =
-            'Không thể kết nối máy chủ. Kiểm tra API_BASE_URL trong file .env hoặc trạng thái Backend.\nChi tiết: $e';
-      });
-    }
   }
 
   Future<void> _confirmClearHistory() async {
@@ -169,18 +117,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         appBar: const AppHeaderBar(
-          title: 'Hệ thống & Tiện ích',
-          subtitle: 'Thống kê bếp, kết nối máy chủ & đề tài NCKH',
+          title: 'Cài đặt',
           showBackButton: true,
           showSettingsAction: false,
         ),
         body: RefreshIndicator(
-          onRefresh: () async {
-            await Future.wait<void>(<Future<void>>[
-              _loadOverviewStats(),
-              _checkServerHealth(),
-            ]);
-          },
+          onRefresh: _loadOverviewStats,
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             children: <Widget>[
@@ -225,103 +167,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 14),
               SettingsSectionCard(
-                icon: Icons.cloud_outlined,
-                title: 'Kiến trúc 3 tầng (Backend & AI)',
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: <Widget>[
-                    SettingsInfoRow(
-                      label: 'API Base URL',
-                      value: ApiConfig.baseUrl,
-                    ),
-                    const SizedBox(height: 8),
-                    SettingsInfoRow(
-                      label: 'Phiên thiết bị (X-User-Id)',
-                      value: ApiConfig.defaultUserId,
-                    ),
-                    const SizedBox(height: 8),
-                    SettingsInfoRow(
-                      label: 'Thời gian chờ (Timeout)',
-                      value:
-                          'API ${ApiConfig.defaultTimeout.inSeconds}s • AI ${ApiConfig.aiTimeout.inSeconds}s • Quét ${ApiConfig.scanTimeout.inSeconds}s',
-                    ),
-                    if (_healthStatusMessage != null) ...<Widget>[
-                      const SizedBox(height: 12),
-                      Container(
-                        width: double.infinity,
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: _isServerOnline == true
-                              ? AppColors.primarySoft
-                              : AppColors.dangerSoft,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
-                            color: _isServerOnline == true
-                                ? AppColors.primaryBorder
-                                : AppColors.dangerBorder,
-                          ),
-                        ),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Icon(
-                              _isServerOnline == true
-                                  ? Icons.check_circle_rounded
-                                  : Icons.error_outline_rounded,
-                              size: 18,
-                              color: _isServerOnline == true
-                                  ? AppColors.primary
-                                  : AppColors.danger,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: Text(
-                                _healthStatusMessage!,
-                                style: AppTextStyles.body(
-                                  fontSize: 12.5,
-                                  height: 1.4,
-                                  color: _isServerOnline == true
-                                      ? AppColors.primaryDark
-                                      : AppColors.danger,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ],
-                    if (_aiServiceHealth != null) ...<Widget>[
-                      const SizedBox(height: 10),
-                      AiServiceTelemetryCard(aiHealth: _aiServiceHealth!),
-                    ],
-                    const SizedBox(height: 14),
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton.icon(
-                        onPressed:
-                            _isCheckingHealth ? null : _checkServerHealth,
-                        icon: _isCheckingHealth
-                            ? const SizedBox(
-                                width: 16,
-                                height: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
-                            : const Icon(Icons.network_check_rounded),
-                        label: Text(
-                          _isCheckingHealth
-                              ? 'Đang kiểm tra 3 tầng...'
-                              : 'Kiểm tra kết nối hệ thống (/health)',
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              SettingsSectionCard(
                 icon: Icons.storage_outlined,
                 title: 'Dữ liệu lưu trên thiết bị',
                 child: Column(
@@ -351,8 +196,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 14),
               SettingsSectionCard(
-                icon: Icons.school_outlined,
-                title: 'Thông tin đề tài NCKH',
+                icon: Icons.info_outline_rounded,
+                title: 'Về ứng dụng',
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: <Widget>[
@@ -399,7 +244,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                               ),
                               const SizedBox(height: 2),
                               Text(
-                                'Phiên bản 1.0.0 • ĐH Cần Thơ (CTU)',
+                                'Phiên bản 1.0.0',
                                 style: AppTextStyles.caption(
                                   fontSize: 12,
                                   color: AppColors.inkSecondary,
@@ -411,15 +256,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    const SettingsInfoRow(
-                      label: 'Mã đề tài',
-                      value:
-                          'TSV2026-122 — Hệ thống gợi ý công thức nấu ăn truyền thống ĐBSCL qua nhận diện hình ảnh',
+                    Text(
+                      'Ứng dụng gợi ý món ăn truyền thống miền Tây từ nguyên liệu có sẵn trong gian bếp của bạn.',
+                      style: AppTextStyles.body(
+                        fontSize: 13.5,
+                        color: AppColors.inkSecondary,
+                        height: 1.45,
+                      ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     const SettingsInfoRow(
-                      label: 'Mô hình thị giác AI',
-                      value: 'RF-DETR-Medium v5 (32 lớp nguyên liệu)',
+                      label: 'Đơn vị thực hiện',
+                      value: 'Đại học Cần Thơ (CTU)',
                     ),
                   ],
                 ),

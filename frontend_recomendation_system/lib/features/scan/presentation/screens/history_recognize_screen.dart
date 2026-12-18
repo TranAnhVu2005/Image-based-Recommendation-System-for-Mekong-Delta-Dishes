@@ -84,7 +84,6 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
         backgroundColor: Colors.transparent,
         appBar: AppHeaderBar(
           title: 'Lịch sử nhận diện',
-          subtitle: 'Theo dõi các phiên quét nguyên liệu',
           showBackButton: true,
           showSettingsAction: false,
           onBackPressed: () {

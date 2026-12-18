@@ -10,7 +10,6 @@ import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/recipe/recipe.dart';
-import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -129,10 +128,7 @@ class _HomeScreenState extends State<HomeScreen> {
           children: <Widget>[
             _SearchBox(onTap: _openHomeSearch),
             const SizedBox(height: 16),
-            _ScanCtaCard(
-              onOpenCamera: () => context.go(AppRoutes.scan),
-              onOpenPantry: () => context.go(AppRoutes.pantry),
-            ),
+            _ScanCtaCard(onOpenCamera: () => context.go(AppRoutes.scan)),
             const SizedBox(height: 22),
             _SectionTitle(
               title: 'Nguyên liệu chính',
@@ -169,7 +165,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
             if (!_loading && _featuredRecipes.isEmpty)
-              const _EmptyHint(message: 'Chưa có công thức nổi bật từ hệ thống.'),
+              const _EmptyHint(
+                message: 'Chưa có công thức nổi bật từ hệ thống.',
+              ),
           ],
         ),
       ),
@@ -287,129 +285,147 @@ class _SearchBox extends StatelessWidget {
 }
 
 class _ScanCtaCard extends StatelessWidget {
-  const _ScanCtaCard({
-    required this.onOpenCamera,
-    required this.onOpenPantry,
-  });
+  const _ScanCtaCard({required this.onOpenCamera});
 
   final VoidCallback onOpenCamera;
-  final VoidCallback onOpenPantry;
 
   @override
   Widget build(BuildContext context) {
-    return AppFeastBannerCard(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-            decoration: BoxDecoration(
-              color: AppColors.accent.withValues(alpha: 0.25),
-              borderRadius: BorderRadius.circular(999),
-              border: Border.all(
-                color: AppColors.accentBorder.withValues(alpha: 0.55),
-              ),
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                const Icon(
-                  Icons.restaurant_rounded,
-                  size: 13,
-                  color: Color(0xFFF6D5BE),
-                ),
-                const SizedBox(width: 6),
-                Text(
-                  'Bếp Quê • Ẩm thực miền Tây',
-                  style: AppTextStyles.caption(
-                    color: AppColors.surface,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Quét nguyên liệu,\nlên mâm cơm ngon',
-            style: AppTextStyles.display(
-              color: AppColors.surface,
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              height: 1.22,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Chụp ảnh nguyên liệu hoặc mở tủ lạnh để gợi ý món ăn đậm vị quê nhà.',
-            style: AppTextStyles.body(
-              color: AppColors.canvas.withValues(alpha: 0.92),
-              fontSize: 13,
-              height: 1.45,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Row(
-            children: <Widget>[
-              Expanded(
-                flex: 3,
-                child: ElevatedButton.icon(
-                  onPressed: onOpenCamera,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.surface,
-                    foregroundColor: AppColors.primaryDark,
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+    return Container(
+      decoration: AppDecorations.card(radius: 22),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(22),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: <Widget>[
+            SizedBox(
+              height: 156,
+              width: double.infinity,
+              child: Stack(
+                fit: StackFit.expand,
+                children: <Widget>[
+                  Image.asset(
+                    AppAssets.feastBanner,
+                    fit: BoxFit.cover,
+                    alignment: Alignment.center,
+                    cacheWidth: 1080,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: <Color>[
+                            AppColors.primary,
+                            AppColors.primaryDark,
+                          ],
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                        ),
+                      ),
                     ),
                   ),
-                  icon: const Icon(Icons.photo_camera_rounded, size: 19),
-                  label: Text(
-                    'Quét ảnh AI',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label(
-                      color: AppColors.primaryDark,
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: 0,
+                    height: 40,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: <Color>[
+                            AppColors.surface.withValues(alpha: 0.0),
+                            AppColors.surface.withValues(alpha: 0.45),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: <Widget>[
+                  Text(
+                    'Hôm nay nấu gì nhỉ?',
+                    style: AppTextStyles.display(
+                      color: AppColors.ink,
+                      fontSize: 19,
                       fontWeight: FontWeight.w700,
+                      height: 1.25,
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                flex: 2,
-                child: OutlinedButton.icon(
-                  onPressed: onOpenPantry,
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: AppColors.surface.withValues(alpha: 0.16),
-                    foregroundColor: AppColors.surface,
-                    minimumSize: const Size(0, 46),
-                    padding: const EdgeInsets.symmetric(horizontal: 10),
-                    side: BorderSide(
-                      color: AppColors.surface.withValues(alpha: 0.55),
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: const Icon(Icons.kitchen_rounded, size: 18),
-                  label: Text(
-                    'Tủ lạnh',
-                    maxLines: 1,
+                  const SizedBox(height: 4),
+                  Text(
+                    'Cho tôi xem ké gian bếp của bạn nào!!!',
+                    maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label(
-                      color: AppColors.surface,
-                      fontWeight: FontWeight.w600,
+                    style: AppTextStyles.body(
+                      color: AppColors.inkMuted,
+                      fontSize: 13.5,
+                      fontWeight: FontWeight.w500,
+                      height: 1.4,
                     ),
                   ),
-                ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      gradient: const LinearGradient(
+                        colors: <Color>[
+                          AppColors.primary,
+                          AppColors.primaryDark,
+                        ],
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: const <BoxShadow>[
+                        BoxShadow(
+                          color: Color(0x2E2D5A3D),
+                          blurRadius: 12,
+                          offset: Offset(0, 5),
+                        ),
+                      ],
+                    ),
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap: onOpenCamera,
+                        borderRadius: BorderRadius.circular(14),
+                        child: SizedBox(
+                          height: 46,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: <Widget>[
+                              const Icon(
+                                Icons.photo_camera_rounded,
+                                size: 19,
+                                color: AppColors.surface,
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'Chụp ảnh các nguyên liệu ngay',
+                                style: AppTextStyles.label(
+                                  color: AppColors.surface,
+                                  fontSize: 14.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
-        ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -586,7 +602,10 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
                 onChanged: (String value) => setState(() => _query = value),
                 decoration: InputDecoration(
                   hintText: 'Tìm nguyên liệu hoặc món ăn...',
-                  prefixIcon: const Icon(Icons.search, color: AppColors.primary),
+                  prefixIcon: const Icon(
+                    Icons.search,
+                    color: AppColors.primary,
+                  ),
                   filled: true,
                   fillColor: AppColors.surfaceMuted,
                   border: OutlineInputBorder(

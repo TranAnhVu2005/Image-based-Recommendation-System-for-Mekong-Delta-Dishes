@@ -11,7 +11,6 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   const AppHeaderBar({
     super.key,
     required this.title,
-    required this.subtitle,
     this.leadingIcon = Icons.restaurant_menu_rounded,
     this.showBrandLogo = false,
     this.showBackButton = false,
@@ -23,7 +22,6 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   final String title;
-  final String subtitle;
   final IconData leadingIcon;
   final bool showBrandLogo;
   final bool showBackButton;
@@ -34,7 +32,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final VoidCallback? onSettingsPressed;
 
   @override
-  Size get preferredSize => const Size.fromHeight(88);
+  Size get preferredSize => const Size.fromHeight(72);
 
   @override
   Widget build(BuildContext context) {
@@ -82,10 +80,7 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                     decoration: BoxDecoration(
                       color: AppColors.surface,
                       borderRadius: BorderRadius.circular(13),
-                      border: Border.all(
-                        color: AppColors.border,
-                        width: 1.0,
-                      ),
+                      border: Border.all(color: AppColors.border, width: 1.0),
                       boxShadow: AppDecorations.softShadow,
                     ),
                     child: ClipRRect(
@@ -127,35 +122,17 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.display(
-                          color: AppColors.primaryDark,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w700,
-                          letterSpacing: -0.2,
-                          height: 1.15,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppTextStyles.caption(
-                          color: AppColors.inkSecondary,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w500,
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    title,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.display(
+                      color: AppColors.primaryDark,
+                      fontSize: 21,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: -0.2,
+                      height: 1.15,
+                    ),
                   ),
                 ),
                 if (showHistoryAction) ...<Widget>[
@@ -209,9 +186,7 @@ class _HeaderIconButton extends StatelessWidget {
         foregroundColor: AppColors.ink,
         minimumSize: const Size(44, 44),
         side: const BorderSide(color: AppColors.border, width: 0.9),
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(13),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(13)),
       ),
       icon: Icon(icon, size: iconSize),
     );

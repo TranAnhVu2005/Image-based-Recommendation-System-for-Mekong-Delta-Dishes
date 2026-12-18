@@ -62,7 +62,6 @@ class AppRoutes {
               backgroundColor: Colors.transparent,
               appBar: AppHeaderBar(
                 title: _titleForIndex(index),
-                subtitle: _subtitleForIndex(index),
                 leadingIcon: _iconForIndex(index),
                 showBrandLogo: index == 0,
                 showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
@@ -192,7 +191,6 @@ class AppRoutes {
           backgroundColor: Colors.transparent,
           appBar: const AppHeaderBar(
             title: 'Không tìm thấy trang',
-            subtitle: 'Đường dẫn không tồn tại',
             showBackButton: true,
             showSettingsAction: false,
           ),
@@ -221,23 +219,6 @@ class AppRoutes {
         return 'Trợ lý Bếp Quê';
       default:
         return 'Bếp Quê';
-    }
-  }
-
-  static String _subtitleForIndex(int index) {
-    switch (index) {
-      case 0:
-        return 'Hương vị miền Tây • Món ngon mỗi ngày';
-      case 1:
-        return '96 công thức ẩm thực truyền thống Việt Nam';
-      case 2:
-        return 'Chụp ảnh nhận diện nguyên liệu & gợi ý món';
-      case 3:
-        return 'Nguyên liệu có sẵn trong bếp • gợi ý 1 chạm';
-      case 4:
-        return 'Hỏi đáp nấu ăn & tư vấn thực đơn thông minh';
-      default:
-        return 'Gợi ý công thức nấu ăn';
     }
   }
 
