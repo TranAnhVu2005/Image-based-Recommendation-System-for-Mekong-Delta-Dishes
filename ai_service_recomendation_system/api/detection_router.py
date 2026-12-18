@@ -105,7 +105,7 @@ async def detect_with_specific_model(
     image: UploadFile = File(..., description="Ảnh nguyên liệu"),
     confidence: Optional[float] = Query(None, ge=0.0, le=1.0),
 ):
-    """Run inference with a specific registered detector (`rfdetr`, `yolo26`, `rtdetr`)."""
+    """Run inference with a specific registered detector (`rfdetr`, `rtdetr`)."""
     model_key = model_name.lower().strip()
     available = list_available_detectors()
     if model_key not in DETECTOR_REGISTRY:

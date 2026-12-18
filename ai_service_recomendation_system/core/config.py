@@ -16,8 +16,6 @@ VALID_LLM_PROVIDERS = ("gemini", "openai", "huggingface", "hf", "ollama", "qwen"
 
 DEFAULT_MODEL_CONFIDENCE: Dict[str, float] = {
     "rfdetr": 0.55,
-    "yolo26": 0.25,
-    "yolo": 0.25,
     "rtdetr": 0.25,
 }
 
@@ -100,9 +98,8 @@ class AppSettings:
     port: int = 8000
 
     # Vision detector
-    ingredient_model: str = "yolo26"
+    ingredient_model: str = "rfdetr"
     detection_confidence: Optional[float] = None
-    yolo26_model_path: str = ""
     rtdetr_model_path: str = ""
     rfdetr_model_path: str = ""
     max_image_bytes: int = 10 * 1024 * 1024  # 10 MB
@@ -221,13 +218,7 @@ def build_llm_settings() -> LLMSettings:
 
 
 def _resolve_default_model() -> str:
-    configured = _clean_env("INGREDIENT_MODEL").lower()
-    if configured:
-        return configured
-    rfdetr_default = BASE_DIR / "models_weights" / "rfdetr_best.pth"
-    if rfdetr_default.exists():
-        return "rfdetr"
-    return "yolo26"
+    return _clean_env("INGREDIENT_MODEL").lower() or "rfdetr"
 
 
 def load_settings() -> AppSettings:
@@ -237,7 +228,6 @@ def load_settings() -> AppSettings:
         port=_parse_int("PORT", 8000),
         ingredient_model=_resolve_default_model(),
         detection_confidence=_parse_float("DETECTION_CONFIDENCE", None),
-        yolo26_model_path=_clean_env("YOLO26_MODEL_PATH", str(weights_dir / "yolo_best.pt")),
         rtdetr_model_path=_clean_env("RTDETR_MODEL_PATH", str(weights_dir / "rtdetr_best.pt")),
         rfdetr_model_path=_clean_env("RFDETR_MODEL_PATH", str(weights_dir / "rfdetr_best.pth")),
         max_image_bytes=_parse_int("MAX_IMAGE_BYTES", 10 * 1024 * 1024),

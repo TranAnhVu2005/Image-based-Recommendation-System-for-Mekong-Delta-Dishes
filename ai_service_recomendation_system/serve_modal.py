@@ -23,7 +23,7 @@ load_dotenv()
 
 
 def print_header() -> None:
-    detector = os.getenv("INGREDIENT_MODEL", "yolo26")
+    detector = os.getenv("INGREDIENT_MODEL", "rfdetr")
     llm = os.getenv("LLM_PROVIDER", "none")
     gpu = os.getenv("MODAL_GPU", "T4")
     print("\n" + "=" * 65)

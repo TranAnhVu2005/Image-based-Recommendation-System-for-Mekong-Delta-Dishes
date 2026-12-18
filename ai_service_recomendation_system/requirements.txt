@@ -6,13 +6,13 @@ python-dotenv>=1.0.0
 pydantic>=2.9.0,<3
 httpx>=0.27.0
 
-# Vision Detectors (YOLO26 / RT-DETR local; install rfdetr==1.11.2 on GPU/Modal for RF-DETR v5)
-ultralytics>=8.3.0
+# Vision Detectors (RF-DETR-Medium v5 primary; optional ultralytics for RT-DETR)
+rfdetr==1.11.2
 Pillow>=10.4.0,<13
 numpy>=1.26.0
 
 # Optional integrations (uncomment when needed)
-# rfdetr==1.11.2
+# ultralytics>=8.3.0
 # SQLAlchemy>=2.0.25
 # PyMySQL==1.1.0
 # transformers>=4.45.0

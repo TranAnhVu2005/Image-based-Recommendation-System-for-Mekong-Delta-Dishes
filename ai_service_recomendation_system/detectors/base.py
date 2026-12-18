@@ -1,7 +1,7 @@
 """
 Base interface for all Ingredient Detectors (Strategy Pattern).
 Defines standard lifecycle: load, preprocess, predict_raw, postprocess, predict.
-Guarantees uniform output schema across RF-DETR-Medium v5, YOLO26, RT-DETR, and extensions.
+Guarantees uniform output schema across RF-DETR-Medium v5, RT-DETR, and extensions.
 """
 
 from __future__ import annotations

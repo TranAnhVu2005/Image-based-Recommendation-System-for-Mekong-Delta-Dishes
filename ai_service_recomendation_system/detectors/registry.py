@@ -1,6 +1,6 @@
 """
 Detector Registry & Factory (Strategy + Registry Pattern).
-Dynamically registers and instantiates ingredient detectors (`rfdetr`, `yolo26`, `rtdetr`, ...).
+Dynamically registers and instantiates ingredient detectors (`rfdetr`, `rtdetr`, ...).
 """
 
 from __future__ import annotations
@@ -39,7 +39,7 @@ def get_detector(name: Optional[str] = None, **kwargs) -> BaseDetector:
     """Instantiate a registered detector by name (defaults to `get_settings().ingredient_model`)."""
     _ensure_detectors_loaded()
 
-    resolved_name = (name or get_settings().ingredient_model or "yolo26").lower().strip()
+    resolved_name = (name or get_settings().ingredient_model or "rfdetr").lower().strip()
     if resolved_name not in DETECTOR_REGISTRY:
         available = ", ".join(list_available_detectors())
         raise ValueError(
@@ -52,7 +52,7 @@ def get_detector(name: Optional[str] = None, **kwargs) -> BaseDetector:
 
 def _ensure_detectors_loaded() -> None:
     """Import built-in detector modules once so their @register_detector decorators run."""
-    for mod in ("yolo_detector", "rtdetr_detector", "rfdetr_detector"):
+    for mod in ("rfdetr_detector", "rtdetr_detector"):
         try:
             __import__(f"detectors.{mod}", fromlist=["*"])
         except ImportError as exc:

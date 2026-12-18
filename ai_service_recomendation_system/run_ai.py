@@ -1,6 +1,6 @@
 """
 Food AI Service (TSV2026-122) — FastAPI Application Entrypoint.
-Provides Vision Ingredient Detection (RF-DETR-Medium v5 / YOLO26 / RT-DETR),
+Provides Vision Ingredient Detection (RF-DETR-Medium v5 / RT-DETR),
 Grounded RAG Recipe Suggestion, and Pantry-Aware Conversational Cooking Assistant.
 """
 
@@ -104,7 +104,7 @@ app = FastAPI(
     title="Food AI Service — Bếp Quê (TSV2026-122)",
     description=(
         "Modular AI Microservice for Vietnamese Ingredient Detection "
-        "(RF-DETR-Medium v5 / YOLO26 / RT-DETR), Grounded RAG Recipe Suggestion, "
+        "(RF-DETR-Medium v5 / RT-DETR), Grounded RAG Recipe Suggestion, "
         "and Pantry-Aware Culinary Chat."
     ),
     version=get_settings().version,

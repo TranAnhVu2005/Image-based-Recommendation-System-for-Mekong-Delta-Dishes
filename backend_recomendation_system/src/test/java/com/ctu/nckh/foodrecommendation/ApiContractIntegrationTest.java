@@ -46,7 +46,7 @@ class ApiContractIntegrationTest {
                 "healthy",
                 "rfdetr",
                 true,
-                List.of("rfdetr", "yolo26"),
+                List.of("rfdetr", "rtdetr"),
                 96,
                 "gemini",
                 "gemini-2.5-flash",

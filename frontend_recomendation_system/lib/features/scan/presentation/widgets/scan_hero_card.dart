@@ -50,9 +50,6 @@ class ScanHeroCard extends StatelessWidget {
       case 'rfdetr':
         modelLabel = 'RF-DETR';
         break;
-      case 'yolo26':
-        modelLabel = 'YOLO26';
-        break;
       case 'rtdetr':
         modelLabel = 'RT-DETR';
         break;

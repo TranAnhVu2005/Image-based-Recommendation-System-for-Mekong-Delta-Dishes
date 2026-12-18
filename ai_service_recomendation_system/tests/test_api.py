@@ -64,7 +64,7 @@ class TestHealthAndModelsAPI:
         assert data["detector_loaded"] is True
         assert data["rag_recipes_count"] == 96
         assert "rfdetr" in data["available_detectors"]
-        assert "yolo26" in data["available_detectors"]
+        assert "rtdetr" in data["available_detectors"]
         assert "llm" in data
         assert "api_key" not in data["llm"]
 

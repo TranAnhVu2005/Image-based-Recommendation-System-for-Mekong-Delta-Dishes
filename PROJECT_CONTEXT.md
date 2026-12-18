@@ -7,7 +7,7 @@
 - **Kiến trúc 3 tầng hoàn chỉnh trong monorepo `main_code/`:**
   1. **Frontend (`frontend_recomendation_system/`):** Flutter Mobile/Web App **Bếp Quê** (`Dart ^3.11.1`, `GoRouter`), kiến trúc **Feature-First**, giao tiếp REST JSON (`snake_case`) qua port `5000`.
   2. **Backend (`backend_recomendation_system/`):** **Java 17 + Spring Boot `3.5.6` Modular Monolith**, giữ chuẩn REST JSON `snake_case`, Swagger `/swagger/` & `/apispec.json`, phục vụ ảnh tĩnh `/static/images/*`, tích hợp trực tiếp AI Service kèm fallback DB an toàn.
-  3. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` kiến trúc sạch (`core/`, `detectors/`, `rag/`, `api/`, `tests/`, `modal_app.py`), hỗ trợ `RF-DETR-Medium v5` (`best_soup.pth` trên Modal GPU) + `YOLO26` (`models_weights/yolo_best.pt` chạy cục bộ plug-and-play) + Grounded RAG & Pantry-Aware Chat (port `8000` hoặc Modal Cloud).
+  3. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` kiến trúc sạch (`core/`, `detectors/`, `rag/`, `api/`, `tests/`, `modal_app.py`), mặc định `RF-DETR-Medium v5` (`models_weights/rfdetr_best.pth`, `conf=0.55`) + Grounded RAG & Pantry-Aware Chat (port `8000` hoặc Modal Cloud).
 
 ## 2. Công nghệ & Entry Points
 - **AI Service (`ai_service_recomendation_system/`):** Python 3.13, FastAPI, `httpx`, Pillow (EXIF transpose), Ultralytics/RF-DETR lazy-load. Entrypoint `run_ai.py` (local) và `modal_app.py` (Serverless GPU). Hỗ trợ offline deterministic RAG (`LLM_PROVIDER=none`) lẫn Gemini/OpenAI/HuggingFace/Ollama/Qwen, tùy chọn Bearer/`X-API-Key` qua `AI_API_KEY`.
@@ -25,7 +25,7 @@
   - **Pantry (`/api/pantry`):** Quản lý tủ lạnh theo `X-User-Id`, khóa bi quan bằng native `SELECT ... FOR UPDATE`.
 
 ## 4. Mô hình AI đã chốt (`RF-DETR-Medium v5`)
-- **Stack:** `RF-DETR-Medium` (`rfdetr==1.11.2`, `torch==2.6.0`, `torchvision==0.21.0`, `640×640`, `33.60M` Params, `39.09` GFLOPs), `conf = 0.55`, `32` lớp nguyên liệu tiếng Anh (`beef`..`tomato`). Local fallback mặc định: `YOLO26` (`yolo_best.pt`, `conf = 0.25`).
+- **Stack:** `RF-DETR-Medium` (`rfdetr==1.11.2`, `torch>=2.6.0`, `640×640`, `33.60M` Params, `39.09` GFLOPs), `conf = 0.55`, `32` lớp nguyên liệu tiếng Anh (`beef`..`tomato`), trọng số mặc định `models_weights/rfdetr_best.pth`.
 - **Cải tiến:** `WIoU-v3` (`α=1.9, δ=3.0`) + `EMA Greedy Weight Soup` (`best_soup.pth` load chuẩn bằng `RFDETRMedium.from_checkpoint`, **0% inference overhead**).
 - **Kết quả (3 seeds `42/7/123`):** `mAP@50-95 = 0.8825 ± 0.0016` (thắng Baseline `3/3` seeds), `AP_medium = 0.7833 ± 0.0069` (`+0.0159`), Bootstrap `p = 0.0015`. Checkpoint tốt nhất trên Modal: `/vol/checkpoints/rfdetr_v5_wiou_matcher_s7/best_soup.pth` (`0.8836`).
 

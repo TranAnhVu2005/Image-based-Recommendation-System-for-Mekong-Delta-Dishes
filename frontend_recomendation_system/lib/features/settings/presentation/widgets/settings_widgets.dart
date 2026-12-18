@@ -249,8 +249,6 @@ class AiServiceTelemetryCard extends StatelessWidget {
     switch (key) {
       case 'rfdetr':
         return 'RF-DETR-Medium v5';
-      case 'yolo26':
-        return 'YOLO26 (Local)';
       case 'rtdetr':
         return 'RT-DETR';
       default:

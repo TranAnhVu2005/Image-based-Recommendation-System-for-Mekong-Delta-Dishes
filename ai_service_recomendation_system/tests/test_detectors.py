@@ -1,12 +1,12 @@
 """
 Unit & Integration Tests for Vision Detectors (Strategy + Registry Pattern).
 Covers:
-- Registry & factory (`rfdetr`, `yolo26`, `rtdetr`)
+- Registry & factory (`rfdetr`, `rtdetr`)
 - Canonical 32-class NCKH Vietnamese mapping alignment with Backend DB
 - RF-DETR-Medium v5 `threshold=` signature, 1-based/0-based class IDs, and bbox clamping
 - EXIF-safe preprocessing and invalid image rejection
-- Live YOLO26 inference using bundled `models_weights/yolo_best.pt`
-- Extensibility: adding a 4th detector without changing core pipeline
+- Live RF-DETR-Medium v5 inference using `models_weights/rfdetr_best.pth`
+- Extensibility: adding a 3rd detector without changing core pipeline
 """
 
 from __future__ import annotations
@@ -25,7 +25,6 @@ from detectors import (
     INGREDIENT_CLASSES_EN,
     RFDETRDetector,
     RTDETRDetector,
-    YOLO26Detector,
     get_detector,
     list_available_detectors,
     register_detector,
@@ -45,11 +44,9 @@ class TestDetectorRegistryAndMapping:
         available = list_available_detectors()
         assert "rfdetr" in available
         assert "rtdetr" in available
-        assert "yolo26" in available
 
     def test_factory_returns_expected_types(self):
         assert isinstance(get_detector("rfdetr"), RFDETRDetector)
-        assert isinstance(get_detector("yolo26"), YOLO26Detector)
         assert isinstance(get_detector("rtdetr"), RTDETRDetector)
 
     def test_invalid_detector_raises_value_error(self):
@@ -144,15 +141,15 @@ class TestDetectorExtensibility:
             DETECTOR_REGISTRY.pop("custom_test_detector", None)
 
 
-class TestLiveBundledYOLO26:
-    def test_yolo26_live_inference(self):
-        det = get_detector("yolo26")
+class TestLiveRFDETR:
+    def test_rfdetr_live_inference(self):
+        det = get_detector("rfdetr")
         if not det.model_path or not os.path.exists(det.model_path):
-            pytest.skip("Bundled yolo_best.pt not present")
+            pytest.skip("rfdetr_best.pth not present")
         det.load()
         assert det.is_loaded is True
-        res = det.predict(create_dummy_jpeg(320, 320), conf_threshold=0.25)
-        assert res["model"] == "yolo26"
+        res = det.predict(create_dummy_jpeg(320, 320), conf_threshold=0.55)
+        assert res["model"] == "rfdetr"
         assert isinstance(res["detections"], list)
         assert res["inference_time_ms"] >= 0
         assert res["image_size"] == {"width": 320, "height": 320}

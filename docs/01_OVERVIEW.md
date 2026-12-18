@@ -16,7 +16,7 @@ Hệ thống **Gợi ý công thức nấu ăn dựa trên hình ảnh cho các 
 flowchart LR
     FE["frontend_recomendation_system (Flutter Mobile / Web)\nDart ^3.11.1, GoRouter"] -->|"REST JSON (snake_case)\nPort 5000"| BE["backend_recomendation_system\n(Spring Boot Modular Monolith)"]
     BE -->|"Spring Data JPA / Hibernate\n(nckh)"| DB[("MySQL `nckh`\n7 bảng, 96 món, 47 nguyên liệu")]
-    BE -->|"GET /health\nPOST /api/ai/analyze-image\nPOST /api/ai/recipe-suggest\nPOST /api/ai/chat/..."| AI["ai_service_recomendation_system (FastAPI v4.0 / Modal)\nRF-DETR-Medium v5 / YOLO26 + Grounded RAG\nPort 8000"]
+    BE -->|"GET /health\nPOST /api/ai/analyze-image\nPOST /api/ai/recipe-suggest\nPOST /api/ai/chat/..."| AI["ai_service_recomendation_system (FastAPI v4.0 / Modal)\nRF-DETR-Medium v5 + Grounded RAG\nPort 8000"]
 ```
 
 ### Vì sao chọn Java Spring Boot Modular Monolith (tham chiếu TOEIC E-Learning)?

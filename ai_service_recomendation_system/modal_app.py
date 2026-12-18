@@ -1,7 +1,7 @@
 """
 Modal Serverless GPU Deployment for Food AI Service (TSV2026-122).
 Supports:
-- RF-DETR-Medium v5 (`best_soup.pth` mounted from Modal checkpoint Volume) OR bundled YOLO26
+- RF-DETR-Medium v5 (`models_weights/rfdetr_best.pth` or `best_soup.pth` mounted from Modal checkpoint Volume) OR RT-DETR
 - Qwen 2.5 local GPU / Gemini / HuggingFace / Deterministic RAG
 Commands:
 - Dev hot-reload server: `modal serve modal_app.py`
@@ -28,7 +28,6 @@ image = (
         "torch==2.6.0",
         "torchvision==0.21.0",
         "rfdetr==1.11.2",
-        "ultralytics>=8.3.0",
         "fastapi>=0.115.0",
         "uvicorn>=0.30.0",
         "python-multipart>=0.0.9",
@@ -74,7 +73,7 @@ timeout_seconds = int(os.environ.get("MODAL_TIMEOUT", "600"))
 def fastapi_app():
     import sys
 
-    os.environ["YOLO_CONFIG_DIR"] = "/tmp/Ultralytics"
+    os.environ.setdefault("INGREDIENT_MODEL", "rfdetr")
     sys.path.insert(0, "/root/food-ai-service")
     os.chdir("/root/food-ai-service")
 
@@ -105,7 +104,7 @@ def fastapi_app():
 def test_inference():
     import sys
 
-    os.environ["YOLO_CONFIG_DIR"] = "/tmp/Ultralytics"
+    os.environ.setdefault("INGREDIENT_MODEL", "rfdetr")
     sys.path.insert(0, "/root/food-ai-service")
     os.chdir("/root/food-ai-service")
 

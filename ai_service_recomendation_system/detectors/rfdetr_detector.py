@@ -81,7 +81,7 @@ class RFDETRDetector(BaseDetector):
         if not self.model_path or not os.path.exists(self.model_path):
             raise FileNotFoundError(
                 f"RF-DETR weight file not found at: {self.model_path}. "
-                "Set RFDETR_MODEL_PATH to best_soup.pth or switch INGREDIENT_MODEL=yolo26."
+                "Place rfdetr_best.pth in models_weights/ or set RFDETR_MODEL_PATH."
             )
 
         logger.info("Loading RF-DETR-Medium weights from %s onto %s...", self.model_path, self.device)
@@ -91,19 +91,50 @@ class RFDETRDetector(BaseDetector):
             args_obj = ckpt.get("args")
             if isinstance(ckpt.get("class_names"), (list, dict)):
                 self.class_names = ckpt["class_names"]
+            elif isinstance(args_obj, dict) and args_obj.get("class_names"):
+                self.class_names = args_obj["class_names"]
             elif args_obj is not None and getattr(args_obj, "class_names", None):
                 self.class_names = getattr(args_obj, "class_names")
 
         try:
             from rfdetr import RFDETRMedium
 
+            loaded_via_from_ckpt = False
             if hasattr(RFDETRMedium, "from_checkpoint"):
-                self.rf_model = RFDETRMedium.from_checkpoint(self.model_path)
-            else:
+                sig = inspect.signature(RFDETRMedium.from_checkpoint)
+                try:
+                    if "device" in sig.parameters:
+                        self.rf_model = RFDETRMedium.from_checkpoint(self.model_path, device=self.device)
+                    else:
+                        self.rf_model = RFDETRMedium.from_checkpoint(self.model_path)
+                    loaded_via_from_ckpt = True
+                except Exception as ckpt_exc:
+                    if "cuda" in str(ckpt_exc).lower() and self.device == "cpu":
+                        logger.warning(
+                            "from_checkpoint hit CUDA device on CPU (%s); falling back to RFDETRMedium(device='cpu').",
+                            ckpt_exc,
+                        )
+                    else:
+                        raise
+
+            if not loaded_via_from_ckpt:
                 self.rf_model = RFDETRMedium(
                     pretrain_weights=self.model_path,
                     device=self.device,
                 )
+
+            # Ensure underlying torch model lives on target device (e.g. CPU when checkpoint saved from CUDA)
+            inner_model = getattr(self.rf_model, "model", None)
+            nested_model = getattr(inner_model, "model", None) if inner_model is not None else None
+            if nested_model is not None and hasattr(nested_model, "to"):
+                nested_model.to(self.device)
+            elif inner_model is not None and hasattr(inner_model, "to"):
+                inner_model.to(self.device)
+            if hasattr(self.rf_model, "device"):
+                try:
+                    self.rf_model.device = self.device
+                except Exception:
+                    pass
 
             # Extract class names from loaded rfdetr model if exposed
             model_names = getattr(self.rf_model, "class_names", None)
@@ -117,7 +148,7 @@ class RFDETRDetector(BaseDetector):
         except ImportError as exc:
             raise RuntimeError(
                 "Thư viện 'rfdetr==1.11.2' chưa được cài đặt trong môi trường này. "
-                "Cài đặt `pip install rfdetr==1.11.2` hoặc dùng `INGREDIENT_MODEL=yolo26`."
+                "Vui lòng cài đặt `pip install rfdetr==1.11.2`."
             ) from exc
         except Exception as exc:
             raise RuntimeError(f"Failed to load RF-DETR checkpoint '{self.model_path}': {exc}") from exc

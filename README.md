@@ -2,7 +2,7 @@
 
 Monorepo hoàn chỉnh **3 tầng** cho đề tài nghiên cứu khoa học *"Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long"* (Trường CNTT&TT — ĐH Cần Thơ):
 
-1. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` (Vision Detection `RF-DETR-Medium v5` / `YOLO26` / `RT-DETR` + Grounded RAG Recipe Suggestion + Pantry-Aware Chat AI + Modal Serverless GPU).
+1. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` (Vision Detection `RF-DETR-Medium v5` / `RT-DETR` + Grounded RAG Recipe Suggestion + Pantry-Aware Chat AI + Modal Serverless GPU).
 2. **Backend (`backend_recomendation_system/`):** Java 17 + Spring Boot `3.5.6` Modular Monolith (6 modules nghiệp vụ, MySQL `nckh`, Swagger `/swagger/`, phục vụ 96 ảnh món ăn `/static/images/*`).
 3. **Frontend (`frontend_recomendation_system/`):** Flutter Mobile/Web App **Bếp Quê** (`Dart ^3.11.1`, kiến trúc Feature-First, GoRouter 5 tab cốt lõi, hiển thị Bounding Box AI, Tủ lạnh & Trợ lý Chat AI).
 

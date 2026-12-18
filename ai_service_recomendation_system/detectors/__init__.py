@@ -1,7 +1,7 @@
 """
 Detectors module for Food AI Service.
 Provides BaseDetector interface, dynamic Registry, and standard detectors
-for YOLO26, RT-DETR, RF-DETR and future models.
+for RF-DETR-Medium v5, RT-DETR, and future extensions.
 """
 
 from .base import BaseDetector, clamp_bbox, deduplicate_detections
@@ -12,7 +12,6 @@ from .registry import (
     DETECTOR_REGISTRY,
 )
 from .mapping import translate_label, INGREDIENT_CLASSES_EN, EN_TO_VI_MAPPING
-from .yolo_detector import YOLO26Detector
 from .rtdetr_detector import RTDETRDetector
 from .rfdetr_detector import RFDETRDetector
 
@@ -27,7 +26,6 @@ __all__ = [
     "translate_label",
     "INGREDIENT_CLASSES_EN",
     "EN_TO_VI_MAPPING",
-    "YOLO26Detector",
     "RTDETRDetector",
     "RFDETRDetector",
 ]

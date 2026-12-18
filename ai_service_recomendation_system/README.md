@@ -7,7 +7,7 @@ Microservice AI (FastAPI) phục vụ tầng suy luận cho hệ thống 3 tần
 ```text
 ai_service_recomendation_system/
 ├── run_ai.py                 # Entrypoint FastAPI (lifespan, /health, optional API Key guard)
-├── modal_app.py              # Triển khai Serverless GPU trên Modal (RF-DETR-Medium v5 & YOLO26)
+├── modal_app.py              # Triển khai Serverless GPU trên Modal (RF-DETR-Medium v5)
 ├── serve_modal.py            # CLI launcher cho Modal GPU
 ├── core/
 │   ├── config.py             # Cấu hình tập trung có kiểu dữ liệu (AppSettings, LLMSettings)
@@ -17,8 +17,7 @@ ai_service_recomendation_system/
 │   ├── base.py               # EXIF orientation, bbox clamping [x1,y1,x2,y2], image_size metadata
 │   ├── mapping.py            # Ánh xạ 32 lớp tiếng Anh <-> tiếng Việt chuẩn khớp MySQL Backend
 │   ├── registry.py           # @register_detector, get_detector, list_available_detectors
-│   ├── rfdetr_detector.py    # RF-DETR-Medium v5 (WIoU-v3 + EMA Soup, conf=0.55)
-│   ├── yolo_detector.py      # YOLO26 (có sẵn trọng số local models_weights/yolo_best.pt)
+│   ├── rfdetr_detector.py    # RF-DETR-Medium v5 (WIoU-v3 + EMA Soup, conf=0.55, mặc định)
 │   └── rtdetr_detector.py    # RT-DETR (Ultralytics đối chứng)
 ├── rag/                      # Grounded RAG & Trợ lý nấu ăn (Zero-Hallucination)
 │   ├── food_db.py            # 96 công thức chuẩn (`data_book.json`) + adapter dữ liệu MySQL từ Backend
@@ -34,7 +33,7 @@ ai_service_recomendation_system/
 │   ├── detection_router.py   # /api/v1/models, /api/v1/ingredients/detect, /api/ai/analyze-image
 │   ├── rag_router.py         # /api/v1/recipes/suggest, /api/ai/recipe-suggest
 │   └── chat_router.py        # /api/ai/chat/sessions/* & SSE /messages/stream
-├── models_weights/           # Chứa yolo_best.pt local; hướng dẫn RF-DETR best_soup.pth
+├── models_weights/           # Chứa rfdetr_best.pth (RF-DETR-Medium v5, gitignored)
 ├── finetune/                 # Pipeline sinh dữ liệu SFT từ rag/data_book.json
 └── tests/                    # Bộ kiểm thử pytest độc lập, không cần API key bên ngoài
 ```
@@ -50,7 +49,7 @@ py -3.13 run_ai.py
 - Health check: `http://127.0.0.1:8000/health`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 
-> Mặc định `.env.example` cấu hình `INGREDIENT_MODEL=yolo26` (dùng trọng số `models_weights/yolo_best.pt` có sẵn trong repo) và `LLM_PROVIDER=none` (chạy RAG xác định hoàn toàn offline, không cần API key). Để bật LLM (Gemini / HuggingFace / Ollama / OpenAI / Qwen) hoặc chuyển sang `INGREDIENT_MODEL=rfdetr`, chỉ cần cập nhật `.env`.
+> Mặc định `.env.example` cấu hình `INGREDIENT_MODEL=rfdetr` (nạp `models_weights/rfdetr_best.pth`, `conf=0.55`) và `LLM_PROVIDER=none` (chạy RAG xác định hoàn toàn offline, không cần API key). Để bật LLM (Gemini / HuggingFace / Ollama / OpenAI / Qwen), chỉ cần cập nhật `.env`.
 
 ## Kiểm thử tự động
 

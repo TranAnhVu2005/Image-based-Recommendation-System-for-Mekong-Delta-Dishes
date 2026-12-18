@@ -51,7 +51,7 @@ Kiểm tra: `http://127.0.0.1:5000/health`, `http://127.0.0.1:5000/swagger/`, `h
 
 ## 4. Chạy AI Service (`ai_service_recomendation_system` — FastAPI v4.0.0)
 
-AI Service nằm ngay trong monorepo tại [`ai_service_recomendation_system/`](../ai_service_recomendation_system/README.md), hỗ trợ chạy **plug-and-play cục bộ** (với trọng số `models_weights/yolo_best.pt` kèm sẵn + chế độ RAG offline tất định không cần API key) hoặc triển khai **GPU Serverless trên Modal** với `RF-DETR-Medium v5` (`best_soup.pth`).
+AI Service nằm ngay trong monorepo tại [`ai_service_recomendation_system/`](../ai_service_recomendation_system/README.md), mặc định dùng **`RF-DETR-Medium v5`** (`models_weights/rfdetr_best.pth`, `conf=0.55`) + chế độ RAG offline tất định không cần API key, hỗ trợ chạy trực tiếp cục bộ hoặc triển khai **GPU Serverless trên Modal**.
 
 ### Cách 1 — Chạy cục bộ (Windows PowerShell, Python 3.13)
 ```powershell
