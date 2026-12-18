@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -30,6 +32,11 @@ class _ChatScreenState extends State<ChatScreen> {
   String? _sessionError;
   String? _messageError;
 
+  Timer? _streamingTimer;
+  String? _streamingMessageId;
+  String _streamingFullContent = '';
+  int _streamingVisibleLength = 0;
+
   // Gợi ý câu hỏi nhanh tự nhiên, thân thiện
   final List<String> _suggestedPrompts = <String>[
     'Gợi ý món từ tủ lạnh của tôi',
@@ -47,9 +54,83 @@ class _ChatScreenState extends State<ChatScreen> {
 
   @override
   void dispose() {
+    _finishStreaming(updateState: false);
     _inputController.dispose();
     _messageScrollController.dispose();
     super.dispose();
+  }
+
+  void _finishStreaming({bool updateState = true}) {
+    _streamingTimer?.cancel();
+    _streamingTimer = null;
+    if (_streamingMessageId == null) return;
+    if (!updateState || !mounted) {
+      _streamingMessageId = null;
+      _streamingFullContent = '';
+      _streamingVisibleLength = 0;
+      return;
+    }
+    setState(() {
+      _streamingMessageId = null;
+      _streamingFullContent = '';
+      _streamingVisibleLength = 0;
+    });
+  }
+
+  void _startStreamingMessage(ChatMessage message) {
+    _streamingTimer?.cancel();
+    final String full = message.content;
+    if (full.isEmpty) {
+      _finishStreaming(updateState: false);
+      return;
+    }
+
+    // Tự điều chỉnh bước nhảy theo độ dài để hoàn tất mượt trong khoảng ~3–5 giây
+    final int baseStep = full.length > 900
+        ? 12
+        : full.length > 450
+        ? 8
+        : 4;
+
+    setState(() {
+      _streamingMessageId = message.id;
+      _streamingFullContent = full;
+      _streamingVisibleLength = 0;
+    });
+
+    int tickCount = 0;
+    _streamingTimer = Timer.periodic(const Duration(milliseconds: 22), (
+      Timer timer,
+    ) {
+      if (!mounted) {
+        timer.cancel();
+        return;
+      }
+
+      int nextLength = _streamingVisibleLength + baseStep;
+      if (nextLength < _streamingFullContent.length) {
+        // Ưu tiên dừng ở khoảng trắng gần nhất để chữ hiện từng từ tự nhiên
+        final int spaceIdx = _streamingFullContent.indexOf(' ', nextLength);
+        if (spaceIdx != -1 && spaceIdx - nextLength <= 8) {
+          nextLength = spaceIdx + 1;
+        }
+      }
+
+      if (nextLength >= _streamingFullContent.length) {
+        _finishStreaming();
+        _scrollToBottom();
+        return;
+      }
+
+      setState(() {
+        _streamingVisibleLength = nextLength;
+      });
+
+      tickCount++;
+      if (tickCount % 4 == 0) {
+        _scrollToBottom();
+      }
+    });
   }
 
   Future<void> _loadSessions() async {
@@ -92,6 +173,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _loadMessages(String sessionId) async {
+    _finishStreaming(updateState: false);
     setState(() {
       _isLoadingMessages = true;
       _messageError = null;
@@ -121,6 +203,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _createSession() async {
+    _finishStreaming(updateState: false);
     try {
       final ChatSession session = await _chatService.createSession(
         title: 'Chat mới',
@@ -142,6 +225,7 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _deleteCurrentSession() async {
+    _finishStreaming(updateState: false);
     final String? sessionId = _currentSessionId;
     if (sessionId == null) return;
 
@@ -183,6 +267,7 @@ class _ChatScreenState extends State<ChatScreen> {
   Future<void> _sendMessage([String? text]) async {
     final String content = text ?? _inputController.text.trim();
     if (content.isEmpty || _isSending) return;
+    _finishStreaming(updateState: false);
 
     String? sessionId = _currentSessionId;
     if (sessionId == null) {
@@ -227,7 +312,12 @@ class _ChatScreenState extends State<ChatScreen> {
         _isSending = false;
       });
 
-      _scrollToBottom();
+      if (assistantMessages.isNotEmpty &&
+          assistantMessages.last.content.trim().isNotEmpty) {
+        _startStreamingMessage(assistantMessages.last);
+      } else {
+        _scrollToBottom();
+      }
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -383,7 +473,18 @@ class _ChatScreenState extends State<ChatScreen> {
           return _buildTypingIndicator();
         }
 
-        final ChatMessage message = _messages[index];
+        final ChatMessage rawMessage = _messages[index];
+        final ChatMessage message = rawMessage.id == _streamingMessageId
+            ? ChatMessage(
+                id: rawMessage.id,
+                sessionId: rawMessage.sessionId,
+                role: rawMessage.role,
+                content:
+                    '${_streamingFullContent.substring(0, _streamingVisibleLength)} ▍',
+                suggestedRecipes: const <SuggestedRecipeItem>[],
+                createdAt: rawMessage.createdAt,
+              )
+            : rawMessage;
         return ChatMessageBubble(
           message: message,
           onRecipeTap: _navigateToRecipeDetail,

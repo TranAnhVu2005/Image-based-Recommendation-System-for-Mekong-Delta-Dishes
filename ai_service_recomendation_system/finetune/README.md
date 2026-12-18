@@ -11,6 +11,7 @@ Thư mục này chứa **công cụ ngoại tuyến (offline tooling)** phục v
 | `templates.py` | Bộ mẫu prompt đa dạng (hỏi công thức, gợi ý nguyên liệu, mẹo nấu, RAG, từ chối ngoài phạm vi) |
 | `serve_docker.py` | FastAPI server độc lập (`PORT=8001`) chạy model Qwen3-4B + LoRA adapter nội bộ |
 | `train_modal.py` | Script huấn luyện QLoRA `Qwen2.5-7B-Instruct` trên Modal GPU (A10G) và xuất GGUF (`q4_k_m`) |
+| `serve_modal_llm.py` | Deploy trực tiếp `.gguf` từ Modal Volume lên GPU T4 (không tốn ổ đĩa máy local) |
 | `requirements-modal.txt` | Danh sách thư viện GPU cho việc phục vụ LoRA adapter |
 
 ## 1. Sinh dữ liệu huấn luyện SFT
@@ -76,3 +77,24 @@ OLLAMA_BASE_URL=http://localhost:11434/v1
 OLLAMA_CHAT_MODEL=bep-que-lora
 LLM_TIMEOUT_SECONDS=120
 ```
+
+## 5. Deploy `.gguf` trực tiếp trên Modal GPU (Khuyên dùng cho laptop nhẹ / ổ C chật)
+
+Không cần cài Ollama hay tải file 4.4 GB về máy:
+
+1. Deploy endpoint từ `ai_service_recomendation_system/`:
+
+```powershell
+modal deploy finetune/serve_modal_llm.py
+```
+
+2. Lấy URL in ra từ Modal (kèm đuôi `/chat`) điền vào `ai_service_recomendation_system/.env`:
+
+```env
+LLM_PROVIDER=qwen
+QWEN_API_URL=https://<workspace>--bep-que-qwen25-7b-serve-qwenllmserver-web.modal.run/chat
+QWEN_MODEL=bep-que-qwen25-7b-q4_k_m
+QWEN_REQUEST_TIMEOUT=120
+```
+
+3. Chạy lại `py -3.13 run_ai.py` tại máy local — AI Service sẽ gọi thẳng endpoint Modal GPU này.
