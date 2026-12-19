@@ -9,6 +9,7 @@ Coordinates FoodDatabase, HybridRetriever, Prompt Builder, and LLMClient.
 from __future__ import annotations
 
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 from .food_db import FoodDatabase, get_food_database
@@ -63,6 +64,7 @@ class RAGService:
     ):
         self.food_db = food_db or get_food_database()
         self.retriever = HybridRetriever(self.food_db)
+        self._explicit_llm = llm_client is not None
         self.llm_client = llm_client or get_llm_client()
 
     def suggest_recipe(
@@ -72,6 +74,7 @@ class RAGService:
         top_k: Optional[int] = None,
         query: Optional[str] = None,
         recipes: Optional[List[Dict[str, Any]]] = None,
+        use_llm: Optional[bool] = None,
     ) -> Dict[str, Any]:
         """Run end-to-end grounded RAG suggestion with deterministic fallback."""
         retrieved = self.retriever.retrieve(
@@ -102,8 +105,18 @@ class RAGService:
         retrieved_by_id = {item["recipe"]["id"]: item for item in retrieved}
         retrieved_by_name = {item["recipe"]["name"].lower(): item for item in retrieved}
 
-        # Try LLM-enhanced synthesis only when provider is actually configured
-        if self.llm_client.is_configured:
+        # Tách riêng luồng gợi ý nhanh (Quét ảnh / Tủ bếp) khỏi LLM Modal để phản hồi < 5ms.
+        # Bật lại LLM cho suggest_recipe bằng biến môi trường SUGGEST_USE_LLM=true nếu cần.
+        allow_llm = (
+            use_llm
+            if use_llm is not None
+            else (
+                self._explicit_llm
+                or os.getenv("SUGGEST_USE_LLM", "false").strip().lower()
+                in ("1", "true", "yes")
+            )
+        )
+        if allow_llm and self.llm_client.is_configured:
             prompt = build_recipe_suggestion_prompt(user_ingredients, retrieved, query=query)
             try:
                 llm_response = self.llm_client.generate_json(

@@ -57,34 +57,13 @@ class ScanResultHeader extends StatelessWidget {
           child: Row(
             children: <Widget>[
               Text(
-                'Kết quả nhận diện ($count)',
+                'Nguyên liệu tìm thấy ($count)',
                 style: AppTextStyles.heading(
                   color: AppColors.ink,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              if (count > 0) ...<Widget>[
-                const SizedBox(width: 8),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 8,
-                    vertical: 2,
-                  ),
-                  decoration: BoxDecoration(
-                    color: AppColors.primarySoft,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    '$count NL',
-                    style: AppTextStyles.caption(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-              ],
             ],
           ),
         ),
@@ -229,8 +208,8 @@ class ScanIngredientCard extends StatelessWidget {
         ? AppColors.accent
         : AppColors.primary;
     final String badgeText = isManual
-        ? 'Thủ công'
-        : 'AI · ${(item.confidence * 100).toInt()}%';
+        ? 'Tự thêm'
+        : 'Chính xác ${(item.confidence * 100).toInt()}%';
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
@@ -358,7 +337,7 @@ class ScanAddIngredientTile extends StatelessWidget {
               const SizedBox(width: 8),
               Flexible(
                 child: Text(
-                  'Thêm NL',
+                  'Thêm mới',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: AppTextStyles.label(

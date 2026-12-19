@@ -50,7 +50,7 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    'Gợi ý công thức',
+                    'Món ngon gợi ý',
                     style: AppTextStyles.heading(
                       color: AppColors.ink,
                       fontSize: 17.5,
@@ -58,7 +58,7 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Dựa trên ${suggestion.matchedIngredients.length} nguyên liệu bạn có',
+                    'Từ ${suggestion.matchedIngredients.length} nguyên liệu bạn đang có',
                     style: AppTextStyles.caption(
                       color: AppColors.inkSecondary,
                       fontSize: 12,
@@ -67,35 +67,6 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                 ],
               ),
             ),
-            if (suggestion.source != null && suggestion.source!.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
-                  color: suggestion.source!.startsWith('ai_rag')
-                      ? AppColors.primarySoft
-                      : AppColors.accentSoft,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: suggestion.source!.startsWith('ai_rag')
-                        ? AppColors.primaryBorder
-                        : AppColors.accentBorder,
-                  ),
-                ),
-                child: Text(
-                  suggestion.source == 'ai_rag'
-                      ? 'AI RAG'
-                      : suggestion.source == 'ai_rag_deterministic'
-                      ? 'RAG Nội bộ'
-                      : 'Khớp nguyên liệu',
-                  style: AppTextStyles.caption(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: suggestion.source!.startsWith('ai_rag')
-                        ? AppColors.primary
-                        : AppColors.accent,
-                  ),
-                ),
-              ),
           ],
         ),
         const SizedBox(height: 16),

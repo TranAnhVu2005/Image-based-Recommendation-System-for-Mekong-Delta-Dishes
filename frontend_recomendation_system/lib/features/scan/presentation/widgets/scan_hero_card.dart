@@ -40,28 +40,6 @@ class ScanHeroCard extends StatelessWidget {
       imageHeight != null &&
       detections.any((ScanDetection item) => item.hasValidBbox);
 
-  String? get _telemetryLabel {
-    final String rawModel = (modelName ?? '').trim();
-    if (rawModel.isEmpty && inferenceTimeMs == null) {
-      return null;
-    }
-    String modelLabel;
-    switch (rawModel.toLowerCase()) {
-      case 'rfdetr':
-        modelLabel = 'RF-DETR';
-        break;
-      case 'rtdetr':
-        modelLabel = 'RT-DETR';
-        break;
-      default:
-        modelLabel = rawModel.isNotEmpty ? rawModel.toUpperCase() : 'AI Vision';
-    }
-    if (inferenceTimeMs != null) {
-      return '$modelLabel • ${inferenceTimeMs!.round()} ms';
-    }
-    return modelLabel;
-  }
-
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -254,7 +232,7 @@ class ScanHeroCard extends StatelessWidget {
                                           const SizedBox(width: 4),
                                           Text(
                                             showBoundingBoxes
-                                                ? 'Khung AI'
+                                                ? 'Hiện khung'
                                                 : 'Ẩn khung',
                                             style: AppTextStyles.caption(
                                               color: Colors.white,
@@ -286,43 +264,6 @@ class ScanHeroCard extends StatelessWidget {
                                   ),
                                 ),
                         ),
-                        if (_telemetryLabel != null)
-                          Positioned(
-                            left: 10,
-                            bottom: 10,
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 9,
-                                vertical: 5,
-                              ),
-                              decoration: BoxDecoration(
-                                color: const Color(0xB31B140E),
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(
-                                  color: AppColors.surface.withValues(alpha: 0.28),
-                                ),
-                              ),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: <Widget>[
-                                  const Icon(
-                                    Icons.bolt_rounded,
-                                    size: 13,
-                                    color: Color(0xFFE7B889),
-                                  ),
-                                  const SizedBox(width: 4),
-                                  Text(
-                                    _telemetryLabel!,
-                                    style: AppTextStyles.caption(
-                                      color: Colors.white,
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
                       ],
                     ),
             ),
@@ -446,9 +387,9 @@ class ScanActionToolbar extends StatelessWidget {
                       color: Colors.white,
                     ),
                   )
-                : const Icon(Icons.auto_awesome_rounded, size: 18),
+                : const Icon(Icons.restaurant_menu_rounded, size: 18),
             label: Text(
-              isLoading ? 'Đang tìm món...' : 'Gợi ý ($ingredientCount NL)',
+              isLoading ? 'Đang tìm món...' : 'Tìm món ($ingredientCount)',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.label(
@@ -482,7 +423,7 @@ class ScanActionToolbar extends StatelessWidget {
                   )
                 : const Icon(Icons.countertops_outlined, size: 18),
             label: Text(
-              'Lưu tủ',
+              'Lưu tủ bếp',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: AppTextStyles.label(
