@@ -6,11 +6,10 @@ import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
-import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/pantry/data/models/pantry_item.dart';
 import 'package:fe/features/pantry/data/services/pantry_api_service.dart';
+import 'package:fe/features/pantry/presentation/widgets/pantry_add_ingredient_sheet.dart';
 import 'package:fe/features/recipe/recipe.dart';
-import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
@@ -47,7 +46,7 @@ class _PantryScreenState extends State<PantryScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Không tải được dữ liệu tủ lạnh: $e';
+        _error = 'Không tải được dữ liệu tủ bếp: $e';
         _isLoading = false;
       });
     }
@@ -61,7 +60,7 @@ class _PantryScreenState extends State<PantryScreen> {
         _items = _items.where((PantryItem e) => e.id != item.id).toList();
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Đã xóa "${item.displayName}" khỏi tủ lạnh.')),
+        SnackBar(content: Text('Đã xóa "${item.displayName}" khỏi tủ bếp.')),
       );
     } catch (e) {
       if (!mounted) return;
@@ -128,7 +127,7 @@ class _PantryScreenState extends State<PantryScreen> {
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (BuildContext context) => const _AddPantryItemSheet(),
+      builder: (BuildContext context) => const PantryAddIngredientSheet(),
     );
     if (added == true) {
       await _loadPantry();
@@ -216,7 +215,7 @@ class _PantryScreenState extends State<PantryScreen> {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  'Gợi ý món từ tủ lạnh',
+                  'Món nấu được từ tủ bếp',
                   style: AppTextStyles.heading(
                     fontSize: 20,
                     fontWeight: FontWeight.w700,
@@ -240,7 +239,7 @@ class _PantryScreenState extends State<PantryScreen> {
                   const Padding(
                     padding: EdgeInsets.symmetric(vertical: 24),
                     child: Text(
-                      'Chưa tìm thấy món phù hợp với nguyên liệu trong tủ lạnh.',
+                      'Chưa tìm thấy món phù hợp với nguyên liệu trong tủ bếp.',
                       textAlign: TextAlign.center,
                     ),
                   )
@@ -418,39 +417,36 @@ class _PantryScreenState extends State<PantryScreen> {
             child: Column(
               children: <Widget>[
                 SizedBox(
-                  height: 150,
+                  height: 176,
                   width: double.infinity,
                   child: Stack(
                     fit: StackFit.expand,
                     children: <Widget>[
                       Image.asset(
-                        AppAssets.feastBanner,
+                        AppAssets.pantryShelf,
                         fit: BoxFit.cover,
-                        cacheWidth: 960,
+                        alignment: const Alignment(0, -0.05),
+                        cacheWidth: 1080,
+                        filterQuality: FilterQuality.medium,
                         errorBuilder: (_, _, _) => const ColoredBox(
                           color: AppColors.primarySoft,
                         ),
                       ),
-                      const DecoratedBox(
-                        decoration: BoxDecoration(
-                          gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: <Color>[
-                              Color(0x261B140E),
-                              Color(0x9918261C),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const Center(
-                        child: CircleAvatar(
-                          radius: 28,
-                          backgroundColor: Color(0xEDFFFDF9),
-                          child: Icon(
-                            Icons.kitchen_rounded,
-                            size: 28,
-                            color: AppColors.primary,
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 36,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                AppColors.surface.withValues(alpha: 0.0),
+                                AppColors.surface.withValues(alpha: 0.45),
+                              ],
+                            ),
                           ),
                         ),
                       ),
@@ -462,7 +458,7 @@ class _PantryScreenState extends State<PantryScreen> {
                   child: Column(
                     children: <Widget>[
                       Text(
-                        'Tủ lạnh đang trống',
+                        'Tủ bếp đang trống',
                         style: AppTextStyles.heading(
                           fontSize: 19,
                           fontWeight: FontWeight.w700,
@@ -471,7 +467,7 @@ class _PantryScreenState extends State<PantryScreen> {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Thêm các nguyên liệu bạn đang có sẵn để hệ thống gợi ý mâm cơm truyền thống phù hợp ngay lập tức.',
+                        'Thêm nguyên liệu nhà đang có để tìm nhanh mâm cơm ngon mỗi ngày.',
                         textAlign: TextAlign.center,
                         style: AppTextStyles.body(
                           fontSize: 13.5,
@@ -498,57 +494,116 @@ class _PantryScreenState extends State<PantryScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 96),
       children: <Widget>[
-        AppFeastBannerCard(
-          borderRadius: 20,
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: <Widget>[
-              Text(
-                'Đang có ${_items.length} nguyên liệu sẵn trong bếp',
-                style: AppTextStyles.heading(
-                  color: AppColors.surface,
-                  fontSize: 17,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Nhấn bên dưới để hệ thống gợi ý món ăn khớp nhiều nguyên liệu nhất.',
-                style: AppTextStyles.body(
-                  color: AppColors.canvas.withValues(alpha: 0.92),
-                  fontSize: 12.5,
-                ),
-              ),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isSuggesting ? null : _suggestFromPantry,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.surface,
-                    foregroundColor: AppColors.primaryDark,
-                    minimumSize: const Size(0, 44),
-                  ),
-                  icon: _isSuggesting
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.auto_awesome_rounded, size: 18),
-                  label: Text(
-                    _isSuggesting
-                        ? 'Đang tìm món phù hợp...'
-                        : 'Gợi ý món từ tủ lạnh',
-                    style: AppTextStyles.label(
-                      color: AppColors.primaryDark,
-                      fontWeight: FontWeight.w600,
-                    ),
+        Container(
+          decoration: AppDecorations.card(radius: 22),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(22),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                SizedBox(
+                  height: 148,
+                  width: double.infinity,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: <Widget>[
+                      Image.asset(
+                        AppAssets.pantryShelf,
+                        fit: BoxFit.cover,
+                        alignment: const Alignment(0, -0.05),
+                        cacheWidth: 1080,
+                        filterQuality: FilterQuality.medium,
+                        errorBuilder: (_, _, _) => const ColoredBox(
+                          color: AppColors.primarySoft,
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        height: 36,
+                        child: DecoratedBox(
+                          decoration: BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                              colors: <Color>[
+                                AppColors.surface.withValues(alpha: 0.0),
+                                AppColors.surface.withValues(alpha: 0.45),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              ),
-            ],
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        'Đang có ${_items.length} nguyên liệu trong bếp',
+                        style: AppTextStyles.display(
+                          color: AppColors.ink,
+                          fontSize: 18.5,
+                          fontWeight: FontWeight.w700,
+                          height: 1.25,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Lưu sẵn nguyên liệu nhà có để tìm nhanh món nấu được ngay.',
+                        style: AppTextStyles.body(
+                          color: AppColors.inkSecondary,
+                          fontSize: 13,
+                          height: 1.45,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: _isSuggesting ? null : _suggestFromPantry,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.surface,
+                            elevation: 0,
+                            minimumSize: const Size(double.infinity, 46),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                          ),
+                          icon: _isSuggesting
+                              ? const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Icon(
+                                  Icons.restaurant_menu_rounded,
+                                  size: 18,
+                                ),
+                          label: Text(
+                            _isSuggesting
+                                ? 'Đang tìm món phù hợp...'
+                                : 'Tìm món nấu được ngay',
+                            style: AppTextStyles.label(
+                              color: AppColors.surface,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
         const SizedBox(height: 16),
@@ -647,248 +702,6 @@ class _PantryScreenState extends State<PantryScreen> {
           );
         }),
       ],
-    );
-  }
-}
-
-class _AddPantryItemSheet extends StatefulWidget {
-  const _AddPantryItemSheet();
-
-  @override
-  State<_AddPantryItemSheet> createState() => _AddPantryItemSheetState();
-}
-
-class _AddPantryItemSheetState extends State<_AddPantryItemSheet> {
-  final TextEditingController _searchController = TextEditingController();
-  final TextEditingController _quantityController = TextEditingController(
-    text: '500g',
-  );
-
-  bool _loading = true;
-  bool _saving = false;
-  List<IngredientItem> _ingredients = <IngredientItem>[];
-  IngredientItem? _selected;
-
-  static const List<String> _quickQuantities = <String>[
-    '200g',
-    '500g',
-    '1 kg',
-    '2 quả',
-    '1 bó',
-    'Vừa đủ',
-  ];
-
-  @override
-  void initState() {
-    super.initState();
-    _loadInitial();
-  }
-
-  @override
-  void dispose() {
-    _searchController.dispose();
-    _quantityController.dispose();
-    super.dispose();
-  }
-
-  Future<void> _loadInitial() async {
-    setState(() => _loading = true);
-    try {
-      final List<IngredientItem> list =
-          await IngredientApiService.getRandomIngredients(limit: 20);
-      if (!mounted) return;
-      setState(() {
-        _ingredients = list;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _search(String keyword) async {
-    final String clean = keyword.trim();
-    if (clean.isEmpty) {
-      await _loadInitial();
-      return;
-    }
-    setState(() => _loading = true);
-    try {
-      final List<IngredientItem> list =
-          await IngredientApiService.searchIngredients(
-            keyword: clean,
-            limit: 20,
-          );
-      if (!mounted) return;
-      setState(() {
-        _ingredients = list;
-        _loading = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _loading = false);
-    }
-  }
-
-  Future<void> _save() async {
-    if (_selected == null || _saving) return;
-    final String quantity = _quantityController.text.trim();
-    if (quantity.isEmpty) return;
-
-    setState(() => _saving = true);
-    try {
-      await PantryApiService.upsertItem(
-        ingredientId: _selected!.id,
-        quantity: quantity,
-      );
-      if (!mounted) return;
-      Navigator.of(context).pop(true);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _saving = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không lưu được vào tủ lạnh: $e')),
-      );
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final double bottomInset = MediaQuery.of(context).viewInsets.bottom;
-    return Container(
-      margin: const EdgeInsets.only(top: 56),
-      padding: EdgeInsets.fromLTRB(20, 14, 20, 20 + bottomInset),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Center(
-            child: Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: AppColors.border,
-                borderRadius: BorderRadius.circular(999),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Thêm nguyên liệu vào tủ lạnh',
-            style: AppTextStyles.heading(
-              fontSize: 19,
-              fontWeight: FontWeight.w700,
-              color: AppColors.ink,
-            ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _searchController,
-            textInputAction: TextInputAction.search,
-            onSubmitted: _search,
-            onChanged: (String v) {
-              if (v.trim().isEmpty) _loadInitial();
-            },
-            decoration: InputDecoration(
-              hintText: 'Tìm nguyên liệu (vd: Thịt bò, Cà chua, Tôm...)',
-              prefixIcon: const Icon(Icons.search_rounded),
-              suffixIcon: IconButton(
-                icon: const Icon(Icons.arrow_forward_rounded),
-                onPressed: () => _search(_searchController.text),
-              ),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-          const SizedBox(height: 12),
-          SizedBox(
-            height: 190,
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _ingredients.isEmpty
-                ? const Center(child: Text('Không tìm thấy nguyên liệu phù hợp.'))
-                : SingleChildScrollView(
-                    child: Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _ingredients.map((IngredientItem ing) {
-                        final bool isSelected = _selected?.id == ing.id;
-                        return ChoiceChip(
-                          selected: isSelected,
-                          selectedColor: AppColors.primarySoft,
-                          label: Text('${ing.icon} ${ing.name}'),
-                          onSelected: (_) {
-                            setState(() {
-                              _selected = ing;
-                            });
-                          },
-                        );
-                      }).toList(),
-                    ),
-                  ),
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Định lượng',
-            style: AppTextStyles.label(
-              fontSize: 13,
-              fontWeight: FontWeight.w600,
-              color: AppColors.inkSecondary,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: _quickQuantities.map((String q) {
-              return ActionChip(
-                label: Text(q, style: const TextStyle(fontSize: 12)),
-                onPressed: () {
-                  _quantityController.text = q;
-                },
-              );
-            }).toList(),
-          ),
-          const SizedBox(height: 8),
-          TextField(
-            controller: _quantityController,
-            decoration: InputDecoration(
-              hintText: 'Nhập số lượng (vd: 300g, 2 quả...)',
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            width: double.infinity,
-            height: 48,
-            child: ElevatedButton(
-              onPressed: (_selected == null || _saving) ? null : _save,
-              child: _saving
-                  ? const SizedBox(
-                      width: 18,
-                      height: 18,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Text(
-                      _selected == null
-                          ? 'Chọn nguyên liệu ở trên'
-                          : 'Lưu "${_selected!.name}" vào tủ lạnh',
-                    ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 }

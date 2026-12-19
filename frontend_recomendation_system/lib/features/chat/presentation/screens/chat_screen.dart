@@ -39,7 +39,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   // Gợi ý câu hỏi nhanh tự nhiên, thân thiện
   final List<String> _suggestedPrompts = <String>[
-    'Gợi ý món từ tủ lạnh của tôi',
+    'Gợi ý món từ tủ bếp của tôi',
     'Tôi có trứng và cà chua, nấu gì?',
     'Canh chua, canh ngọt giải nhiệt',
     'Món kho đậm đà đưa cơm',

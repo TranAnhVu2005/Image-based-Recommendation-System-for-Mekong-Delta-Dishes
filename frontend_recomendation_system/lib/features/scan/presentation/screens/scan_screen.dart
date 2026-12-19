@@ -601,7 +601,7 @@ class _ScanScreenState extends State<ScanScreen> {
     if (ingredientIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Chưa có nguyên liệu khớp CSDL để lưu vào tủ lạnh.'),
+          content: Text('Chưa có nguyên liệu khớp CSDL để lưu vào tủ bếp.'),
         ),
       );
       return;
@@ -633,8 +633,8 @@ class _ScanScreenState extends State<ScanScreen> {
       SnackBar(
         content: Text(
           savedCount > 0
-              ? 'Đã lưu $savedCount nguyên liệu vào Tủ lạnh!'
-              : 'Không lưu được nguyên liệu vào Tủ lạnh.',
+              ? 'Đã lưu $savedCount nguyên liệu vào Tủ bếp!'
+              : 'Không lưu được nguyên liệu vào Tủ bếp.',
         ),
       ),
     );

@@ -18,9 +18,34 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
+class _HomeDishCategory {
+  const _HomeDishCategory({
+    required this.label,
+    this.search,
+    this.difficulty,
+  });
+
+  final String label;
+  final String? search;
+  final String? difficulty;
+}
+
+const List<_HomeDishCategory> _homeDishCategories = <_HomeDishCategory>[
+  _HomeDishCategory(label: 'Tất cả'),
+  _HomeDishCategory(label: 'Món kho', search: 'kho'),
+  _HomeDishCategory(label: 'Canh', search: 'canh'),
+  _HomeDishCategory(label: 'Món xào', search: 'xào'),
+  _HomeDishCategory(label: 'Món chiên', search: 'chiên'),
+  _HomeDishCategory(label: 'Dễ nấu', difficulty: 'easy'),
+];
+
 class _HomeScreenState extends State<HomeScreen> {
+  final RecipeService _recipeService = const RecipeService();
+
   bool _loading = true;
-  String? _ingredientError;
+  bool _loadingRecipes = false;
+  int _selectedCategoryIndex = 0;
+  String? _recipeError;
 
   List<IngredientItem> _popularIngredients = const <IngredientItem>[];
   List<Recipe> _featuredRecipes = const <Recipe>[];
@@ -53,10 +78,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _goRecipeByIngredient(IngredientItem item) {
-    context.go('/recipe?ingredient=${Uri.encodeComponent(item.name)}');
-  }
-
   @override
   void initState() {
     super.initState();
@@ -67,22 +88,64 @@ class _HomeScreenState extends State<HomeScreen> {
     await _loadHomeData();
   }
 
+  Future<List<Recipe>> _fetchRecipesForCategory(int index) async {
+    final _HomeDishCategory category = _homeDishCategories[index];
+    if (category.search == null && category.difficulty == null) {
+      return RecipeService.getRandomRecipes(limit: 6);
+    }
+    final RecipePage page = await _recipeService.fetchRecipes(
+      page: 1,
+      perPage: 6,
+      search: category.search,
+      difficulty: category.difficulty,
+    );
+    return page.items;
+  }
+
+  Future<void> _selectCategory(int index) async {
+    if (_loadingRecipes || index == _selectedCategoryIndex) return;
+    setState(() {
+      _selectedCategoryIndex = index;
+      _loadingRecipes = true;
+      _recipeError = null;
+    });
+
+    try {
+      final List<Recipe> recipes = await _fetchRecipesForCategory(index);
+      if (!mounted) return;
+      setState(() {
+        _featuredRecipes = recipes;
+        _loadingRecipes = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _loadingRecipes = false;
+        _recipeError = e.toString();
+      });
+    }
+  }
+
   Future<void> _loadHomeData() async {
     setState(() {
       _loading = true;
-      _ingredientError = null;
+      _recipeError = null;
     });
 
     try {
       debugPrint('[Home] Loading data from ${ApiConfig.baseUrl}');
-      final List<dynamic> results =
-          await Future.wait<dynamic>(<Future<dynamic>>[
-            IngredientApiService.getRandomIngredients(
-              limit: 20,
-              datasetOnly: true,
-            ),
-            RecipeService.getRandomRecipes(limit: 4),
-          ]);
+      final Future<List<IngredientItem>> ingredientsFuture =
+          IngredientApiService.getRandomIngredients(
+            limit: 32,
+            datasetOnly: true,
+          ).catchError((_) => <IngredientItem>[]);
+      final Future<List<Recipe>> recipesFuture = _fetchRecipesForCategory(
+        _selectedCategoryIndex,
+      );
+
+      final List<dynamic> results = await Future.wait<dynamic>(
+        <Future<dynamic>>[ingredientsFuture, recipesFuture],
+      );
 
       final List<IngredientItem> rawItems = results[0] as List<IngredientItem>;
       final List<IngredientItem> datasetItems = rawItems
@@ -90,11 +153,10 @@ class _HomeScreenState extends State<HomeScreen> {
             (IngredientItem item) =>
                 IngredientIconUtils.isDatasetIngredient(item.name),
           )
-          .take(12)
           .toList();
       final List<IngredientItem> items = datasetItems.isNotEmpty
           ? datasetItems
-          : rawItems.take(12).toList();
+          : rawItems;
       final List<Recipe> recipes = results[1] as List<Recipe>;
 
       debugPrint(
@@ -112,13 +174,14 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _loading = false;
-        _ingredientError = e.toString();
+        _recipeError = e.toString();
       });
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final bool showSkeleton = _loading || _loadingRecipes;
     return SafeArea(
       top: false,
       child: RefreshIndicator(
@@ -129,22 +192,20 @@ class _HomeScreenState extends State<HomeScreen> {
             _SearchBox(onTap: _openHomeSearch),
             const SizedBox(height: 16),
             _ScanCtaCard(onOpenCamera: () => context.go(AppRoutes.scan)),
-            const SizedBox(height: 22),
-            _SectionTitle(
-              title: 'Nguyên liệu chính',
-              trailingText: 'Đổi gợi ý',
-              onTrailingTap: _loadHomeData,
+            const SizedBox(height: 20),
+            _CategoryFilterRow(
+              categories: _homeDishCategories,
+              selectedIndex: _selectedCategoryIndex,
+              onSelect: _selectCategory,
             ),
-            const SizedBox(height: 12),
-            _buildIngredientsSection(),
-            const SizedBox(height: 24),
+            const SizedBox(height: 18),
             _SectionTitle(
               title: 'Gợi ý hôm nay',
               trailingText: 'Xem thêm',
               onTrailingTap: () => context.go(AppRoutes.recipe),
             ),
             const SizedBox(height: 12),
-            if (_loading)
+            if (showSkeleton)
               ...List<Widget>.generate(
                 3,
                 (_) => const Padding(
@@ -152,7 +213,38 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: _RecipeSkeletonCard(),
                 ),
               )
-            else
+            else if (_recipeError != null)
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.dangerSoft,
+                  border: Border.all(color: AppColors.dangerBorder),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Không tải được danh sách món ăn.',
+                      style: AppTextStyles.label(
+                        color: AppColors.danger,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      _recipeError!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.caption(
+                        color: AppColors.danger,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else ...<Widget>[
               ..._featuredRecipes.map(
                 (Recipe recipe) => Padding(
                   padding: const EdgeInsets.only(bottom: 12),
@@ -164,84 +256,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-            if (!_loading && _featuredRecipes.isEmpty)
-              const _EmptyHint(
-                message: 'Chưa có công thức nổi bật từ hệ thống.',
-              ),
+              if (_featuredRecipes.isEmpty)
+                const _EmptyHint(
+                  message: 'Chưa có công thức phù hợp cho danh mục này.',
+                ),
+            ],
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildIngredientsSection() {
-    if (_loading) {
-      return GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: 8,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          mainAxisSpacing: 10,
-          crossAxisSpacing: 10,
-          childAspectRatio: 0.82,
-        ),
-        itemBuilder: (BuildContext context, int index) =>
-            const _IngredientSkeletonCard(),
-      );
-    }
-
-    if (_ingredientError != null) {
-      return Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.dangerSoft,
-          border: Border.all(color: AppColors.dangerBorder),
-          borderRadius: BorderRadius.circular(16),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            Text(
-              'Không tải được danh sách nguyên liệu.',
-              style: AppTextStyles.label(
-                color: AppColors.danger,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              _ingredientError!,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.caption(
-                color: AppColors.danger,
-                fontSize: 12,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final List<IngredientItem> items = _popularIngredients;
-    if (items.isEmpty) {
-      return const _EmptyHint(message: 'Chưa có nguyên liệu từ hệ thống.');
-    }
-
-    return GridView.builder(
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      itemCount: items.length,
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 4,
-        mainAxisSpacing: 10,
-        crossAxisSpacing: 10,
-        childAspectRatio: 0.82,
-      ),
-      itemBuilder: (_, int index) => _IngredientCard(
-        item: items[index],
-        onTap: () => _goRecipeByIngredient(items[index]),
       ),
     );
   }
@@ -475,55 +496,55 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _IngredientCard extends StatelessWidget {
-  const _IngredientCard({required this.item, required this.onTap});
+class _CategoryFilterRow extends StatelessWidget {
+  const _CategoryFilterRow({
+    required this.categories,
+    required this.selectedIndex,
+    required this.onSelect,
+  });
 
-  final IngredientItem item;
-  final VoidCallback onTap;
+  final List<_HomeDishCategory> categories;
+  final int selectedIndex;
+  final ValueChanged<int> onSelect;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(18),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-          decoration: AppDecorations.card(radius: 18),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(12),
-                ),
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: categories.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 8),
+        itemBuilder: (BuildContext context, int index) {
+          final _HomeDishCategory item = categories[index];
+          final bool selected = index == selectedIndex;
+          return Material(
+            color: selected ? AppColors.primary : AppColors.surface,
+            borderRadius: BorderRadius.circular(999),
+            child: InkWell(
+              onTap: () => onSelect(index),
+              borderRadius: BorderRadius.circular(999),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 alignment: Alignment.center,
-                child: Text(item.icon, style: const TextStyle(fontSize: 22)),
-              ),
-              const SizedBox(height: 6),
-              Flexible(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(999),
+                  border: Border.all(
+                    color: selected ? AppColors.primary : AppColors.border,
+                  ),
+                ),
                 child: Text(
-                  item.name,
-                  textAlign: TextAlign.center,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTextStyles.caption(
-                    color: AppColors.ink,
-                    fontSize: 11.5,
-                    fontWeight: FontWeight.w500,
-                    height: 1.2,
+                  item.label,
+                  style: AppTextStyles.label(
+                    fontSize: 13,
+                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    color: selected ? AppColors.surface : AppColors.ink,
                   ),
                 ),
               ),
-            ],
-          ),
-        ),
+            ),
+          );
+        },
       ),
     );
   }
@@ -870,15 +891,6 @@ class _EmptyHint extends StatelessWidget {
         style: AppTextStyles.body(color: AppColors.inkSecondary),
       ),
     );
-  }
-}
-
-class _IngredientSkeletonCard extends StatelessWidget {
-  const _IngredientSkeletonCard();
-
-  @override
-  Widget build(BuildContext context) {
-    return const _PulseSkeleton(borderRadius: 16, child: SizedBox.expand());
   }
 }
 

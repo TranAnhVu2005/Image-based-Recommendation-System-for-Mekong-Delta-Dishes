@@ -17,7 +17,7 @@ void main() {
       expect(find.text('Trang chủ'), findsOneWidget);
       expect(find.text('Công thức'), findsOneWidget);
       expect(find.text('Quét AI'), findsOneWidget);
-      expect(find.text('Tủ lạnh'), findsAtLeastNWidgets(1));
+      expect(find.text('Tủ bếp'), findsAtLeastNWidgets(1));
       expect(find.text('Chat AI'), findsOneWidget);
 
       // Removed bloat tabs should not exist

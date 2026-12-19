@@ -62,8 +62,7 @@ class AppRoutes {
               backgroundColor: Colors.transparent,
               appBar: AppHeaderBar(
                 title: _titleForIndex(index),
-                leadingIcon: _iconForIndex(index),
-                showBrandLogo: index == 0,
+                showBrandLogo: true,
                 showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
                 onHistoryPressed: () => context.push(historyRecognize),
                 onSettingsPressed: () => context.push(settings),
@@ -115,7 +114,7 @@ class AppRoutes {
               ),
             ],
           ),
-          // Tab 3: Tủ lạnh nguyên liệu
+          // Tab 3: Tủ bếp của tôi
           StatefulShellBranch(
             routes: <RouteBase>[
               GoRoute(
@@ -214,28 +213,11 @@ class AppRoutes {
       case 2:
         return 'Quét nguyên liệu';
       case 3:
-        return 'Tủ lạnh nguyên liệu';
+        return 'Tủ bếp của tôi';
       case 4:
         return 'Trợ lý Bếp Quê';
       default:
         return 'Bếp Quê';
-    }
-  }
-
-  static IconData _iconForIndex(int index) {
-    switch (index) {
-      case 0:
-        return Icons.restaurant_menu_rounded;
-      case 1:
-        return Icons.menu_book_rounded;
-      case 2:
-        return Icons.document_scanner_rounded;
-      case 3:
-        return Icons.kitchen_rounded;
-      case 4:
-        return Icons.auto_awesome_rounded;
-      default:
-        return Icons.restaurant_menu_rounded;
     }
   }
 }

@@ -126,7 +126,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _loadRecipes(reset: true),
           decoration: InputDecoration(
-            hintText: 'Tìm món ăn (vd: Canh chua, Thịt kho...)',
+            hintText: 'Tìm kiếm món ăn...',
             prefixIcon: const Icon(
               Icons.search_rounded,
               color: AppColors.primary,
@@ -153,7 +153,10 @@ class _RecipeScreenState extends State<RecipeScreen> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(18),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.4),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.4,
+              ),
             ),
           ),
         ),
@@ -174,11 +177,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            const Icon(
-              Icons.eco_outlined,
-              size: 16,
-              color: AppColors.primary,
-            ),
+            const Icon(Icons.eco_outlined, size: 16, color: AppColors.primary),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -432,11 +431,6 @@ class _RecipeScreenState extends State<RecipeScreen> {
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          Icon(
-                            Icons.speed_rounded,
-                            size: 13,
-                            color: difficultyFg,
-                          ),
                           const SizedBox(width: 4),
                           Text(
                             difficultyLabel,

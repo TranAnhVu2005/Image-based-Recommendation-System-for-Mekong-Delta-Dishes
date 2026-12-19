@@ -10,4 +10,7 @@ class AppAssets {
 
   /// Ảnh mâm cơm truyền thống dùng cho các hero banner nội dung và fallback ảnh món ăn.
   static const String feastBanner = 'assets/img/banan.jpg';
+
+  /// Ảnh tủ bếp gỗ miền Tây dùng cho màn hình Tủ bếp của tôi.
+  static const String pantryShelf = 'assets/img/shelf.png';
 }

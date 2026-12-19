@@ -37,7 +37,7 @@ class AppBottomNavBar extends StatelessWidget {
     _NavItemData(
       icon: Icons.kitchen_outlined,
       activeIcon: Icons.kitchen_rounded,
-      label: 'Tủ lạnh',
+      label: 'Tủ bếp',
       routeName: '/pantry',
     ),
     _NavItemData(

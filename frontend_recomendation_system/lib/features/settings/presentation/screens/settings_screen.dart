@@ -131,7 +131,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   Expanded(
                     child: SettingsStatPill(
                       icon: Icons.kitchen_rounded,
-                      label: 'Tủ lạnh',
+                      label: 'Tủ bếp',
                       value: _pantryCount?.toString() ?? '—',
                     ),
                   ),
