@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
@@ -62,6 +63,87 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _showCompletionDialog(String recipeName) async {
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: AppColors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(24),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SizedBox(
+                  width: 176,
+                  height: 176,
+                  child: Image.asset(
+                    AppAssets.opopCelebrate,
+                    fit: BoxFit.contain,
+                    cacheWidth: 440,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.celebration_rounded,
+                      size: 64,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Xuất sắc! Hoàn thành món ăn',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.display(
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primaryDark,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Opop chúc bạn thưởng thức "$recipeName" thật ngon miệng nhé!',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: AppColors.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: AppColors.primary,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () => Navigator.of(dialogContext).pop(),
+                    child: Text(
+                      'Thưởng thức thôi!',
+                      style: AppTextStyles.label(
+                        color: Colors.white,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -223,34 +305,39 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: <Widget>[
                             Container(
-                              width: 82,
-                              height: 82,
+                              width: 176,
+                              height: 176,
+                              padding: const EdgeInsets.all(6),
                               decoration: BoxDecoration(
-                                gradient: const LinearGradient(
-                                  colors: <Color>[
-                                    AppColors.primary,
-                                    AppColors.primaryDark,
-                                  ],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(24),
+                                border: Border.all(
+                                  color: AppColors.border,
+                                  width: 1.0,
                                 ),
-                                borderRadius: BorderRadius.circular(999),
-                                boxShadow: const <BoxShadow>[
-                                  BoxShadow(
-                                    color: Color(0x2E2D5A3D),
-                                    blurRadius: 16,
-                                    offset: Offset(0, 8),
-                                  ),
-                                ],
+                                boxShadow: AppDecorations.softShadow,
                               ),
-                              alignment: Alignment.center,
-                              child: Text(
-                                '$displayNumber',
-                                style: AppTextStyles.display(
-                                  color: Colors.white,
-                                  fontSize: 32,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.1,
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 280),
+                                child: Image.asset(
+                                  AppAssets.opopForCookingStep(
+                                    stepNumber: displayNumber,
+                                    totalSteps: total,
+                                  ),
+                                  key: ValueKey<int>(displayNumber),
+                                  fit: BoxFit.contain,
+                                  cacheWidth: 440,
+                                  filterQuality: FilterQuality.medium,
+                                  errorBuilder: (_, _, _) => Center(
+                                    child: Text(
+                                      '$displayNumber',
+                                      style: AppTextStyles.display(
+                                        color: AppColors.primary,
+                                        fontSize: 42,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
@@ -437,15 +524,10 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                           borderRadius: BorderRadius.circular(14),
                         ),
                       ),
-                      onPressed: () {
+                      onPressed: () async {
                         if (_index == total - 1) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text(
-                                'Hoàn thành công thức! Chúc ngon miệng!',
-                              ),
-                            ),
-                          );
+                          await _showCompletionDialog(detail.recipe.name);
+                          if (!context.mounted) return;
 
                           if (context.canPop()) {
                             context.pop();

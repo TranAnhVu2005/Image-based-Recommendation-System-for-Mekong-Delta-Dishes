@@ -215,7 +215,7 @@ class AppRoutes {
       case 3:
         return 'Tủ bếp của tôi';
       case 4:
-        return 'Trợ lý Bếp Quê';
+        return 'Trợ lý Opop';
       default:
         return 'Bếp Quê';
     }

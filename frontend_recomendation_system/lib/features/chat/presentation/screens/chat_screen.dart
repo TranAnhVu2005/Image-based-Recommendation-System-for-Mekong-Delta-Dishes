@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:fe/app/router/app_router.dart';
+import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/chat/data/models/chat_models.dart';
 import 'package:fe/features/chat/data/services/chat_service.dart';
 import 'package:fe/features/chat/presentation/widgets/chat_message_bubble.dart';
-import 'package:fe/shared/widgets/app_screen_background.dart';
 
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
@@ -500,43 +500,48 @@ class _ChatScreenState extends State<ChatScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            AppFeastBannerCard(
-              borderRadius: 22,
-              padding: const EdgeInsets.all(20),
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+              decoration: AppDecorations.card(
+                radius: 24,
+                borderColor: AppColors.primaryBorder,
+              ),
               child: Column(
                 children: <Widget>[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.2),
-                      borderRadius: BorderRadius.circular(16),
-                      border: Border.all(
-                        color: Colors.white.withValues(alpha: 0.35),
+                  SizedBox(
+                    width: 184,
+                    height: 184,
+                    child: Image.asset(
+                      AppAssets.opopWelcome,
+                      fit: BoxFit.contain,
+                      cacheWidth: 420,
+                      filterQuality: FilterQuality.medium,
+                      errorBuilder: (_, _, _) => const Icon(
+                        Icons.restaurant_menu_rounded,
+                        size: 64,
+                        color: AppColors.primary,
                       ),
                     ),
-                    child: const Icon(
-                      Icons.restaurant_menu_rounded,
-                      size: 32,
-                      color: Colors.white,
-                    ),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                   Text(
-                    'Trợ lý Bếp Quê',
+                    'Chào bạn, mình là Opop!',
+                    textAlign: TextAlign.center,
                     style: AppTextStyles.display(
                       fontSize: 21,
                       fontWeight: FontWeight.w700,
-                      color: AppColors.surface,
+                      color: AppColors.primaryDark,
                     ),
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Hỏi mình về công thức truyền thống, cách kết hợp nguyên liệu có sẵn hoặc lên thực đơn cho bữa cơm gia đình nhé!',
+                    'Hỏi Opop cách nấu món ngon, gợi ý từ tủ bếp hay lên thực đơn bữa cơm hôm nay nhé!',
                     textAlign: TextAlign.center,
                     style: AppTextStyles.body(
-                      fontSize: 13,
+                      fontSize: 13.5,
                       height: 1.5,
-                      color: AppColors.canvas.withValues(alpha: 0.94),
+                      color: AppColors.inkSecondary,
                     ),
                   ),
                 ],
@@ -589,37 +594,66 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildTypingIndicator() {
-    return Align(
-      alignment: Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-        decoration: AppDecorations.card(
-          radius: 16,
-          borderColor: AppColors.primaryBorder,
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: <Widget>[
-            const SizedBox(
-              width: 15,
-              height: 15,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Container(
+            width: 42,
+            height: 42,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.primaryBorder, width: 1.2),
+              boxShadow: AppDecorations.softShadow,
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                AppAssets.opopThinking,
+                fit: BoxFit.cover,
+                cacheWidth: 120,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.restaurant_menu_rounded,
+                  size: 18,
+                  color: AppColors.primary,
+                ),
               ),
             ),
-            const SizedBox(width: 10),
-            Text(
-              'Bếp Quê đang tư vấn...',
-              style: AppTextStyles.label(
-                color: AppColors.primary,
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-              ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            decoration: AppDecorations.card(
+              radius: 16,
+              borderColor: AppColors.primaryBorder,
             ),
-          ],
-        ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                const SizedBox(
+                  width: 15,
+                  height: 15,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    valueColor: AlwaysStoppedAnimation<Color>(
+                      AppColors.primary,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Text(
+                  'Opop đang suy nghĩ món ngon...',
+                  style: AppTextStyles.label(
+                    color: AppColors.primary,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -651,7 +685,7 @@ class _ChatScreenState extends State<ChatScreen> {
               minLines: 1,
               maxLines: 4,
               decoration: InputDecoration(
-                hintText: 'Hỏi về công thức, nguyên liệu...',
+                hintText: 'Hỏi Opop hôm nay nấu gì...',
                 hintStyle: AppTextStyles.body(color: AppColors.inkMuted),
                 filled: true,
                 fillColor: AppColors.canvas,

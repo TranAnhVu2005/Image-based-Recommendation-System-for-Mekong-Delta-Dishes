@@ -480,7 +480,7 @@ class ScanActionToolbar extends StatelessWidget {
                     height: 15,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.kitchen_outlined, size: 18),
+                : const Icon(Icons.countertops_outlined, size: 18),
             label: Text(
               'Lưu tủ',
               maxLines: 1,

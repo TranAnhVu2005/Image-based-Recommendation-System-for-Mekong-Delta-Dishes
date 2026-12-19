@@ -35,8 +35,8 @@ class AppBottomNavBar extends StatelessWidget {
       routeName: '/scan',
     ),
     _NavItemData(
-      icon: Icons.kitchen_outlined,
-      activeIcon: Icons.kitchen_rounded,
+      icon: Icons.countertops_outlined,
+      activeIcon: Icons.countertops_rounded,
       label: 'Tủ bếp',
       routeName: '/pantry',
     ),

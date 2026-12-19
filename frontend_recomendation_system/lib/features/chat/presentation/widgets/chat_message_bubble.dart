@@ -19,110 +19,183 @@ class ChatMessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bool isUser = message.isUser;
-
-    return Align(
-      alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        constraints: BoxConstraints(
-          maxWidth: MediaQuery.of(context).size.width * 0.86,
-        ),
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
-        decoration: BoxDecoration(
-          color: isUser ? AppColors.primary : AppColors.surface,
-          border: isUser
-              ? null
-              : Border.all(color: AppColors.border, width: 0.9),
-          boxShadow: AppDecorations.softShadow,
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(isUser ? 18 : 4),
-            bottomRight: Radius.circular(isUser ? 4 : 18),
+    if (isUser) {
+      return Align(
+        alignment: Alignment.centerRight,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 10),
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.of(context).size.width * 0.84,
+          ),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+          decoration: BoxDecoration(
+            color: AppColors.primary,
+            boxShadow: AppDecorations.softShadow,
+            borderRadius: const BorderRadius.only(
+              topLeft: Radius.circular(18),
+              topRight: Radius.circular(18),
+              bottomLeft: Radius.circular(18),
+              bottomRight: Radius.circular(4),
+            ),
+          ),
+          child: Text(
+            message.content,
+            style: AppTextStyles.body(
+              color: Colors.white,
+              fontSize: 14.5,
+              height: 1.45,
+            ),
           ),
         ),
-        child: isUser
-            ? Text(
-                message.content,
-                style: AppTextStyles.body(
-                  color: Colors.white,
-                  fontSize: 14.5,
-                  height: 1.45,
+      );
+    }
+
+    final String opopAvatar = message.suggestedRecipes.isNotEmpty
+        ? AppAssets.opopCelebrate
+        : AppAssets.opopWelcome;
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: <Widget>[
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: AppColors.surface,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.primaryBorder, width: 1.1),
+              boxShadow: AppDecorations.softShadow,
+            ),
+            child: ClipOval(
+              child: Image.asset(
+                opopAvatar,
+                fit: BoxFit.cover,
+                cacheWidth: 100,
+                errorBuilder: (_, _, _) => const Icon(
+                  Icons.restaurant_menu_rounded,
+                  size: 16,
+                  color: AppColors.primary,
                 ),
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: <Widget>[
-                  MarkdownBody(
-                    data: message.content,
-                    styleSheet: MarkdownStyleSheet(
-                      p: AppTextStyles.body(
-                        color: AppColors.ink,
-                        fontSize: 14.5,
-                        height: 1.55,
-                      ),
-                      strong: AppTextStyles.body(
-                        color: AppColors.primaryDark,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      em: AppTextStyles.body(
-                        color: AppColors.inkSecondary,
-                        fontSize: 14.5,
-                        fontStyle: FontStyle.italic,
-                      ),
-                      listBullet: AppTextStyles.body(
-                        color: AppColors.primary,
-                        fontSize: 14.5,
-                      ),
-                      h1: AppTextStyles.heading(
-                        color: AppColors.primaryDark,
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      h2: AppTextStyles.heading(
-                        color: AppColors.primary,
-                        fontSize: 16.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                      h3: AppTextStyles.heading(
-                        color: AppColors.primary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      code: AppTextStyles.caption(
-                        color: AppColors.primaryDark,
-                        fontSize: 13,
-                      ),
-                      codeblockDecoration: BoxDecoration(
-                        color: AppColors.primarySoft,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                    ),
-                    selectable: true,
-                  ),
-                  if (message.suggestedRecipes.isNotEmpty) ...<Widget>[
-                    const SizedBox(height: 12),
-                    const Divider(
-                      color: AppColors.border,
-                      height: 1,
-                      thickness: 1,
-                    ),
-                    const SizedBox(height: 10),
-                    if (message.suggestedRecipes.length == 1)
-                      _SingleRecipeHeroCard(
-                        recipe: message.suggestedRecipes.first,
-                        onTap: () => onRecipeTap(message.suggestedRecipes.first),
-                      )
-                    else
-                      _MultipleRecipesSection(
-                        recipes: message.suggestedRecipes,
-                        onRecipeTap: onRecipeTap,
-                      ),
-                  ],
-                ],
               ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Flexible(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 3),
+                  child: Text(
+                    'Opop',
+                    style: AppTextStyles.caption(
+                      color: AppColors.primary,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                Container(
+                  constraints: BoxConstraints(
+                    maxWidth: MediaQuery.of(context).size.width * 0.78,
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 11,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    border: Border.all(color: AppColors.border, width: 0.9),
+                    boxShadow: AppDecorations.softShadow,
+                    borderRadius: const BorderRadius.only(
+                      topLeft: Radius.circular(18),
+                      topRight: Radius.circular(18),
+                      bottomLeft: Radius.circular(4),
+                      bottomRight: Radius.circular(18),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      MarkdownBody(
+                        data: message.content,
+                        styleSheet: MarkdownStyleSheet(
+                          p: AppTextStyles.body(
+                            color: AppColors.ink,
+                            fontSize: 14.5,
+                            height: 1.55,
+                          ),
+                          strong: AppTextStyles.body(
+                            color: AppColors.primaryDark,
+                            fontSize: 14.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          em: AppTextStyles.body(
+                            color: AppColors.inkSecondary,
+                            fontSize: 14.5,
+                            fontStyle: FontStyle.italic,
+                          ),
+                          listBullet: AppTextStyles.body(
+                            color: AppColors.primary,
+                            fontSize: 14.5,
+                          ),
+                          h1: AppTextStyles.heading(
+                            color: AppColors.primaryDark,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          h2: AppTextStyles.heading(
+                            color: AppColors.primary,
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                          h3: AppTextStyles.heading(
+                            color: AppColors.primary,
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          code: AppTextStyles.caption(
+                            color: AppColors.primaryDark,
+                            fontSize: 13,
+                          ),
+                          codeblockDecoration: BoxDecoration(
+                            color: AppColors.primarySoft,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                        selectable: true,
+                      ),
+                      if (message.suggestedRecipes.isNotEmpty) ...<Widget>[
+                        const SizedBox(height: 12),
+                        const Divider(
+                          color: AppColors.border,
+                          height: 1,
+                          thickness: 1,
+                        ),
+                        const SizedBox(height: 10),
+                        if (message.suggestedRecipes.length == 1)
+                          _SingleRecipeHeroCard(
+                            recipe: message.suggestedRecipes.first,
+                            onTap: () =>
+                                onRecipeTap(message.suggestedRecipes.first),
+                          )
+                        else
+                          _MultipleRecipesSection(
+                            recipes: message.suggestedRecipes,
+                            onRecipeTap: onRecipeTap,
+                          ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
