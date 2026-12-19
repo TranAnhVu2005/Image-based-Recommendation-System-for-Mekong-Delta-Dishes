@@ -7,7 +7,6 @@ import 'package:fe/features/home/home.dart';
 import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/recipe.dart';
 import 'package:fe/features/scan/scan.dart';
-import 'package:fe/features/settings/settings.dart';
 import 'package:fe/shared/widgets/app_bottom_nav_bar.dart';
 import 'package:fe/shared/widgets/app_header_bar.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
@@ -18,7 +17,6 @@ class AppRoutes {
   static const String scan = '/scan';
   static const String pantry = '/pantry';
   static const String chat = '/chat';
-  static const String settings = '/settings';
   static const String detailRecipeBase = '/detail-recipe';
   static const String detailRecipe = '/detail-recipe/:recipeId';
   static const String detailStepBase = '/detail-step';
@@ -66,7 +64,6 @@ class AppRoutes {
                     showBrandLogo: true,
                     showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
                     onHistoryPressed: () => context.push(historyRecognize),
-                    onSettingsPressed: () => context.push(settings),
                   ),
                   body: navigationShell,
                   bottomNavigationBar: AppBottomNavBar(
@@ -141,12 +138,6 @@ class AppRoutes {
       // Redirect các đường dẫn legacy để không gãy deep-link
       GoRoute(path: '/search', redirect: (_, _) => scan),
       GoRoute(path: '/favorites', redirect: (_, _) => chat),
-      GoRoute(path: '/profile', redirect: (_, _) => settings),
-      GoRoute(
-        path: settings,
-        builder: (BuildContext context, GoRouterState state) =>
-            const SettingsScreen(),
-      ),
       GoRoute(
         path: detailRecipe,
         builder: (BuildContext context, GoRouterState state) {
@@ -184,7 +175,6 @@ class AppRoutes {
           appBar: const AppHeaderBar(
             title: 'Không tìm thấy trang',
             showBackButton: true,
-            showSettingsAction: false,
           ),
           body: Center(
             child: ElevatedButton(

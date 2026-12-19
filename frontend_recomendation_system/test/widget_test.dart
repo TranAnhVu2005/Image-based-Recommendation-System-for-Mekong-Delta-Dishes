@@ -16,12 +16,13 @@ void main() {
       // Streamlined 5 core bottom tabs
       expect(find.text('Trang chủ'), findsOneWidget);
       expect(find.text('Công thức'), findsOneWidget);
-      expect(find.text('Quét AI'), findsOneWidget);
+      expect(find.text('Quét ảnh'), findsOneWidget);
       expect(find.text('Tủ bếp'), findsAtLeastNWidgets(1));
-      expect(find.text('Chat AI'), findsOneWidget);
+      expect(find.text('Chatbox'), findsOneWidget);
 
-      // Removed bloat tabs should not exist
+      // Removed bloat tabs / settings button should not exist
       expect(find.text('Hồ sơ'), findsNothing);
+      expect(find.byIcon(Icons.settings_outlined), findsNothing);
     },
   );
 }

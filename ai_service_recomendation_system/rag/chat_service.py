@@ -166,7 +166,7 @@ def _build_structured_recipe_markdown(
     extra_names = [r["recipe"]["name"] for r in retrieved[1:3] if r.get("recipe", {}).get("name")]
     extra_section = ""
     if extra_names:
-        extra_section = "\n\n### Opop gợi ý thêm cho bạn\n" + "\n".join(f"- {n}" for n in extra_names)
+        extra_section = "\n\n### Gợi ý thêm\n" + "\n".join(f"- {n}" for n in extra_names)
 
     return (
         f"## 🍳 {recipe.get('name', 'Món gợi ý')}\n\n"
@@ -291,7 +291,7 @@ class ChatService:
             messages.append(
                 {
                     "role": "system",
-                    "content": f"Nguyên liệu hiện có trong tủ lạnh người dùng: {', '.join(user_pantry)}",
+                    "content": f"Nguyên liệu hiện có trong tủ bếp người dùng: {', '.join(user_pantry)}",
                 }
             )
         for msg in conversation["messages"][-10:]:
@@ -302,17 +302,17 @@ class ChatService:
         if user_pantry:
             pantry_str = ", ".join(user_pantry[:8])
             return (
-                f"Chào bạn! 👋 Trong tủ lạnh của bạn hiện có: **{pantry_str}**.\n\n"
-                "Hãy hỏi mình ví dụ: *\"Gợi ý món từ tủ lạnh của tôi\"* hoặc "
-                "*\"Tôi có trứng và cà chua, nấu gì ngon?\"* để mình tra cứu từ 96 công thức truyền thống nhé!"
+                f"Chào bạn! 👋 Trong tủ bếp của bạn hiện có: **{pantry_str}**.\n\n"
+                "Hãy hỏi Opop ví dụ: *\"Trong tủ bếp nhà mình nấu được món gì ngon?\"* hoặc "
+                "*\"Nhà còn trứng với cà chua, nấu gì bây giờ?\"* nhé!"
             )
         return (
-            "Xin chào! 👋 Mình là **Trợ lý Bếp Quê**.\n\n"
-            "Mình có thể gợi ý món ngon từ **96 công thức Việt Nam & ĐBSCL** dựa trên nguyên liệu bạn đang có. "
+            "Xin chào! 👋 Mình là **Opop** — trợ lý bếp núc của Bếp Quê.\n\n"
+            "Mình có thể gợi ý món ngon từ **96 công thức truyền thống ĐBSCL** dựa trên nguyên liệu bạn đang có. "
             "Bạn hãy thử hỏi:\n"
-            "- *\"Tôi có thịt bò và hành tây, nấu gì ngon?\"*\n"
-            "- *\"Cách làm canh chua cá hoặc canh mây cà chua\"*\n"
-            "- *\"Gợi ý món từ tủ lạnh của tôi\"*"
+            "- *\"Nhà còn thịt bò với hành tây, nấu gì ngon?\"*\n"
+            "- *\"Chỉ mình món canh mát cho bữa trưa với!\"*\n"
+            "- *\"Trong tủ bếp nhà mình nấu được món gì ngon?\"*"
         )
 
     def chat(

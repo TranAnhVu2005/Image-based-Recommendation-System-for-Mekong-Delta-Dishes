@@ -37,13 +37,13 @@ class _ChatScreenState extends State<ChatScreen> {
   String _streamingFullContent = '';
   int _streamingVisibleLength = 0;
 
-  // Gợi ý câu hỏi nhanh tự nhiên, thân thiện
+  // Gợi ý câu hỏi nhanh tự nhiên, gần gũi với Opop
   final List<String> _suggestedPrompts = <String>[
-    'Gợi ý món từ tủ bếp của tôi',
-    'Tôi có trứng và cà chua, nấu gì?',
-    'Canh chua, canh ngọt giải nhiệt',
-    'Món kho đậm đà đưa cơm',
-    'Thực đơn nhanh 20 phút cho bữa tối',
+    'Trong tủ bếp nhà mình nấu được món gì ngon?',
+    'Nhà còn trứng với cà chua, nấu gì bây giờ?',
+    'Chỉ mình món canh mát cho bữa trưa với!',
+    'Hôm nay thèm món kho, Opop gợi ý giúp nhé',
+    'Có món nào dễ nấu, làm nhanh cho bữa tối không?',
   ];
 
   @override
@@ -549,7 +549,7 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
             const SizedBox(height: 20),
             Text(
-              'Gợi ý câu hỏi nhanh:',
+              'Thử hỏi Opop nhé:',
               style: AppTextStyles.caption(
                 fontSize: 12.5,
                 fontWeight: FontWeight.w600,

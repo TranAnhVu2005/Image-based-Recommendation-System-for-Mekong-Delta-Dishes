@@ -11,8 +11,6 @@ Sau khi deploy, copy URL `.../chat` vào `ai_service_recomendation_system/.env`:
     QWEN_MODEL=bep-que-qwen25-7b-q4_k_m
 """
 
-from __future__ import annotations
-
 import os
 import time
 from pathlib import Path
@@ -164,16 +162,9 @@ class QwenLLMServer:
 
     @modal.asgi_app()
     def web(self):
-        from fastapi import FastAPI, HTTPException
-        from pydantic import BaseModel
+        from fastapi import FastAPI, HTTPException, Request
 
         web_app = FastAPI(title="Bep Que Qwen2.5-7B Modal LLM")
-
-        class ChatPayload(BaseModel):
-            message: Optional[str] = None
-            messages: Optional[List[Dict[str, str]]] = None
-            temperature: float = 0.3
-            max_new_tokens: int = 1024
 
         @web_app.get("/health")
         def health() -> Dict[str, Any]:
@@ -185,28 +176,49 @@ class QwenLLMServer:
             }
 
         @web_app.post("/chat")
-        def chat(payload: ChatPayload) -> Dict[str, Any]:
+        async def chat(request: Request) -> Dict[str, Any]:
+            try:
+                data = await request.json()
+            except Exception as exc:
+                raise HTTPException(
+                    status_code=400, detail=f"Invalid JSON body: {exc}"
+                ) from exc
+
+            if not isinstance(data, dict):
+                raise HTTPException(
+                    status_code=400, detail="JSON body must be an object."
+                )
+
             msgs: List[Dict[str, str]] = []
-            if payload.messages:
+            raw_messages = data.get("messages")
+            raw_message = data.get("message")
+            if isinstance(raw_messages, list) and raw_messages:
                 msgs = [
                     {
                         "role": str(m.get("role", "user")),
                         "content": str(m.get("content", "")),
                     }
-                    for m in payload.messages
-                    if m.get("content")
+                    for m in raw_messages
+                    if isinstance(m, dict) and m.get("content")
                 ]
-            elif payload.message:
-                msgs = _parse_flattened_prompt(payload.message)
+            elif isinstance(raw_message, str) and raw_message.strip():
+                msgs = _parse_flattened_prompt(raw_message)
 
             if not msgs:
                 raise HTTPException(
                     status_code=400, detail="Missing 'message' or 'messages'."
                 )
-            return self._chat(
+
+            temperature = float(data.get("temperature", 0.3))
+            max_new_tokens = int(data.get("max_new_tokens", 1024))
+            res = self._chat(
                 msgs,
-                temperature=payload.temperature,
-                max_new_tokens=payload.max_new_tokens,
+                temperature=temperature,
+                max_new_tokens=max_new_tokens,
             )
+            print(
+                f"[ServeLLM] /chat OK ({res['latency_ms']}ms, {len(res['reply'])} chars)"
+            )
+            return res
 
         return web_app

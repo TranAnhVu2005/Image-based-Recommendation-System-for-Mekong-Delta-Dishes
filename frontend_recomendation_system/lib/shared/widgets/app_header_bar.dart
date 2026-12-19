@@ -14,22 +14,18 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
     this.leadingIcon = Icons.restaurant_menu_rounded,
     this.showBrandLogo = false,
     this.showBackButton = false,
-    this.showSettingsAction = true,
     this.showHistoryAction = false,
     this.onBackPressed,
     this.onHistoryPressed,
-    this.onSettingsPressed,
   });
 
   final String title;
   final IconData leadingIcon;
   final bool showBrandLogo;
   final bool showBackButton;
-  final bool showSettingsAction;
   final bool showHistoryAction;
   final VoidCallback? onBackPressed;
   final VoidCallback? onHistoryPressed;
-  final VoidCallback? onSettingsPressed;
 
   @override
   Size get preferredSize => const Size.fromHeight(72);
@@ -143,15 +139,6 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                     onPressed:
                         onHistoryPressed ??
                         () => context.push('/history-recognize'),
-                  ),
-                ],
-                if (showSettingsAction) ...<Widget>[
-                  const SizedBox(width: 8),
-                  _HeaderIconButton(
-                    tooltip: 'Cài đặt',
-                    icon: Icons.settings_outlined,
-                    onPressed:
-                        onSettingsPressed ?? () => context.push('/settings'),
                   ),
                 ],
               ],

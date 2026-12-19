@@ -85,7 +85,6 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
         appBar: AppHeaderBar(
           title: 'Lịch sử nhận diện',
           showBackButton: true,
-          showSettingsAction: false,
           onBackPressed: () {
             if (context.canPop()) {
               context.pop();
