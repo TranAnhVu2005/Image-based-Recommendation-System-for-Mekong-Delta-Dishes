@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
@@ -14,6 +13,7 @@ import 'package:fe/features/recipe/recipe.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/data/services/scan_api_service.dart';
 import 'package:fe/features/scan/data/services/scan_local_storage_service.dart';
+import 'package:fe/features/scan/presentation/screens/in_app_camera_screen.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_hero_card.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_ingredient_widgets.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_recipe_suggestion_section.dart';
@@ -44,15 +44,57 @@ class _ScanScreenState extends State<ScanScreen> {
   int? _lastImageHeight;
   bool _showBoundingBoxes = true;
 
+  @override
+  void initState() {
+    super.initState();
+    _recoverLostCameraData();
+  }
+
+  /// Khôi phục ảnh nếu Android tạm thu hồi Activity khi mở ứng dụng Camera ngoài.
+  Future<void> _recoverLostCameraData() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) return;
+    try {
+      final LostDataResponse response = await _imagePicker.retrieveLostData();
+      if (response.isEmpty || !mounted) return;
+      final XFile? file = response.file;
+      if (file != null) {
+        final Uint8List imageBytes = await file.readAsBytes();
+        await _submitScan(imageBytes: imageBytes, fileName: file.name);
+      } else if (response.exception != null) {
+        setState(() {
+          _scanError =
+              'Không thể khôi phục ảnh từ camera: ${response.exception!.message ?? response.exception!.code}';
+        });
+      }
+    } catch (e) {
+      debugPrint('[ScanScreen] retrieveLostData failed: $e');
+    }
+  }
+
   Future<void> _scanWithSystemCamera() async {
     if (_isScanning) return;
 
     try {
-      final XFile? image = await _imagePicker.pickImage(
-        source: ImageSource.camera,
-        imageQuality: 88,
-        maxWidth: 1920,
-      );
+      XFile? image;
+      final bool useInAppCamera =
+          !kIsWeb &&
+          (defaultTargetPlatform == TargetPlatform.android ||
+              defaultTargetPlatform == TargetPlatform.iOS);
+      if (useInAppCamera) {
+        image = await Navigator.of(context, rootNavigator: true).push<XFile>(
+          MaterialPageRoute<XFile>(
+            builder: (_) => const InAppCameraScreen(),
+          ),
+        );
+      } else {
+        image = await _imagePicker.pickImage(
+          source: ImageSource.camera,
+          preferredCameraDevice: CameraDevice.rear,
+          imageQuality: 85,
+          maxWidth: 1280,
+          maxHeight: 1280,
+        );
+      }
 
       if (image == null) return;
 
@@ -61,7 +103,7 @@ class _ScanScreenState extends State<ScanScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _scanError = 'Không thể mở camera hệ thống: $e';
+        _scanError = 'Không thể mở camera: $e';
       });
     }
   }
