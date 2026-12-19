@@ -358,7 +358,7 @@ class _MultipleRecipesSection extends StatelessWidget {
             const SizedBox(width: 6),
             Expanded(
               child: Text(
-                'Món ăn gợi ý từ CSDL (${recipes.length} món):',
+                'Món ngon Opop gợi ý (${recipes.length} món):',
                 style: AppTextStyles.label(
                   fontSize: 13,
                   fontWeight: FontWeight.w700,

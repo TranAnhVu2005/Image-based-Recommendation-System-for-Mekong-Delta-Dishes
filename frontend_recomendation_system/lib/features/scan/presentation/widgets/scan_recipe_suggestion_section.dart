@@ -86,7 +86,7 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
                       ? 'AI RAG'
                       : suggestion.source == 'ai_rag_deterministic'
                       ? 'RAG Nội bộ'
-                      : 'Khớp CSDL',
+                      : 'Khớp nguyên liệu',
                   style: AppTextStyles.caption(
                     fontSize: 11,
                     fontWeight: FontWeight.w700,

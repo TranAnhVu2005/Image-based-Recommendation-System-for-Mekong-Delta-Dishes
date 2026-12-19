@@ -86,7 +86,7 @@ class RAGService:
             return {
                 "best_recipe": None,
                 "recipe_id": None,
-                "reason": "Cơ sở dữ liệu 96 món ăn hiện chưa có công thức phù hợp với nguyên liệu của bạn.",
+                "reason": "Bếp Quê hiện chưa có công thức phù hợp với nguyên liệu của bạn.",
                 "image_url": None,
                 "cook_time_minutes": None,
                 "difficulty": None,
@@ -164,7 +164,7 @@ class RAGService:
             "recipe_id": recipe["id"],
             "reason": (
                 f"Khớp {len(top_match['matched_ingredients'])}/{len(recipe.get('ingredients', []))} "
-                f"nguyên liệu từ cơ sở dữ liệu."
+                f"nguyên liệu trong công thức."
             ),
             "image_url": recipe.get("image_url") or None,
             "cook_time_minutes": recipe.get("cook_time_minutes"),

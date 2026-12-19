@@ -51,36 +51,37 @@ class AppRoutes {
     initialLocation: home,
     routes: <RouteBase>[
       StatefulShellRoute.indexedStack(
-        builder: (
-          BuildContext context,
-          GoRouterState state,
-          StatefulNavigationShell navigationShell,
-        ) {
-          final int index = navigationShell.currentIndex;
-          return AppScreenBackground(
-            child: Scaffold(
-              backgroundColor: Colors.transparent,
-              appBar: AppHeaderBar(
-                title: _titleForIndex(index),
-                showBrandLogo: true,
-                showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
-                onHistoryPressed: () => context.push(historyRecognize),
-                onSettingsPressed: () => context.push(settings),
-              ),
-              body: navigationShell,
-              bottomNavigationBar: AppBottomNavBar(
-                currentIndex: index,
-                onTapIndex: (int targetIndex) {
-                  navigationShell.goBranch(
-                    targetIndex,
-                    initialLocation:
-                        targetIndex == navigationShell.currentIndex,
-                  );
-                },
-              ),
-            ),
-          );
-        },
+        builder:
+            (
+              BuildContext context,
+              GoRouterState state,
+              StatefulNavigationShell navigationShell,
+            ) {
+              final int index = navigationShell.currentIndex;
+              return AppScreenBackground(
+                child: Scaffold(
+                  backgroundColor: Colors.transparent,
+                  appBar: AppHeaderBar(
+                    title: _titleForIndex(index),
+                    showBrandLogo: true,
+                    showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
+                    onHistoryPressed: () => context.push(historyRecognize),
+                    onSettingsPressed: () => context.push(settings),
+                  ),
+                  body: navigationShell,
+                  bottomNavigationBar: AppBottomNavBar(
+                    currentIndex: index,
+                    onTapIndex: (int targetIndex) {
+                      navigationShell.goBranch(
+                        targetIndex,
+                        initialLocation:
+                            targetIndex == navigationShell.currentIndex,
+                      );
+                    },
+                  ),
+                ),
+              );
+            },
         branches: <StatefulShellBranch>[
           // Tab 0: Trang chủ
           StatefulShellBranch(
@@ -99,7 +100,8 @@ class AppRoutes {
                 path: recipe,
                 builder: (BuildContext context, GoRouterState state) =>
                     RecipeScreen(
-                      initialIngredient: state.uri.queryParameters['ingredient'],
+                      initialIngredient:
+                          state.uri.queryParameters['ingredient'],
                     ),
               ),
             ],
@@ -137,18 +139,9 @@ class AppRoutes {
         ],
       ),
       // Redirect các đường dẫn legacy để không gãy deep-link
-      GoRoute(
-        path: '/search',
-        redirect: (_, _) => scan,
-      ),
-      GoRoute(
-        path: '/favorites',
-        redirect: (_, _) => chat,
-      ),
-      GoRoute(
-        path: '/profile',
-        redirect: (_, _) => settings,
-      ),
+      GoRoute(path: '/search', redirect: (_, _) => scan),
+      GoRoute(path: '/favorites', redirect: (_, _) => chat),
+      GoRoute(path: '/profile', redirect: (_, _) => settings),
       GoRoute(
         path: settings,
         builder: (BuildContext context, GoRouterState state) =>
@@ -215,7 +208,7 @@ class AppRoutes {
       case 3:
         return 'Tủ bếp của tôi';
       case 4:
-        return 'Trợ lý Opop';
+        return 'Opop';
       default:
         return 'Bếp Quê';
     }

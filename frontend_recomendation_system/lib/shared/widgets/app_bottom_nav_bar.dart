@@ -31,7 +31,7 @@ class AppBottomNavBar extends StatelessWidget {
     _NavItemData(
       icon: Icons.camera_alt_outlined,
       activeIcon: Icons.camera_alt_rounded,
-      label: 'Quét AI',
+      label: 'Quét ảnh',
       routeName: '/scan',
     ),
     _NavItemData(
@@ -43,7 +43,7 @@ class AppBottomNavBar extends StatelessWidget {
     _NavItemData(
       icon: Icons.chat_bubble_outline_rounded,
       activeIcon: Icons.chat_bubble_rounded,
-      label: 'Chat AI',
+      label: 'Chatbox',
       routeName: '/chat',
     ),
   ];
@@ -53,7 +53,9 @@ class AppBottomNavBar extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: AppColors.surface.withValues(alpha: 0.98),
-        border: const Border(top: BorderSide(color: AppColors.border, width: 0.9)),
+        border: const Border(
+          top: BorderSide(color: AppColors.border, width: 0.9),
+        ),
         boxShadow: const <BoxShadow>[
           BoxShadow(
             color: Color(0x143D2B1F),
@@ -130,7 +132,9 @@ class _CenterScanNavItem extends StatelessWidget {
                 : null,
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: AppColors.primary.withValues(alpha: isActive ? 0.34 : 0.22),
+                color: AppColors.primary.withValues(
+                  alpha: isActive ? 0.34 : 0.22,
+                ),
                 blurRadius: isActive ? 12 : 8,
                 offset: const Offset(0, 3),
               ),

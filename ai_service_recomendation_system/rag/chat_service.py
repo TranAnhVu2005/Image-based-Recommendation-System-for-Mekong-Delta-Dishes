@@ -166,7 +166,7 @@ def _build_structured_recipe_markdown(
     extra_names = [r["recipe"]["name"] for r in retrieved[1:3] if r.get("recipe", {}).get("name")]
     extra_section = ""
     if extra_names:
-        extra_section = "\n\n### Gợi ý thêm từ CSDL Bếp Quê\n" + "\n".join(f"- {n}" for n in extra_names)
+        extra_section = "\n\n### Opop gợi ý thêm cho bạn\n" + "\n".join(f"- {n}" for n in extra_names)
 
     return (
         f"## 🍳 {recipe.get('name', 'Món gợi ý')}\n\n"
