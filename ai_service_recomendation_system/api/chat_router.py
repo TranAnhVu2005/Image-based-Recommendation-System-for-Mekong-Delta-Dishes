@@ -1,6 +1,6 @@
 """
-RAG Culinary Chatbot API Router (including SSE token streaming).
-Endpoints:
+Router API cho Trợ lý nấu ăn RAG (Opop), bao gồm cả luồng streaming SSE.
+Các endpoint:
 - POST   /api/ai/chat/sessions
 - GET    /api/ai/chat/sessions
 - GET    /api/ai/chat/sessions/{session_id}/messages
@@ -26,6 +26,7 @@ router = APIRouter(prefix="/api/ai/chat", tags=["Chat"])
 
 
 def _get_chat_service(request: Request) -> ChatService:
+    """Lấy instance ChatService gắn sẵn trên app.state, nếu chưa có thì khởi tạo mới."""
     service = getattr(request.app.state, "chat_service", None)
     if service is None:
         service = get_chat_service()

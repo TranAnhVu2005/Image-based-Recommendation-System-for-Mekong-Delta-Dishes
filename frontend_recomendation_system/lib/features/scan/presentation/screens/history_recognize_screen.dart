@@ -10,6 +10,7 @@ import 'package:fe/features/scan/data/services/scan_local_storage_service.dart';
 import 'package:fe/shared/widgets/app_header_bar.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
+/// Màn hình Lịch sử quét nguyên liệu được lưu cục bộ trên thiết bị (`SharedPreferences`).
 class HistoryRecognizeScreen extends StatefulWidget {
   const HistoryRecognizeScreen({super.key});
 

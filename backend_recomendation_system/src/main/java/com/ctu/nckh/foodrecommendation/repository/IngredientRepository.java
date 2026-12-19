@@ -10,6 +10,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * Repository JPA truy vấn bảng {@code ingredients} (tìm theo tên, danh mục, phổ biến và phân trang).
+ */
 public interface IngredientRepository extends JpaRepository<Ingredient, String> {
 
     Optional<Ingredient> findByName(String name);

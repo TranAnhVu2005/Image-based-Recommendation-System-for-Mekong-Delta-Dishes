@@ -11,6 +11,8 @@ import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/recipe/recipe.dart';
 
+/// Trang chủ Bếp Quê: tìm kiếm nhanh, thẻ kêu gọi quét ảnh 2 tầng,
+/// hàng chip lọc danh mục món và danh sách gợi ý món ngon hôm nay.
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 

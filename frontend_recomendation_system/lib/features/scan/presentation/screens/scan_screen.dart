@@ -18,6 +18,8 @@ import 'package:fe/features/scan/presentation/widgets/scan_hero_card.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_ingredient_widgets.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_recipe_suggestion_section.dart';
 
+/// Màn hình Quét nguyên liệu: mở `InAppCameraScreen` hoặc thư viện, gửi ảnh lên Backend/AI Service,
+/// hiển thị khung nhận diện, cho phép chỉnh tay, lưu vào Tủ bếp và xem gợi ý món ăn.
 class ScanScreen extends StatefulWidget {
   const ScanScreen({super.key});
 

@@ -12,6 +12,7 @@ import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
+/// Màn hình Chi tiết công thức: hiển thị ảnh món, danh sách nguyên liệu (tô màu đã có / còn thiếu) và nút bắt đầu nấu.
 class DetailRecipeScreen extends StatefulWidget {
   const DetailRecipeScreen({
     super.key,

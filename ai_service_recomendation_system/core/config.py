@@ -1,4 +1,4 @@
-"""Centralized, typed environment configuration for Food AI Service (TSV2026-122)."""
+"""Cấu hình môi trường tập trung có kiểu dữ liệu rõ ràng cho Food AI Service (TSV2026-122)."""
 
 from __future__ import annotations
 
@@ -14,6 +14,7 @@ load_dotenv(BASE_DIR / ".env")
 
 VALID_LLM_PROVIDERS = ("gemini", "openai", "huggingface", "hf", "ollama", "qwen", "none")
 
+# Ngưỡng tin cậy mặc định cho từng dòng mô hình khi người dùng không cấu hình DETECTION_CONFIDENCE.
 DEFAULT_MODEL_CONFIDENCE: Dict[str, float] = {
     "rfdetr": 0.55,
     "rtdetr": 0.25,
@@ -21,10 +22,12 @@ DEFAULT_MODEL_CONFIDENCE: Dict[str, float] = {
 
 
 def _clean_env(name: str, default: str = "") -> str:
+    """Đọc biến môi trường và cắt khoảng trắng thừa ở hai đầu."""
     return os.getenv(name, default).strip()
 
 
 def _parse_float(name: str, default: Optional[float]) -> Optional[float]:
+    """Chuyển biến môi trường sang số thực an toàn; lỗi định dạng sẽ dùng giá trị mặc định."""
     raw = _clean_env(name)
     if not raw:
         return default
@@ -35,6 +38,7 @@ def _parse_float(name: str, default: Optional[float]) -> Optional[float]:
 
 
 def _parse_int(name: str, default: int) -> int:
+    """Chuyển biến môi trường sang số nguyên an toàn; lỗi định dạng sẽ dùng giá trị mặc định."""
     raw = _clean_env(name)
     if not raw:
         return default
@@ -45,6 +49,7 @@ def _parse_int(name: str, default: int) -> int:
 
 
 def _parse_csv(name: str, default: List[str]) -> List[str]:
+    """Tách chuỗi phân cách bằng dấu phẩy trong biến môi trường thành danh sách sạch."""
     raw = _clean_env(name)
     if not raw:
         return default
@@ -54,7 +59,7 @@ def _parse_csv(name: str, default: List[str]) -> List[str]:
 
 @dataclass(frozen=True)
 class LLMSettings:
-    """Resolved LLM provider configuration (never exposes raw keys in summaries)."""
+    """Cấu hình nhà cung cấp LLM đã giải quyết (không bao giờ lộ API key khi xuất public_summary)."""
 
     provider: str
     model: str

@@ -1,6 +1,6 @@
 """
-Optional Local GPU Qwen 2.5 Inference Service (used on Modal GPU / CUDA servers).
-Uses lazy imports so CPU-only environments never fail to import the module.
+Dịch vụ suy luận Qwen 2.5 trực tiếp trên GPU cục bộ (chỉ dùng khi chạy trên server CUDA / Modal).
+Import `torch` và `transformers` theo kiểu lazy-load để máy chỉ có CPU không bị lỗi khi import module.
 """
 
 from __future__ import annotations

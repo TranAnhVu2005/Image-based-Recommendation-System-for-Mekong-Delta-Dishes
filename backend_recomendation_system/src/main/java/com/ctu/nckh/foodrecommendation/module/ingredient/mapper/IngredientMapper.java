@@ -11,6 +11,10 @@ import org.springframework.stereotype.Component;
 
 import java.util.Collections;
 
+/**
+ * Chuyển đổi entity {@link IngredientCategory} và {@link Ingredient} sang DTO trả về cho API,
+ * đồng thời chuẩn hóa đường dẫn ảnh qua {@link MediaUrlResolver}.
+ */
 @Component
 @RequiredArgsConstructor
 public class IngredientMapper {

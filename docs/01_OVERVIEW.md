@@ -6,7 +6,7 @@
 
 ## 1. Mục tiêu đề tài
 
-Hệ thống **Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long** (`TSV2026-122`, Trường CNTT&TT — ĐH Cần Thơ) cho phép người dùng chụp hoặc tải ảnh nguyên liệu lên ứng dụng di động/web Flutter, tự động nhận diện nguyên liệu bằng mô hình **RF-DETR-Medium v5**, đối chiếu với kho tri thức `96` công thức món ăn (`47` nguyên liệu chuẩn hóa), gợi ý món ăn phù hợp kèm phần trăm khớp/nguyên liệu còn thiếu, quản lý tủ lạnh cá nhân (`Pantry`) và trò chuyện cùng Trợ lý AI (RAG).
+Hệ thống **Gợi ý công thức nấu ăn dựa trên hình ảnh cho các món ăn truyền thống khu vực Đồng bằng sông Cửu Long** (`TSV2026-122`, Trường CNTT&TT — ĐH Cần Thơ) cho phép người dùng chụp hoặc tải ảnh nguyên liệu lên ứng dụng di động/web Flutter, tự động nhận diện nguyên liệu bằng mô hình **RF-DETR-Medium v5**, đối chiếu với kho tri thức `96` công thức món ăn (`47` nguyên liệu chuẩn hóa), gợi ý món ăn phù hợp kèm phần trăm khớp/nguyên liệu còn thiếu, quản lý tủ bếp cá nhân (`Pantry`) và trò chuyện cùng Trợ lý **Opop** (RAG + `Qwen2.5-7B-Instruct` QLoRA).
 
 ---
 

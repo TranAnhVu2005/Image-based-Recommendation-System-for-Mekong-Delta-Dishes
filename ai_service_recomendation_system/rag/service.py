@@ -1,9 +1,9 @@
 """
-High-Level RAG Recipe Suggestion Service.
-Coordinates FoodDatabase, HybridRetriever, Prompt Builder, and LLMClient.
-- Strictly honors dynamic MySQL `recipes` forwarded by Spring Boot Backend when provided.
-- Enforces zero-hallucination grounding (LLM output must map to a retrieved recipe).
-- Provides deterministic DB-grounded fallback when LLM is offline or unconfigured.
+Dịch vụ gợi ý công thức nấu ăn dựa trên RAG (`RAGService`).
+Phối hợp FoodDatabase, HybridRetriever, Prompt Builder và LLMClient:
+- Ưu tiên dùng danh sách `recipes` động do Spring Boot Backend gửi sang khi có.
+- Bám sát công thức truy xuất được để hạn chế bịa nguyên liệu/món ăn.
+- Tự động trả kết quả xếp hạng nội bộ (deterministic) khi LLM tắt (`SUGGEST_USE_LLM=false`) hoặc gặp lỗi mạng.
 """
 
 from __future__ import annotations

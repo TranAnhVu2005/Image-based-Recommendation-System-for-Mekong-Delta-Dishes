@@ -10,6 +10,8 @@ import 'package:fe/features/chat/data/models/chat_models.dart';
 import 'package:fe/features/chat/data/services/chat_service.dart';
 import 'package:fe/features/chat/presentation/widgets/chat_message_bubble.dart';
 
+/// Màn hình Chatbox với linh vật chú ếch Opop: gửi câu hỏi gắn ngữ cảnh Tủ bếp
+/// và hiển thị phản hồi theo hiệu ứng gõ chữ dần (typewriter streaming).
 class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 

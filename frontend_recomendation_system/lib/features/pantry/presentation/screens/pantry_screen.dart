@@ -11,6 +11,8 @@ import 'package:fe/features/pantry/data/services/pantry_api_service.dart';
 import 'package:fe/features/pantry/presentation/widgets/pantry_add_ingredient_sheet.dart';
 import 'package:fe/features/recipe/recipe.dart';
 
+/// Màn hình "Tủ bếp của tôi": quản lý nguyên liệu sẵn có (`/api/pantry`), minh họa kệ gỗ `shelf.png`
+/// và gợi ý món nấu được ngay từ các nguyên liệu đã lưu.
 class PantryScreen extends StatefulWidget {
   const PantryScreen({super.key});
 

@@ -30,10 +30,10 @@
 > **Hướng dẫn cho chủ dự án:** Đánh dấu `[x]` vào mục tiêu ưu tiên, sửa phạm vi hoặc thêm ghi chú trực tiếp tại đây. Agent phải tuân thủ phần này cao nhất (chỉ sau các quy tắc an toàn).
 
 - **Mục tiêu hiện tại:**
-  - [x] Refactor toàn diện `ai_service_recomendation_system/` (**FastAPI v4.0.0**: `core/`, `detectors/`, `rag/`, `api/`, `modal_app.py`, pass `32/32` pytest + live HTTP smoke test).
+  - [x] Refactor toàn diện `ai_service_recomendation_system/` (**FastAPI v4.0.0**: `core/`, `detectors/`, `rag/`, `api/`, `modal_app.py`, `rfdetr_best.pth`, fine-tune & deploy `Qwen2.5-7B-Instruct` QLoRA trên Modal GPU qua `finetune/train_modal.py` & `finetune/serve_modal_llm.py`, pass `32/32` pytest + live HTTP smoke test).
   - [x] Hoàn thiện tích hợp 3 tầng `backend_recomendation_system/` (**Java 17 + Spring Boot 3.5.6 Modular Monolith**, `/health` 3 tầng, scan `bbox`/telemetry, AI RAG enrichment, Pantry-aware Chat, pass `6/6` Maven tests).
-  - [x] Nâng cấp `frontend_recomendation_system/` (**Bếp Quê** Flutter Feature-First: `ScanBoundingBoxOverlay`, telemetry mô hình/độ trễ, bảng giám sát 3 tầng tại `SettingsScreen`, Pantry-aware Chat `X-User-Id`, `flutter analyze` 0 issues, `flutter test` `11/11` passed).
-  - [ ] Kiểm thử demo runtime toàn luồng với MySQL `nckh` thật trên máy trình diễn / Modal GPU (`best_soup.pth`, `conf=0.55`).
+  - [x] Nâng cấp `frontend_recomendation_system/` (**Bếp Quê** Flutter Feature-First `6` features: `ScanBoundingBoxOverlay`, In-App Camera `InAppCameraScreen`, **Tủ bếp của tôi** `shelf.png`, linh vật **Opop** trong Chatbox typewriter & hướng dẫn nấu, Pantry-aware Chat `X-User-Id`, `flutter analyze` 0 issues, `flutter test` `13/13` passed).
+  - [ ] Kiểm thử demo runtime toàn luồng với MySQL `nckh` thật trên máy trình diễn / Modal GPU (`rfdetr_best.pth`, `conf=0.55`).
 - **Phạm vi được phép sửa:**
   - `docs/`, `AGENTS.md`, `PROJECT_CONTEXT.md`, `README.md`: luôn cập nhật đồng bộ sau thay đổi.
   - `ai_service_recomendation_system/`, `backend_recomendation_system/`, `frontend_recomendation_system/`: được phép phát triển và chỉnh sửa theo yêu cầu chủ dự án.

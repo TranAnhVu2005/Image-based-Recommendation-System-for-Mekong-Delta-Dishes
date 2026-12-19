@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fe/core/theme/app_theme.dart';
 
+/// Thanh điều hướng đáy 5 tab của Bếp Quê, với nút Camera "Quét ảnh" nổi bật ở chính giữa.
 class AppBottomNavBar extends StatelessWidget {
   const AppBottomNavBar({
     super.key,

@@ -21,7 +21,8 @@ import java.math.RoundingMode;
 import java.util.*;
 
 /**
- * Nghiệp vụ gợi ý công thức: ưu tiên gọi AI Service RAG, tự động fallback về DB matching 1-1 với Flask.
+ * Nghiệp vụ gợi ý công thức: ưu tiên gọi AI Service RAG rồi làm giàu metadata/ảnh từ MySQL;
+ * tự động dự phòng (DB fallback matching) khi AI Service tắt, lỗi mạng hoặc timeout để app vẫn hoạt động trơn tru.
  */
 @Slf4j
 @Service

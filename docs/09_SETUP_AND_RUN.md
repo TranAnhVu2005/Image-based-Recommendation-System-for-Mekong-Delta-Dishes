@@ -62,12 +62,20 @@ py -3.13 run_ai.py
 - Mặc định chạy tại `http://127.0.0.1:8000` (Swagger UI: `http://127.0.0.1:8000/docs`, Health: `http://127.0.0.1:8000/health`).
 - Kiểm thử tự động AI Service: `py -3.13 -m pytest -v`.
 
-### Cách 2 — Triển khai GPU trên Modal (`RF-DETR-Medium v5`)
+### Cách 2 — Triển khai GPU trên Modal (`RF-DETR-Medium v5` & LLM `Qwen2.5-7B-Instruct` QLoRA)
 ```powershell
 cd ai_service_recomendation_system
-modal deploy modal_app.py
+modal deploy modal_app.py                     # Deploy Vision RF-DETR-Medium v5
+modal deploy finetune/serve_modal_llm.py      # Deploy Chat Opop Qwen2.5-7B-Instruct GGUF Q4_K_M trên GPU T4
 ```
-Sau đó trỏ `AI_SERVICE_BASE_URL` và `VISION_API_ENDPOINT` trong `backend_recomendation_system/.env` tới URL Modal vừa triển khai.
+Sau đó trỏ `AI_SERVICE_BASE_URL` và `VISION_API_ENDPOINT` trong `backend_recomendation_system/.env` tới URL Modal Vision (nếu dùng Vision trên Modal), và cấu hình LLM trong `ai_service_recomendation_system/.env`:
+```env
+LLM_PROVIDER=qwen
+QWEN_API_URL=https://<workspace>--bep-que-qwen25-7b-serve-qwenllmserver-web.us-east.modal.run/chat
+QWEN_MODEL=bep-que-qwen25-7b-q4_k_m
+QWEN_REQUEST_TIMEOUT=120
+SUGGEST_USE_LLM=false
+```
 
 > **Cơ chế chịu lỗi (Graceful Degradation):** Nếu tạm tắt AI Service, `GET /health` của Backend vẫn trả `200 OK` kèm `ai_service.online = false`, và `POST /api/recipe/suggest` tự động chuyển sang DB fallback ranking (`source: "db_fallback"`).
 
@@ -85,7 +93,7 @@ Chỉnh `API_BASE_URL` (và timeout nếu cần) trong `frontend_recomendation_s
 ```env
 API_BASE_URL=http://127.0.0.1:5000
 API_TIMEOUT_SECONDS=15
-API_AI_TIMEOUT_SECONDS=45
+API_AI_TIMEOUT_SECONDS=90
 API_SCAN_TIMEOUT_SECONDS=60
 ```
 - **Web / Chrome:** `flutter run -d chrome` (hoặc đặt `API_BASE_URL=http://localhost:5000` trong `.env` / ghi đè bằng `--dart-define=API_BASE_URL=http://localhost:5000`).
@@ -107,3 +115,4 @@ API_SCAN_TIMEOUT_SECONDS=60
 | Quét ảnh trả `matched: false` | Nhãn tiếng Anh chưa có trong `ingredients.aliases` | Nạp lại [`init_database.sql`](../backend_recomendation_system/database/init_database.sql) (đã điền sẵn đủ 32 lớp `RF-DETR`) |
 | Lỗi `FOR UPDATE OF` trên MariaDB | Hibernate sinh cú pháp JPQL không tương thích MariaDB | Đã dùng native `SELECT ... FOR UPDATE` trong `PantryItemRepository` |
 | Android Emulator không kết nối được `127.0.0.1:5000` | `ApiClient` gọi thẳng `ApiConfig.baseUrl` | Chạy `adb reverse tcp:5000 tcp:5000` hoặc truyền `--dart-define=API_BASE_URL=http://10.0.2.2:5000` |
+| Màn hình đen sau khi chụp ảnh trên Xiaomi/MIUI | `image_picker` gọi app camera hệ thống gây `NO_INPUT_CHANNEL` | Đã khắc phục bằng **`InAppCameraScreen`** (`camera: ^0.11.0+2`, `CameraX`), `RenderMode.texture` trong `MainActivity.kt` và `EnableImpeller=false` trong `AndroidManifest.xml` |

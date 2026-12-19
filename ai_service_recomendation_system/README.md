@@ -34,7 +34,7 @@ ai_service_recomendation_system/
 │   ├── rag_router.py         # /api/v1/recipes/suggest, /api/ai/recipe-suggest
 │   └── chat_router.py        # /api/ai/chat/sessions/* & SSE /messages/stream
 ├── models_weights/           # Chứa rfdetr_best.pth (RF-DETR-Medium v5, gitignored)
-├── finetune/                 # Pipeline sinh dữ liệu SFT từ rag/data_book.json
+├── finetune/                 # Sinh dữ liệu SFT (`generate_dataset.py`), train QLoRA (`train_modal.py`), deploy LLM (`serve_modal_llm.py`)
 └── tests/                    # Bộ kiểm thử pytest độc lập, không cần API key bên ngoài
 ```
 
@@ -49,7 +49,15 @@ py -3.13 run_ai.py
 - Health check: `http://127.0.0.1:8000/health`
 - Swagger UI: `http://127.0.0.1:8000/docs`
 
-> Mặc định `.env.example` cấu hình `INGREDIENT_MODEL=rfdetr` (nạp `models_weights/rfdetr_best.pth`, `conf=0.55`) và `LLM_PROVIDER=none` (chạy RAG xác định hoàn toàn offline, không cần API key). Để bật LLM (Gemini / HuggingFace / Ollama / OpenAI / Qwen), chỉ cần cập nhật `.env`.
+> Mặc định `.env.example` cấu hình `INGREDIENT_MODEL=rfdetr` (nạp `models_weights/rfdetr_best.pth`, `conf=0.55`) và `LLM_PROVIDER=none` (chạy RAG xác định hoàn toàn offline). Để nối vào **Trợ lý Opop (`Qwen2.5-7B-Instruct` QLoRA trên Modal GPU)**, đặt trong `.env`:
+> ```env
+> LLM_PROVIDER=qwen
+> QWEN_API_URL=https://<workspace>--bep-que-qwen25-7b-serve-qwenllmserver-web.us-east.modal.run/chat
+> QWEN_MODEL=bep-que-qwen25-7b-q4_k_m
+> QWEN_REQUEST_TIMEOUT=120
+> SUGGEST_USE_LLM=false
+> ```
+> Đặt `SUGGEST_USE_LLM=false` để tách luồng gợi ý khi quét ảnh (phản hồi nhanh ~1.4s không chờ Modal cold-start), còn Chatbox Opop vẫn dùng Qwen2.5-7B-Instruct trên GPU.
 
 ## Kiểm thử tự động
 
@@ -58,9 +66,11 @@ cd ai_service_recomendation_system
 py -3.13 -m pytest -v
 ```
 
-## Triển khai Modal Serverless GPU (`RF-DETR-Medium v5`)
+## Triển khai Modal Serverless GPU (`RF-DETR-Medium v5` & `Qwen2.5-7B` QLoRA)
 
 ```powershell
-py -3.13 serve_modal.py --test   # Smoke test trên GPU T4
-py -3.13 serve_modal.py          # Chạy dev server HTTPS tạm thời (Ctrl+C tự tắt, 0$)
+py -3.13 serve_modal.py --test       # Smoke test Vision trên GPU T4
+py -3.13 serve_modal.py              # Chạy dev server HTTPS Vision (Ctrl+C tự tắt, 0$)
+modal run finetune/train_modal.py    # Fine-tune QLoRA Qwen2.5-7B-Instruct
+modal deploy finetune/serve_modal_llm.py  # Deploy GGUF Q4_K_M trên Modal GPU T4
 ```

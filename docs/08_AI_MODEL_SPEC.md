@@ -14,7 +14,7 @@
   1. **Wise-IoU v3 (`WIoU-v3`, Tong et al., 2023):** Cơ chế hội tụ động không đơn điệu (`α = 1.9`, `δ = 3.0`), tích hợp đồng bộ vào `SetCriterion.loss_boxes` và `HungarianMatcher`.
   2. **Validation-guided EMA Greedy Weight Soup (Wortsman et al., ICML 2022):** Gộp trung bình trọng số từ các checkpoint EMA/epoch tốt nhất theo tiêu chí tăng `val_mAP@50-95` (không chạm tập Test).
 - **Đặc tính suy luận (0% overhead):**
-  - Trọng số `best_soup.pth` giữ nguyên **100% kiến trúc `RFDETRMedium` chuẩn**.
+  - Trọng số `best_soup.pth` giữ nguyên **100% kiến trúc `RFDETRMedium` chuẩn** (khi triển khai cục bộ tại AI Service, đặt tên tệp là `ai_service_recomendation_system/models_weights/rfdetr_best.pth`).
   - Nạp trực tiếp qua `RFDETRMedium.from_checkpoint(...)` của `rfdetr==1.11.2` chuẩn — **không cần patch kiến trúc lúc inference**.
 - **Ngưỡng vận hành mặc định:** `conf = 0.55` (IoU matching đánh giá `0.50`).
 
@@ -56,7 +56,7 @@ scallion, shrimp, spongegourd, sweetpotato, tofu, tomato
 
 - **Profile `trananhvu314159`:** `/vol/checkpoints/rfdetr_v5_wiou_matcher/best_soup.pth` (`seed=42`, `0.8832`).
 - **Profile mới:**
-  - `/vol/checkpoints/rfdetr_v5_wiou_matcher_s7/best_soup.pth` (`seed=7`, **`0.8836`** — cao nhất, khuyến nghị dùng cho production).
+  - `/vol/checkpoints/rfdetr_v5_wiou_matcher_s7/best_soup.pth` (`seed=7`, **`0.8836`** — cao nhất, khuyến nghị dùng cho production; bản cục bộ lưu tại `ai_service_recomendation_system/models_weights/rfdetr_best.pth`).
   - `/vol/checkpoints/rfdetr_v5_wiou_matcher_s123/best_soup.pth` (`seed=123`, `0.8807`).
 
 > **Cảnh báo:** Tuyệt đối không commit file `.pth` / `.ckpt` lên Git.

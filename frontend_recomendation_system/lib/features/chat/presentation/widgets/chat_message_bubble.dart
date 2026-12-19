@@ -6,6 +6,7 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/chat/data/models/chat_models.dart';
 
+/// Bong bóng tin nhắn trong Chatbox Opop (hỗ trợ Markdown và danh sách thẻ món ăn gợi ý có thể bấm xem chi tiết).
 class ChatMessageBubble extends StatelessWidget {
   const ChatMessageBubble({
     super.key,

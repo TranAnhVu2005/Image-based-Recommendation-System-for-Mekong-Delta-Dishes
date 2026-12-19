@@ -1,4 +1,4 @@
-"""RT-DETR (Real-Time DEtection TRansformer) Ingredient Detector."""
+"""Detector nguyên liệu dùng kiến trúc RT-DETR (Ultralytics) phục vụ đối chứng mô hình."""
 
 from __future__ import annotations
 

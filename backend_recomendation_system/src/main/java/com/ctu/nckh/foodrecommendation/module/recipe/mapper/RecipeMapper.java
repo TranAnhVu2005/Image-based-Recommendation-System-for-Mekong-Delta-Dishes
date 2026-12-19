@@ -16,6 +16,10 @@ import org.springframework.stereotype.Component;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * Chuyển đổi entity {@link Recipe}, {@link RecipeIngredient} và {@link RecipeStep} sang DTO,
+ * đảm bảo URL ảnh món ăn được resolve đúng theo {@code API_PUBLIC_URL}.
+ */
 @Component
 @RequiredArgsConstructor
 public class RecipeMapper {

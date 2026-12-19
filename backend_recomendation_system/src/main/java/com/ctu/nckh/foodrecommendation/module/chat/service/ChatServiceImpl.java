@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 /**
- * Nghiệp vụ Chat Trợ lý AI RAG — tự động nạp nguyên liệu từ Tủ lạnh của người dùng (X-User-Id)
+ * Nghiệp vụ Chat Trợ lý Opop (RAG) — tự động nạp nguyên liệu từ Tủ bếp của người dùng (X-User-Id)
  * để chuyển làm ngữ cảnh cho food-ai-service.
  */
 @Slf4j

@@ -1,3 +1,4 @@
+/// Thông tin một phiên trò chuyện với trợ lý Opop.
 class ChatSession {
   const ChatSession({
     required this.id,

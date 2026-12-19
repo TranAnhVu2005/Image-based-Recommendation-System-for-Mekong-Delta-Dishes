@@ -16,7 +16,8 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Nghiệp vụ quản lý tủ lạnh nguyên liệu theo user_id.
+ * Nghiệp vụ quản lý Tủ bếp của tôi theo {@code user_id}.
+ * Khi thêm/cập nhật dùng truy vấn native {@code SELECT ... FOR UPDATE} để tránh race condition và tương thích cả MySQL 8+ lẫn MariaDB.
  */
 @Service
 @RequiredArgsConstructor

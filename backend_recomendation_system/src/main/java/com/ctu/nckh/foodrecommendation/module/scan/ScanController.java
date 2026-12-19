@@ -21,6 +21,10 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST tiếp nhận ảnh chụp nguyên liệu (multipart/form-data), điều phối nhận diện qua AI Service,
+ * đối chiếu bảng {@code ingredients} và lưu lịch sử phiên quét vào {@code scan_sessions}.
+ */
 @RestController
 @RequestMapping("/api/scan")
 @RequiredArgsConstructor

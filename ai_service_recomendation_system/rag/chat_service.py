@@ -1,12 +1,11 @@
 """
-Clean RAG Culinary Chatbot Service (TSV2026-122).
-Replaces the legacy duplicated `services/chatbot_service.py` monolith.
-Features:
-- Fast <1ms precomputed rule-based Vietnamese ingredient extraction with anti-ambiguity guards.
-- Grounded retrieval over dynamic Backend MySQL recipes OR curated 96-recipe FoodDatabase.
-- Pantry-aware context (`user_pantry`) for personalized Mekong Delta & Vietnamese meal advice.
-- LLM response generation with automatic structured-Markdown RAG fallback when offline.
-- Real-time SSE token streaming (`stream_chat`).
+Dịch vụ Trợ lý nấu ăn RAG (Opop) cho đề tài TSV2026-122.
+Các chức năng chính:
+- Trích xuất nhanh nguyên liệu tiếng Việt (<1ms) bằng bộ regex biên dịch sẵn, có bộ lọc tránh nhầm từ không dấu (vd: "tôi" != "tỏi").
+- Truy xuất bám sát dữ liệu thật từ danh sách món MySQL Backend gửi lên hoặc 96 công thức cục bộ trong `data_book.json`.
+- Nhận ngữ cảnh Tủ bếp (`user_pantry`) để gợi ý sát với nguyên liệu người dùng đang có.
+- Sinh câu trả lời qua LLM (Qwen2.5-7B-Instruct QLoRA trên Modal / OpenAI-compatible) và tự động dự phòng sang RAG nội bộ khi offline.
+- Hỗ trợ streaming từng đoạn văn bản qua SSE (`stream_chat`).
 """
 
 from __future__ import annotations
@@ -56,7 +55,7 @@ _BASE_INGREDIENTS: List[str] = [
     "bún tươi", "bún", "bánh phở", "phở", "miến", "mì", "cơm", "gạo", "bột mì",
 ]
 
-# Single-syllable words that become ambiguous without diacritics (e.g. "Tôi" -> "toi" != "tỏi")
+# Các từ đơn âm tiết dễ bị hiểu nhầm khi bỏ dấu tiếng Việt (ví dụ: "Tôi" -> "toi" khác "tỏi").
 _AMBIGUOUS_UNACCENTED = {
     "toi", "co", "va", "thi", "lam", "mon", "gi", "an", "o",
     "dau", "nao", "la", "cho", "minh", "nha", "con", "duoc", "khong", "bo", "ca", "ga",

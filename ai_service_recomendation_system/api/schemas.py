@@ -1,4 +1,4 @@
-"""Unified Pydantic v2 request & response schemas for Food AI Service."""
+"""Định nghĩa toàn bộ schema request/response (Pydantic v2) dùng chung cho Food AI Service."""
 
 from __future__ import annotations
 

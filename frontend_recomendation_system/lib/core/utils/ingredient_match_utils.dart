@@ -1,3 +1,5 @@
+/// Tiện ích chuẩn hóa, đóng/mở danh sách nguyên liệu trên query string URL (`a|b|c`)
+/// và so khớp tên nguyên liệu giữa kết quả Quét ảnh/Tủ bếp với màn Chi tiết công thức.
 class IngredientMatchUtils {
   static String normalize(String input) => input.trim().toLowerCase();
 

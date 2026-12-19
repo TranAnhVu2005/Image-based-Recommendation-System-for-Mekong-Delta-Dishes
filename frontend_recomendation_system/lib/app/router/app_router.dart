@@ -11,6 +11,9 @@ import 'package:fe/shared/widgets/app_bottom_nav_bar.dart';
 import 'package:fe/shared/widgets/app_header_bar.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
+/// Định nghĩa toàn bộ đường dẫn (routes) và cấu hình `GoRouter` của ứng dụng Bếp Quê.
+/// 5 tab chính nằm trong `StatefulShellRoute.indexedStack` để giữ nguyên trạng thái khi chuyển tab;
+/// 3 màn hình chuyên sâu (chi tiết món, nấu từng bước, lịch sử quét) mở đè lên trên không kèm bottom nav.
 class AppRoutes {
   static const String home = '/home';
   static const String recipe = '/recipe';
@@ -135,9 +138,6 @@ class AppRoutes {
           ),
         ],
       ),
-      // Redirect các đường dẫn legacy để không gãy deep-link
-      GoRoute(path: '/search', redirect: (_, _) => scan),
-      GoRoute(path: '/favorites', redirect: (_, _) => chat),
       GoRoute(
         path: detailRecipe,
         builder: (BuildContext context, GoRouterState state) {

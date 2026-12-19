@@ -8,6 +8,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * DTO kết quả phiên quét ảnh trả về cho Frontend (gồm metadata mô hình, kích thước ảnh,
+ * danh sách nguyên liệu nhận diện kèm bbox và món ăn gợi ý).
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

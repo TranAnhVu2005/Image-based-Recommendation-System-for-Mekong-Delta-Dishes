@@ -9,6 +9,9 @@ import org.springframework.data.repository.query.Param;
 
 import java.util.List;
 
+/**
+ * Repository JPA truy vấn bảng {@code recipes}, hỗ trợ lọc kết hợp theo từ khóa, độ khó, nổi bật và tên nguyên liệu.
+ */
 public interface RecipeRepository extends JpaRepository<Recipe, String> {
 
     @Query(

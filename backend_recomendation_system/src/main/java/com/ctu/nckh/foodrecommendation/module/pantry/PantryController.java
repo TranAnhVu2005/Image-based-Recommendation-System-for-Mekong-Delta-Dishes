@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST quản lý "Tủ bếp của tôi" theo từng người dùng (định danh qua header {@code X-User-Id}).
+ */
 @RestController
 @RequestMapping("/api/pantry")
 @RequiredArgsConstructor

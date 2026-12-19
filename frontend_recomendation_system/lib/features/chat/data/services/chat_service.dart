@@ -4,6 +4,7 @@ import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
 import '../models/chat_models.dart';
 
+/// Dịch vụ gọi API quản lý phiên chat và gửi tin nhắn tới trợ lý Opop (kèm `X-User-Id` để Backend nạp Tủ bếp).
 class ChatService {
   ChatService({http.Client? client}) : _client = client;
 

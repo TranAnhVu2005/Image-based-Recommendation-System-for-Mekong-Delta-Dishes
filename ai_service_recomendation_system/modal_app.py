@@ -1,12 +1,13 @@
 """
-Modal Serverless GPU Deployment for Food AI Service (TSV2026-122).
-Supports:
-- RF-DETR-Medium v5 (`models_weights/rfdetr_best.pth` or `best_soup.pth` mounted from Modal checkpoint Volume) OR RT-DETR
-- Qwen 2.5 local GPU / Gemini / HuggingFace / Deterministic RAG
-Commands:
-- Dev hot-reload server: `modal serve modal_app.py`
-- Cloud smoke test:      `modal run modal_app.py`
-- Production deploy:     `modal deploy modal_app.py`
+Cấu hình triển khai Serverless GPU trên Modal cho Food AI Service (TSV2026-122).
+Hỗ trợ chạy:
+- RF-DETR-Medium v5 (`models_weights/rfdetr_best.pth` hoặc `best_soup.pth` gắn qua Modal Volume) / RT-DETR
+- Qwen 2.5 cục bộ trên GPU / Gemini / HuggingFace / RAG nội bộ offline
+
+Các lệnh thường dùng:
+- Dev server tự reload: `modal serve modal_app.py`
+- Chạy smoke test GPU:  `modal run modal_app.py`
+- Deploy production:    `modal deploy modal_app.py`
 """
 
 from __future__ import annotations

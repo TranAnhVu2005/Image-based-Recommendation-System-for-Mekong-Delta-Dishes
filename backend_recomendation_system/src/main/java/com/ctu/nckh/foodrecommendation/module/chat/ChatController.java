@@ -17,6 +17,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST quản lý phiên trò chuyện và gửi tin nhắn tới Trợ lý nấu ăn Opop (RAG).
+ * Các endpoint dùng header {@code X-User-Id} để Backend tự động nạp nguyên liệu từ Tủ bếp khi client không gửi kèm.
+ */
 @RestController
 @RequestMapping("/api/chat")
 @RequiredArgsConstructor

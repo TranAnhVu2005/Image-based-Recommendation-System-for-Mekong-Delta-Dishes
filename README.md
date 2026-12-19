@@ -4,7 +4,7 @@ Monorepo hoàn chỉnh **3 tầng** cho đề tài nghiên cứu khoa học *"G�
 
 1. **AI Service (`ai_service_recomendation_system/`):** FastAPI `v4.0.0` (Vision Detection `RF-DETR-Medium v5` / `RT-DETR` + Grounded RAG Recipe Suggestion + Pantry-Aware Chat AI + Modal Serverless GPU).
 2. **Backend (`backend_recomendation_system/`):** Java 17 + Spring Boot `3.5.6` Modular Monolith (6 modules nghiệp vụ, MySQL `nckh`, Swagger `/swagger/`, phục vụ 96 ảnh món ăn `/static/images/*`).
-3. **Frontend (`frontend_recomendation_system/`):** Flutter Mobile/Web App **Bếp Quê** (`Dart ^3.11.1`, kiến trúc Feature-First, GoRouter 5 tab cốt lõi, hiển thị Bounding Box AI, Tủ lạnh & Trợ lý Chat AI).
+3. **Frontend (`frontend_recomendation_system/`):** Flutter Mobile/Web App **Bếp Quê** (`Dart ^3.11.1`, kiến trúc Feature-First 6 features, GoRouter 5 tab cốt lõi, In-App Camera, Bounding Box AI, **Tủ bếp của tôi** & Trợ lý **Opop** `Qwen2.5-7B-Instruct` QLoRA).
 
 ## Cấu trúc
 
@@ -24,4 +24,6 @@ main_code/
 1. [`AGENTS.md`](AGENTS.md) — Quy trình làm việc & ưu tiên hiện tại của chủ dự án.
 2. [`PROJECT_CONTEXT.md`](PROJECT_CONTEXT.md) — Toàn cảnh dự án & trạng thái kiểm chứng.
 3. [`docs/README.md`](docs/README.md) — Mục lục đầy đủ bộ tài liệu `01_OVERVIEW.md` → `09_SETUP_AND_RUN.md`.
-4. [`ai_service_recomendation_system/README.md`](ai_service_recomendation_system/README.md) — Kiến trúc, API và triển khai local / Modal cho AI Service.
+4. [`ai_service_recomendation_system/README.md`](ai_service_recomendation_system/README.md) — Kiến trúc, API và triển khai local / Modal cho AI Service (`RF-DETR-Medium v5` + `Qwen2.5-7B` QLoRA).
+5. [`backend_recomendation_system/README.md`](backend_recomendation_system/README.md) — Kiến trúc Modular Monolith, MySQL `nckh` và chạy Backend Spring Boot.
+6. [`frontend_recomendation_system/README.md`](frontend_recomendation_system/README.md) — Kiến trúc Feature-First, In-App Camera, linh vật Opop và chạy ứng dụng Flutter **Bếp Quê**.

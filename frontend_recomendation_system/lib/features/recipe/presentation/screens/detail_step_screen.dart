@@ -8,6 +8,7 @@ import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
+/// Màn hình hướng dẫn nấu ăn từng bước cùng linh vật Opop (`step_1..step_5.png`) và hộp thoại chúc mừng khi hoàn tất.
 class DetailStepScreen extends StatefulWidget {
   const DetailStepScreen({
     super.key,

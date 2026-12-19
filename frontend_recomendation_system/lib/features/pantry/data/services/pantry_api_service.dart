@@ -2,6 +2,7 @@ import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
 import '../models/pantry_item.dart';
 
+/// Dịch vụ gọi API CRUD cho "Tủ bếp của tôi" (`/api/pantry`), định danh người dùng qua header `X-User-Id`.
 class PantryApiService {
   static Map<String, String> _headers(String? userId) => <String, String>{
     'X-User-Id': (userId != null && userId.trim().isNotEmpty)

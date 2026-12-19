@@ -20,6 +20,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST phục vụ tra cứu, lọc phân trang (theo từ khóa, độ khó, nổi bật, nguyên liệu)
+ * và quản lý CRUD công thức món ăn cùng nguyên liệu, bước nấu đi kèm.
+ */
 @RestController
 @RequestMapping("/api/recipes")
 @RequiredArgsConstructor

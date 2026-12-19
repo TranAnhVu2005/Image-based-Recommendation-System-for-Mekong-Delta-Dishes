@@ -91,9 +91,9 @@
 ### 2.5. Module `pantry` (`PantryController`)
 | Method | Path | Headers / Body | Status | Mô tả |
 |---|---|---|---|---|
-| `GET` | `/api/pantry` | Header `X-User-Id` | `200` | Danh sách nguyên liệu trong tủ lạnh |
-| `POST` | `/api/pantry` | Header `X-User-Id`; `{ingredient_id, quantity}` | `201`, `400`, `404` | Thêm hoặc cập nhật nguyên liệu trong tủ lạnh |
-| `DELETE` | `/api/pantry/{pantryItemId}` | Header `X-User-Id`; Path: `pantryItemId` | `200`, `404` | Xóa nguyên liệu khỏi tủ lạnh |
+| `GET` | `/api/pantry` | Header `X-User-Id` | `200` | Danh sách nguyên liệu trong tủ bếp |
+| `POST` | `/api/pantry` | Header `X-User-Id`; `{ingredient_id, quantity}` | `201`, `400`, `404` | Thêm hoặc cập nhật nguyên liệu trong tủ bếp |
+| `DELETE` | `/api/pantry/{pantryItemId}` | Header `X-User-Id`; Path: `pantryItemId` | `200`, `404` | Xóa nguyên liệu khỏi tủ bếp |
 
 ### 2.6. Module `chat` (`ChatController`)
 | Method | Path | Body / Params | Status | Mô tả |
@@ -101,7 +101,7 @@
 | `POST` | `/api/chat/sessions` | `{title?}` | `201` | Tạo phiên chat mới |
 | `GET` | `/api/chat/sessions` | — | `200` | Danh sách phiên chat (`updated_at` giảm dần) |
 | `GET` | `/api/chat/sessions/{sessionId}/messages` | Path: `sessionId` | `200`, `404` | Danh sách tin nhắn trong phiên |
-| `POST` | `/api/chat/sessions/{sessionId}/messages` | Header `X-User-Id?`; `{content, user_pantry?}` | `200`, `400`, `404` | Gửi tin nhắn & nhận phản hồi RAG (`{session, user_message, assistant_message}`). Nếu client không truyền `user_pantry`, Backend tự động nạp nguyên liệu từ Tủ lạnh MySQL của `X-User-Id` |
+| `POST` | `/api/chat/sessions/{sessionId}/messages` | Header `X-User-Id?`; `{content, user_pantry?}` | `200`, `400`, `404` | Gửi tin nhắn & nhận phản hồi RAG (`{session, user_message, assistant_message}`). Nếu client không truyền `user_pantry`, Backend tự động nạp nguyên liệu từ Tủ bếp MySQL của `X-User-Id` |
 | `DELETE` | `/api/chat/sessions/{sessionId}` | Path: `sessionId` | `200`, `404` | Xóa phiên chat |
 
 ### 2.7. Module `suggestion` (`RecipeSuggestionController`)

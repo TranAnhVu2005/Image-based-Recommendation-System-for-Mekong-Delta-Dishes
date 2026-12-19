@@ -4,6 +4,8 @@ import 'package:crypto/crypto.dart';
 
 import 'package:fe/core/config/api_config.dart';
 
+/// Chuẩn hóa đường dẫn ảnh công thức (URL tuyệt đối, ảnh tĩnh `/static/images/*` từ Backend,
+/// hoặc ảnh dự phòng ổn định theo tên món khi thiếu file ảnh).
 class RecipeImageUtils {
   static const String _defaultImageUrl =
       'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=1200';

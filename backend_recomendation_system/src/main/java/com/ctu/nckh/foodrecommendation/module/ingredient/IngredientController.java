@@ -16,6 +16,10 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST tra cứu, lọc phân trang và quản lý danh sách nguyên liệu.
+ * Hỗ trợ {@code dataset_only=true} trên endpoint {@code /random} để chỉ lấy 32 lớp thuộc tập huấn luyện RF-DETR.
+ */
 @RestController
 @RequestMapping("/api/ingredients")
 @RequiredArgsConstructor

@@ -1,8 +1,8 @@
 """
-Single Unified LLM Client for RAG Recipe Suggestion and Culinary Chat.
-Uses lightweight `httpx` for OpenAI-compatible HTTP endpoints (Gemini, OpenAI,
-HuggingFace, Ollama) and supports local/remote Qwen 2.5 plus graceful offline mode.
-Zero hard dependency on the `openai` SDK.
+Client gọi LLM hợp nhất cho cả gợi ý công thức RAG và Trợ lý nấu ăn Opop.
+Dùng `httpx` thuần (không phụ thuộc cứng SDK `openai`) để giao tiếp với các endpoint
+tương thích OpenAI (Gemini, OpenAI, HuggingFace, Ollama), Qwen 2.5 cục bộ/Modal,
+và chế độ RAG nội bộ offline khi không cấu hình LLM.
 """
 
 from __future__ import annotations
@@ -24,7 +24,7 @@ class LLMUnavailableError(RuntimeError):
 
 
 def flatten_messages_for_qwen(messages: List[Dict[str, str]]) -> str:
-    """Flatten chat history into a single prompt string for remote Modal /chat endpoints."""
+    """Gộp lịch sử hội thoại thành một chuỗi prompt duy nhất để gửi lên endpoint /chat trên Modal."""
     blocks: List[str] = []
     for msg in messages:
         role = (msg.get("role") or "user").strip().lower()

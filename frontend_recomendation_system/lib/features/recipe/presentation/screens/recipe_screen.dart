@@ -8,6 +8,7 @@ import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 
+/// Màn hình Kho công thức: tra cứu 96 món ăn truyền thống ĐBSCL theo từ khóa, độ khó, nổi bật hoặc nguyên liệu.
 class RecipeScreen extends StatefulWidget {
   const RecipeScreen({super.key, this.initialIngredient});
 

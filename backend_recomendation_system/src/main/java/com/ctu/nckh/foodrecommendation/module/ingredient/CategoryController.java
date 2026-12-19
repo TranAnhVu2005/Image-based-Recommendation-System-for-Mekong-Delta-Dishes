@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Controller REST quản lý 5 danh mục nguyên liệu thực phẩm (sắp xếp theo {@code sort_order}).
+ */
 @RestController
 @RequestMapping("/api/categories")
 @RequiredArgsConstructor

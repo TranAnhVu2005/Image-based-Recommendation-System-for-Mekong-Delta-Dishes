@@ -96,7 +96,7 @@ sequenceDiagram
 
 ---
 
-## 5. Luồng Tủ lạnh (`PantryServiceImpl`)
+## 5. Luồng Tủ bếp (`PantryServiceImpl`)
 
 - `getPantry(userId)`: lấy danh sách `PantryItem` theo `userId`, sắp theo `created_at` giảm dần.
 - `addItem(userId, ingredientId, quantity)`: kiểm tra `Ingredient` tồn tại (nếu không → `404`). Dùng native `SELECT ... FOR UPDATE` kiểm tra `(user_id, ingredient_id)`: nếu đã có thì cập nhật `quantity`, chưa có thì tạo mới với UUID.

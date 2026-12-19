@@ -20,7 +20,9 @@ import org.springframework.transaction.support.TransactionTemplate;
 import java.util.*;
 
 /**
- * Nghiệp vụ quét ảnh: xác thực ảnh -> gọi AI Service (ngoài transaction) -> khớp nguyên liệu DB -> gợi ý món -> lưu scan_sessions.
+ * Nghiệp vụ quét ảnh: xác thực magic bytes -> gọi AI Service (tách ngoài {@code @Transactional} để không giữ khóa DB)
+ * -> khớp nguyên liệu trong bảng {@code ingredients} -> gợi ý món -> lưu {@code scan_sessions}
+ * (gói metadata {@code _vision_meta} vào JSON {@code ai_suggestion} để không phải đổi schema {@code ddl-auto=validate}).
  */
 @Slf4j
 @Service

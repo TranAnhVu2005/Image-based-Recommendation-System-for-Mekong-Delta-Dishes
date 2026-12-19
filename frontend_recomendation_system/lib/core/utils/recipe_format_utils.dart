@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fe/core/theme/app_theme.dart';
 
+/// Tiện ích chuyển đổi nhãn độ khó sang tiếng Việt thân thiện và màu badge tương ứng.
 class RecipeFormatUtils {
   RecipeFormatUtils._();
 

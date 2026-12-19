@@ -12,6 +12,11 @@ import org.springframework.web.bind.annotation.*;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
+/**
+ * Controller REST gợi ý món ăn theo danh sách nguyên liệu sẵn có.
+ * Giữ nguyên envelope tương thích cho Flutter app ({@code success}, {@code data}, {@code error/message})
+ * và tự động dự phòng xếp hạng trên DB nếu AI Service tạm thời không phản hồi.
+ */
 @RestController
 @RequestMapping("/api/recipe")
 @RequiredArgsConstructor

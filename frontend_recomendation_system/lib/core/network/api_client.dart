@@ -5,7 +5,7 @@ import 'package:http/http.dart' as http;
 
 import 'package:fe/core/config/api_config.dart';
 
-/// Shared HTTP client using [ApiConfig.baseUrl] directly without multi-host fallback loops.
+/// HTTP client dùng chung, gọi trực tiếp tới [ApiConfig.baseUrl] mà không lặp fallback đa host.
 class ApiClient {
   ApiClient._();
 

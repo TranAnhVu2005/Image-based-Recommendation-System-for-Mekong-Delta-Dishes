@@ -7,6 +7,8 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_bounding_box_overlay.dart';
 
+/// Khối thẻ hiển thị ảnh đã chụp/chọn kèm lớp phủ khung nhận diện (`ScanBoundingBoxOverlay`)
+/// và hai nút Chụp ảnh / Thư viện ở màn hình Quét nguyên liệu.
 class ScanHeroCard extends StatelessWidget {
   const ScanHeroCard({
     super.key,
