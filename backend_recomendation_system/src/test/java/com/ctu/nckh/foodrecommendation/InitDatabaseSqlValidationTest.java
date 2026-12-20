@@ -45,6 +45,7 @@ class InitDatabaseSqlValidationTest {
         // Adapt MySQL-only session/engine/CHECK(JSON_VALID)/ANALYZE/transaction clauses for H2 MySQL-mode execution.
         // All domain CHECK constraints (cook_time_minutes > 0, servings > 0, step_number > 0, etc.) stay active in H2.
         String h2Sql = rawSql
+                .replaceAll("(?is)DROP DATABASE IF EXISTS[^;]+;", "")
                 .replaceAll("(?is)CREATE DATABASE IF NOT EXISTS[^;]+;", "")
                 .replaceAll("(?im)^USE\\s+`?nckh`?;$", "")
                 .replaceAll("(?im)^SET\\s+NAMES[^;]+;$", "")
@@ -74,9 +75,9 @@ class InitDatabaseSqlValidationTest {
 
             assertEquals(5, countRows(stmt, "ingredient_categories"));
             assertEquals(47, countRows(stmt, "ingredients"));
-            assertEquals(96, countRows(stmt, "recipes"));
-            assertEquals(498, countRows(stmt, "recipe_ingredients"));
-            assertEquals(148, countRows(stmt, "recipe_steps"));
+            assertEquals(97, countRows(stmt, "recipes"));
+            assertEquals(500, countRows(stmt, "recipe_ingredients"));
+            assertEquals(150, countRows(stmt, "recipe_steps"));
 
             try (ResultSet rs = stmt.executeQuery("SELECT name, image_url, aliases FROM ingredients")) {
                 while (rs.next()) {
@@ -113,7 +114,7 @@ class InitDatabaseSqlValidationTest {
                     distinctCreatedAt.add(rs.getString("created_at"));
                 }
             }
-            assertEquals(96, distinctCreatedAt.size(), "All 96 recipes should have distinct created_at for deterministic pagination");
+            assertEquals(97, distinctCreatedAt.size(), "All 97 recipes should have distinct created_at for deterministic pagination");
 
             try (ResultSet rs = stmt.executeQuery(
                     "SELECT COUNT(*) FROM recipe_steps WHERE LOWER(description) LIKE '%bột mỳ%' "

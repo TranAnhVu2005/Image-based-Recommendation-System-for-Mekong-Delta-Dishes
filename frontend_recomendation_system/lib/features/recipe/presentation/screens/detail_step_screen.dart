@@ -7,6 +7,7 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
+import 'package:fe/features/recipe/presentation/widgets/cooking_step_timer_card.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
 /// Màn hình hướng dẫn nấu ăn từng bước cùng linh vật Opop (`step_1..step_5.png`) và hộp thoại chúc mừng khi hoàn tất.
@@ -65,6 +66,72 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
         _isLoading = false;
       });
     }
+  }
+
+  Future<void> _showTimerFinishedDialog(String stepHeadline) async {
+    if (!mounted) return;
+    await showDialog<void>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return Dialog(
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          child: GradientBorderCard(
+            gradient: AppGradients.energy,
+            borderWidth: 2,
+            borderRadius: 24,
+            padding: const EdgeInsets.fromLTRB(22, 20, 22, 22),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                SizedBox(
+                  width: 148,
+                  height: 148,
+                  child: Image.asset(
+                    AppAssets.opopCelebrate,
+                    fit: BoxFit.contain,
+                    cacheWidth: 360,
+                    filterQuality: FilterQuality.medium,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.notifications_active_rounded,
+                      size: 64,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                GradientText(
+                  'Hết giờ rồi!',
+                  gradient: AppGradients.energyDeep,
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.display(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Opop nhắc bạn kiểm tra hoặc tắt bếp cho "$stepHeadline" nhé!',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(
+                    fontSize: 13.5,
+                    height: 1.5,
+                    color: AppColors.inkSecondary,
+                  ),
+                ),
+                const SizedBox(height: 18),
+                GradientButton(
+                  gradient: AppGradients.energyDeep,
+                  label: 'Đã hiểu, cảm ơn Opop!',
+                  height: 46,
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _showCompletionDialog(String recipeName) async {
@@ -377,38 +444,16 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                                 ),
                               ),
                             ),
-                            if (step.durationMinutes != null) ...<Widget>[
-                              const SizedBox(height: 12),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 12,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.surfaceMuted,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: <Widget>[
-                                    const Icon(
-                                      Icons.timer_outlined,
-                                      size: 15,
-                                      color: AppColors.inkSecondary,
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      'Thời gian ước tính: ${step.durationMinutes} phút',
-                                      style: AppTextStyles.caption(
-                                        color: AppColors.inkSecondary,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w500,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            const SizedBox(height: 14),
+                            CookingStepTimerCard(
+                              key: ValueKey<int>(displayNumber),
+                              initialSeconds: detectStepDurationSeconds(
+                                durationMinutes: step.durationMinutes,
+                                description: step.description,
                               ),
-                            ],
+                              onFinished: () =>
+                                  _showTimerFinishedDialog(stepHeadline),
+                            ),
                             if ((step.tip ?? '').trim().isNotEmpty) ...<Widget>[
                               const SizedBox(height: 12),
                               Container(

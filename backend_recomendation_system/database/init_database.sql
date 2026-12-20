@@ -3,7 +3,7 @@
 -- Sinh tự động từ: database/data_book.json (2026-12-17 14:38:44)
 -- Tương thích 100% với Spring Boot JPA Entities (spring.jpa.hibernate.ddl-auto=validate)
 -- =============================================================================
-
+drop database if exists `nckh`;
 CREATE DATABASE IF NOT EXISTS `nckh`
   CHARACTER SET utf8mb4
   COLLATE utf8mb4_unicode_ci;
@@ -321,7 +321,8 @@ INSERT INTO `recipes` (`id`, `name`, `description`, `image_url`, `cook_time_minu
   ('recipe-book-0093', 'Mướp đắng xào trứng vịt', 'Vị đắng thanh quyện trứng vịt béo ngậy, đĩa xào khô ráo.', 'images/muop_dang_xao_trung_vit.jpg', 10, 'easy', 2, 'Vietnamese', '["Món xào"]', '555 món ăn Việt Nam, trang 34', 0, 0, 0, '2026-06-27 15:00:04', '2026-06-27 15:00:04'),
   ('recipe-book-0094', 'Khoai lang luộc', 'Khoai lang mềm bở, bùi ngọt tự nhiên.', 'images/khoai_lang_luoc.jpg', 20, 'easy', 2, 'Vietnamese', '["Món chính"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 46', 0, 0, 0, '2026-06-27 15:00:03', '2026-06-27 15:00:03'),
   ('recipe-book-0095', 'Canh hẹ nấu thịt lợn', 'Sự kết hợp hoàn hảo giữa hẹ xanh và thịt lợn nạc thanh nhiệt.', 'images/canh_he_nau_thit_lon.jpg', 20, 'easy', 4, 'Vietnamese', '["Canh"]', '555 món ăn Việt Nam, trang 51', 0, 0, 0, '2026-06-27 15:00:02', '2026-06-27 15:00:02'),
-  ('recipe-book-0096', 'Tôm bó ngó sen', 'Tôm và thịt gà dai ngọt bó cùng các loại rau củ giòn mát.', 'images/tom_bo_ngo_sen.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 223', 0, 0, 0, '2026-06-27 15:00:01', '2026-06-27 15:00:01');
+  ('recipe-book-0096', 'Tôm bó ngó sen', 'Tôm và thịt gà dai ngọt bó cùng các loại rau củ giòn mát.', 'images/tom_bo_ngo_sen.jpg', 30, 'medium', 4, 'Vietnamese', '["Món mặn"]', 'Nấu hơn 200 món ăn truyền thống Việt Nam, trang 223', 0, 0, 0, '2026-06-27 15:00:01', '2026-06-27 15:00:01'),
+  ('recipe-book-0097', 'Trứng chần nhanh (Test 5 giây)', 'Món mẫu dùng để kiểm thử nhanh đồng hồ hẹn giờ 5 giây ở từng bước nấu.', 'images/ca_chua_nau_trung.jpg', 1, 'easy', 1, 'Vietnamese', '["Món nhanh"]', 'Dữ liệu kiểm thử hẹn giờ Bếp Quê', 1, 0, 0, '2026-06-27 15:02:00', '2026-06-27 15:02:00');
 
 -- -----------------------------------------------------------------------------
 -- 6. Nạp dữ liệu mẫu: recipe_ingredients (498 định lượng)
@@ -824,7 +825,9 @@ INSERT INTO `recipe_ingredients` (`id`, `recipe_id`, `ingredient_id`, `quantity`
   ('rig-book-0096-02', 'recipe-book-0096', 'ing-book-0034', '200', 'gram (ức)', 0, 2),
   ('rig-book-0096-03', 'recipe-book-0096', 'ing-book-0044', '2', 'quả', 0, 3),
   ('rig-book-0096-04', 'recipe-book-0096', 'ing-book-0012', '1', 'củ', 0, 4),
-  ('rig-book-0096-05', 'recipe-book-0096', 'ing-book-0008', '2', 'gram', 0, 5);
+  ('rig-book-0096-05', 'recipe-book-0096', 'ing-book-0008', '2', 'gram', 0, 5),
+  ('rig-book-0097-01', 'recipe-book-0097', 'ing-book-0008', '1', 'gram', 0, 1),
+  ('rig-book-0097-02', 'recipe-book-0097', 'ing-book-0014', '5', 'ml', 0, 2);
 
 -- -----------------------------------------------------------------------------
 -- 7. Nạp dữ liệu mẫu: recipe_steps (148 bước hướng dẫn)
@@ -977,7 +980,9 @@ INSERT INTO `recipe_steps` (`id`, `recipe_id`, `step_number`, `title`, `descript
   ('rst-book-0093-02', 'recipe-book-0093', 2, 'Thêm trứng', 'Rưới trứng vịt đã đánh tan vào đảo đều cho đến khi khô ráo.', NULL, NULL, 'Xào nhanh tay để mướp giữ màu xanh.'),
   ('rst-book-0094-01', 'recipe-book-0094', 1, 'Luộc khoai', 'Luộc khoai ngập nước với ít muối cho đến khi xiên đũa thấy mềm bở.', NULL, NULL, NULL),
   ('rst-book-0095-01', 'recipe-book-0095', 1, 'Nấu canh', 'Đun sôi nước với thịt, cho đậu phụ và hẹ vào đun sôi bùng là được.', NULL, NULL, NULL),
-  ('rst-book-0096-01', 'recipe-book-0096', 1, 'Chế biến', 'Tôm và gà luộc chín, thái miếng. Bó các nguyên liệu lại bằng hành lá.', NULL, NULL, NULL);
+  ('rst-book-0096-01', 'recipe-book-0096', 1, 'Chế biến', 'Tôm và gà luộc chín, thái miếng. Bó các nguyên liệu lại bằng hành lá.', NULL, NULL, NULL),
+  ('rst-book-0097-01', 'recipe-book-0097', 1, 'Chần trứng', 'Thả nhẹ trứng vào nước sôi trong 5 giây rồi bấm xem Opop nhắc.', NULL, NULL, 'Món này tạo sẵn để bạn test nhanh đồng hồ hẹn giờ.'),
+  ('rst-book-0097-02', 'recipe-book-0097', 2, 'Tắt bếp và thưởng thức', 'Đợi thêm 5 giây cho trứng ráo nước rồi tắt bếp thưởng thức.', NULL, NULL, NULL);
 
 COMMIT;
 
