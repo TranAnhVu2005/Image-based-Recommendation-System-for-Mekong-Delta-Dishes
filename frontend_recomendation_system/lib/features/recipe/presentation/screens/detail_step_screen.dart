@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
@@ -264,32 +265,22 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              Container(
-                height: 8,
-                decoration: BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: FractionallySizedBox(
-                  alignment: Alignment.centerLeft,
-                  widthFactor: (_index + 1) / total,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: AppColors.primary,
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                  ),
-                ),
+              GradientProgressBar(
+                value: (_index + 1) / total,
+                height: 9,
+                gradient: _index == total - 1
+                    ? AppGradients.energy
+                    : AppGradients.brand,
               ),
               const SizedBox(height: 6),
               Align(
                 alignment: Alignment.centerRight,
                 child: Text(
                   '${_index + 1} / $total',
-                  style: AppTextStyles.caption(
+                  style: AppTextStyles.mono(
                     color: AppColors.inkSecondary,
                     fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -516,15 +507,13 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                   ),
                   const SizedBox(width: 12),
                   Expanded(
-                    child: ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        minimumSize: const Size.fromHeight(50),
-                        backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
+                    child: GradientButton(
+                      height: 50,
+                      borderRadius: 16,
+                      gradient: _index == total - 1
+                          ? AppGradients.energyDeep
+                          : AppGradients.brand,
+                      label: _index == total - 1 ? 'Hoàn tất' : 'Bước tiếp',
                       onPressed: () async {
                         if (_index == total - 1) {
                           await _showCompletionDialog(detail.recipe.name);
@@ -544,14 +533,6 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                           _index += 1;
                         });
                       },
-                      child: Text(
-                        _index == total - 1 ? 'Hoàn tất' : 'Bước tiếp',
-                        style: AppTextStyles.label(
-                          color: Colors.white,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
                     ),
                   ),
                 ],

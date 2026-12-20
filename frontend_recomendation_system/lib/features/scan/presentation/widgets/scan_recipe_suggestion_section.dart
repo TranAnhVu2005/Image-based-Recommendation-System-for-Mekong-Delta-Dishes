@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/recipe.dart';
@@ -19,10 +20,13 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
     super.key,
     required this.suggestion,
     required this.onOpenDetail,
+    this.onAddMissingToShoppingList,
   });
 
   final RecipeSuggestion suggestion;
   final OpenRecipeDetailCallback onOpenDetail;
+  final void Function(List<String> missingIngredients, String recipeName)?
+      onAddMissingToShoppingList;
 
   @override
   Widget build(BuildContext context) {
@@ -35,13 +39,14 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
               width: 40,
               height: 40,
               decoration: BoxDecoration(
-                color: AppColors.primarySoft,
+                gradient: AppGradients.brand,
                 borderRadius: BorderRadius.circular(12),
+                boxShadow: AppDecorations.softShadow,
               ),
               child: const Icon(
                 Icons.restaurant_menu,
-                color: AppColors.primary,
-                size: 22,
+                color: Colors.white,
+                size: 20,
               ),
             ),
             const SizedBox(width: 12),
@@ -74,6 +79,7 @@ class ScanRecipeSuggestionSection extends StatelessWidget {
           _BestRecipeCard(
             suggestion: suggestion,
             onOpenDetail: onOpenDetail,
+            onAddMissingToShoppingList: onAddMissingToShoppingList,
           )
         else if (!suggestion.hasRecipe &&
             ((suggestion.reason != null && suggestion.reason!.isNotEmpty) ||
@@ -140,10 +146,13 @@ class _BestRecipeCard extends StatelessWidget {
   const _BestRecipeCard({
     required this.suggestion,
     required this.onOpenDetail,
+    this.onAddMissingToShoppingList,
   });
 
   final RecipeSuggestion suggestion;
   final OpenRecipeDetailCallback onOpenDetail;
+  final void Function(List<String> missingIngredients, String recipeName)?
+      onAddMissingToShoppingList;
 
   @override
   Widget build(BuildContext context) {
@@ -164,12 +173,11 @@ class _BestRecipeCard extends StatelessWidget {
           );
         }
       },
-      child: Container(
-        decoration: AppDecorations.card(
-          radius: 20,
-          borderColor: AppColors.primaryBorder,
-          borderWidth: 1.4,
-        ),
+      child: GradientBorderCard(
+        gradient: AppGradients.energy,
+        borderWidth: 1.8,
+        borderRadius: 20,
+        padding: EdgeInsets.zero,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: <Widget>[
@@ -202,8 +210,9 @@ class _BestRecipeCard extends StatelessWidget {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.accent,
+                      gradient: AppGradients.energyDeep,
                       borderRadius: BorderRadius.circular(999),
+                      boxShadow: AppDecorations.softShadow,
                     ),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
@@ -370,6 +379,37 @@ class _BestRecipeCard extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
+                        if (onAddMissingToShoppingList != null) ...<Widget>[
+                          const SizedBox(width: 8),
+                          InkWell(
+                            borderRadius: BorderRadius.circular(999),
+                            onTap: () => onAddMissingToShoppingList!(
+                              suggestion.missingIngredients,
+                              suggestion.bestRecipe ?? 'Món gợi ý',
+                            ),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: AppColors.accentSoft,
+                                borderRadius: BorderRadius.circular(999),
+                                border: Border.all(
+                                  color: AppColors.accentBorder,
+                                ),
+                              ),
+                              child: Text(
+                                '+ Đi chợ (${suggestion.missingIngredients.length})',
+                                style: AppTextStyles.caption(
+                                  color: AppColors.accent,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ],
                     ),
                   ],

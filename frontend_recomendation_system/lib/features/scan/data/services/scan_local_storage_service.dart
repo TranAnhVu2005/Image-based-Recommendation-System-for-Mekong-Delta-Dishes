@@ -9,6 +9,9 @@ class ScanLocalStorageService {
   static const String _scanHistoryKey = 'scan_history_items_v1';
 
   static Future<void> saveScanResult(ScanResult result) async {
+    // Không lưu các phiên quét lỗi hoặc không nhận diện được nguyên liệu nào.
+    if (result.items.isEmpty) return;
+
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final List<ScanHistoryItem> existing = await getScanHistory();
 
@@ -53,6 +56,18 @@ class ScanLocalStorageService {
   static Future<int> getHistoryCount() async {
     final List<ScanHistoryItem> items = await getScanHistory();
     return items.length;
+  }
+
+  static Future<void> deleteHistoryItem(String scanId) async {
+    final SharedPreferences prefs = await SharedPreferences.getInstance();
+    final List<ScanHistoryItem> existing = await getScanHistory();
+    final List<ScanHistoryItem> updated = existing
+        .where((ScanHistoryItem item) => item.scanId != scanId)
+        .toList();
+    await prefs.setString(
+      _scanHistoryKey,
+      jsonEncode(updated.map((ScanHistoryItem item) => item.toJson()).toList()),
+    );
   }
 
   static Future<void> clearHistory() async {

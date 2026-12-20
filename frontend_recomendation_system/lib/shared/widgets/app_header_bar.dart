@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 
 /// Header chuẩn phong cách "Ấm áp Miền Tây": nền trắng ngà sạch sẽ, viền linen mảnh,
 /// chữ serif Lora đậm nét và vùng chạm tối thiểu 44×44pt.
@@ -73,24 +74,27 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   Container(
                     width: 44,
                     height: 44,
+                    padding: const EdgeInsets.all(1.5),
                     decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(13),
-                      border: Border.all(color: AppColors.border, width: 1.0),
+                      gradient: AppGradients.brand,
+                      borderRadius: BorderRadius.circular(14),
                       boxShadow: AppDecorations.softShadow,
                     ),
                     child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Transform.scale(
-                        scale: 1.32,
-                        child: Image.asset(
-                          AppAssets.appLogo,
-                          fit: BoxFit.cover,
-                          cacheWidth: 160,
-                          errorBuilder: (_, _, _) => Icon(
-                            leadingIcon,
-                            size: 20,
-                            color: AppColors.primary,
+                      borderRadius: BorderRadius.circular(12.5),
+                      child: ColoredBox(
+                        color: AppColors.surface,
+                        child: Transform.scale(
+                          scale: 1.32,
+                          child: Image.asset(
+                            AppAssets.appLogo,
+                            fit: BoxFit.cover,
+                            cacheWidth: 160,
+                            errorBuilder: (_, _, _) => Icon(
+                              leadingIcon,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
                           ),
                         ),
                       ),
@@ -118,15 +122,15 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Text(
+                  child: GradientText(
                     title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
+                    gradient: AppGradients.brand,
                     style: AppTextStyles.display(
-                      color: AppColors.primaryDark,
                       fontSize: 21,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: -0.2,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -0.3,
                       height: 1.15,
                     ),
                   ),

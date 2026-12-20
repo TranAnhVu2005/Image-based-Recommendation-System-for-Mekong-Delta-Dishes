@@ -28,16 +28,7 @@ class AppScreenBackground extends StatelessWidget {
         const Positioned.fill(
           child: DecoratedBox(
             decoration: BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topCenter,
-                end: Alignment.bottomCenter,
-                colors: <Color>[
-                  Color(0xF0FAF6EF),
-                  Color(0xF6F7F1E7),
-                  Color(0xF7FAF6EF),
-                ],
-                stops: <double>[0.0, 0.5, 1.0],
-              ),
+              gradient: AppGradients.ambientSurface,
             ),
           ),
         ),

@@ -30,7 +30,7 @@ class ChatMessageBubble extends StatelessWidget {
           ),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           decoration: BoxDecoration(
-            color: AppColors.primary,
+            gradient: AppGradients.brand,
             boxShadow: AppDecorations.softShadow,
             borderRadius: const BorderRadius.only(
               topLeft: Radius.circular(18),

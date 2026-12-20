@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/features/scan/data/models/scan_result.dart';
 import 'package:fe/features/scan/presentation/widgets/scan_bounding_box_overlay.dart';
 
@@ -275,35 +276,14 @@ class ScanHeroCard extends StatelessWidget {
             children: <Widget>[
               Expanded(
                 flex: 3,
-                child: FilledButton.icon(
+                child: GradientButton(
                   onPressed: isScanning ? null : onScanNow,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    minimumSize: const Size(0, 48),
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  icon: isScanning
-                      ? const SizedBox(
-                          width: 17,
-                          height: 17,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Icon(Icons.camera_alt_rounded, size: 19),
-                  label: Text(
-                    isScanning ? 'Đang quét...' : 'Chụp ảnh',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: AppTextStyles.label(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
+                  isLoading: isScanning,
+                  icon: Icons.camera_alt_rounded,
+                  label: isScanning ? 'Đang quét...' : 'Chụp ảnh',
+                  height: 48,
+                  borderRadius: 16,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                 ),
               ),
               const SizedBox(width: 10),

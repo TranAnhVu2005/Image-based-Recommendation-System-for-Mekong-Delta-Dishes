@@ -4,12 +4,77 @@ import 'package:go_router/go_router.dart';
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/pantry/data/models/pantry_item.dart';
+import 'package:fe/features/pantry/data/models/shopping_list_item.dart';
 import 'package:fe/features/pantry/data/services/pantry_api_service.dart';
+import 'package:fe/features/pantry/data/services/shopping_list_storage_service.dart';
 import 'package:fe/features/pantry/presentation/widgets/pantry_add_ingredient_sheet.dart';
 import 'package:fe/features/recipe/recipe.dart';
+
+class _SegmentPill extends StatelessWidget {
+  const _SegmentPill({
+    required this.label,
+    required this.icon,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: selected ? AppGradients.brand : null,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: selected
+            ? <BoxShadow>[
+                BoxShadow(
+                  color: AppColors.brandStart.withValues(alpha: 0.2),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ]
+            : null,
+      ),
+      child: Material(
+        color: Colors.transparent,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            height: 40,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: <Widget>[
+                const SizedBox(width: 6),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.label(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? Colors.white : AppColors.inkSecondary,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
 
 /// Màn hình "Tủ bếp của tôi": quản lý nguyên liệu sẵn có (`/api/pantry`), minh họa kệ gỗ `shelf.png`
 /// và gợi ý món nấu được ngay từ các nguyên liệu đã lưu.
@@ -23,13 +88,110 @@ class PantryScreen extends StatefulWidget {
 class _PantryScreenState extends State<PantryScreen> {
   bool _isLoading = true;
   bool _isSuggesting = false;
+  bool _showShoppingTab = false;
+  bool _isMovingAll = false;
+  final Set<String> _movingIds = <String>{};
   String? _error;
   List<PantryItem> _items = <PantryItem>[];
+  List<ShoppingListItem> _shoppingItems = <ShoppingListItem>[];
 
   @override
   void initState() {
     super.initState();
+    ShoppingListStorageService.itemCountNotifier.addListener(
+      _onShoppingCountChanged,
+    );
     _loadPantry();
+    _loadShoppingList();
+  }
+
+  @override
+  void dispose() {
+    ShoppingListStorageService.itemCountNotifier.removeListener(
+      _onShoppingCountChanged,
+    );
+    super.dispose();
+  }
+
+  void _onShoppingCountChanged() {
+    if (mounted) {
+      _loadShoppingList();
+    }
+  }
+
+  Future<void> _loadShoppingList() async {
+    final List<ShoppingListItem> items =
+        await ShoppingListStorageService.loadItems();
+    if (!mounted) return;
+    setState(() {
+      _shoppingItems = items;
+    });
+  }
+
+  Future<void> _markItemBought(ShoppingListItem item) async {
+    if (_movingIds.contains(item.id)) return;
+    setState(() => _movingIds.add(item.id));
+    try {
+      final ShoppingMoveResult result =
+          await ShoppingListStorageService.markBoughtAndMoveToPantry(item);
+      await Future.wait(<Future<void>>[_loadShoppingList(), _loadPantry()]);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(result.message ?? 'Đã đánh dấu mua "${item.name}".'),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Không thể chuyển "${item.name}": $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _movingIds.remove(item.id));
+      }
+    }
+  }
+
+  Future<void> _markAllBought() async {
+    if (_isMovingAll || _shoppingItems.isEmpty) return;
+    setState(() => _isMovingAll = true);
+    int movedCount = 0;
+    try {
+      final List<ShoppingListItem> snapshot = List<ShoppingListItem>.from(
+        _shoppingItems,
+      );
+      for (final ShoppingListItem item in snapshot) {
+        final ShoppingMoveResult res =
+            await ShoppingListStorageService.markBoughtAndMoveToPantry(item);
+        if (res.movedToPantry) movedCount += 1;
+      }
+      await Future.wait(<Future<void>>[_loadShoppingList(), _loadPantry()]);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            movedCount > 0
+                ? 'Đã chuyển $movedCount nguyên liệu sang Tủ bếp của tôi.'
+                : 'Đã dọn sạch danh sách đi chợ.',
+          ),
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Lỗi khi chuyển danh sách đi chợ: $e')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isMovingAll = false);
+      }
+    }
+  }
+
+  Future<void> _removeShoppingItem(ShoppingListItem item) async {
+    await ShoppingListStorageService.removeItem(item.id);
+    await _loadShoppingList();
   }
 
   Future<void> _loadPantry() async {
@@ -66,9 +228,9 @@ class _PantryScreenState extends State<PantryScreen> {
       );
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không xóa được nguyên liệu: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không xóa được nguyên liệu: $e')));
     }
   }
 
@@ -118,9 +280,9 @@ class _PantryScreenState extends State<PantryScreen> {
       await _loadPantry();
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Cập nhật thất bại: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Cập nhật thất bại: $e')));
     }
   }
 
@@ -164,9 +326,9 @@ class _PantryScreenState extends State<PantryScreen> {
       setState(() {
         _isSuggesting = false;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Không gợi ý được món ăn: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Không gợi ý được món ăn: $e')));
     }
   }
 
@@ -247,10 +409,11 @@ class _PantryScreenState extends State<PantryScreen> {
                   )
                 else
                   ...allOptions.map((AlternativeRecipe option) {
-                    final String imgUrl = RecipeImageUtils.resolveRecipeImageUrl(
-                      rawUrl: option.imageUrl ?? '',
-                      recipeName: option.name,
-                    );
+                    final String imgUrl =
+                        RecipeImageUtils.resolveRecipeImageUrl(
+                          rawUrl: option.imageUrl ?? '',
+                          recipeName: option.name,
+                        );
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 12),
                       child: InkWell(
@@ -346,11 +509,27 @@ class _PantryScreenState extends State<PantryScreen> {
   Widget build(BuildContext context) {
     return Stack(
       children: <Widget>[
-        RefreshIndicator(
-          onRefresh: _loadPantry,
-          child: _buildBody(),
+        Column(
+          children: <Widget>[
+            _buildSegmentHeader(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () async {
+                  if (_showShoppingTab) {
+                    await _loadShoppingList();
+                  } else {
+                    await _loadPantry();
+                  }
+                },
+                child: _showShoppingTab ? _buildShoppingBody() : _buildBody(),
+              ),
+            ),
+          ],
         ),
-        if (!_isLoading && _error == null && _items.isNotEmpty)
+        if (!_showShoppingTab &&
+            !_isLoading &&
+            _error == null &&
+            _items.isNotEmpty)
           Positioned(
             right: 18,
             bottom: 18,
@@ -370,6 +549,233 @@ class _PantryScreenState extends State<PantryScreen> {
               ),
             ),
           ),
+      ],
+    );
+  }
+
+  Widget _buildSegmentHeader() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+      child: Container(
+        padding: const EdgeInsets.all(4),
+        decoration: AppDecorations.card(
+          radius: 16,
+          color: AppColors.surfaceMuted,
+        ),
+        child: Row(
+          children: <Widget>[
+            Expanded(
+              child: _SegmentPill(
+                label: 'Tủ bếp (${_items.length})',
+                icon: Icons.countertops_outlined,
+                selected: !_showShoppingTab,
+                onTap: () => setState(() => _showShoppingTab = false),
+              ),
+            ),
+            const SizedBox(width: 4),
+            Expanded(
+              child: _SegmentPill(
+                label: 'Đi chợ (${_shoppingItems.length})',
+                icon: Icons.shopping_basket_outlined,
+                selected: _showShoppingTab,
+                onTap: () {
+                  setState(() => _showShoppingTab = true);
+                  _loadShoppingList();
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildShoppingBody() {
+    if (_shoppingItems.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 28, 20, 80),
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.all(24),
+            decoration: AppDecorations.card(radius: 22),
+            child: Column(
+              children: <Widget>[
+                Container(
+                  width: 56,
+                  height: 56,
+                  decoration: BoxDecoration(
+                    gradient: AppGradients.energyDeep,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: AppDecorations.softShadow,
+                  ),
+                  child: const Icon(
+                    Icons.shopping_basket_outlined,
+                    color: Colors.white,
+                    size: 28,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Chưa có món cần mua',
+                  style: AppTextStyles.heading(
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  'Khi xem Chi tiết công thức hoặc Quét ảnh, bấm "+ Đi chợ" ở nguyên liệu còn thiếu để thêm vào đây.',
+                  textAlign: TextAlign.center,
+                  style: AppTextStyles.body(
+                    fontSize: 13.5,
+                    color: AppColors.inkSecondary,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 40),
+      children: <Widget>[
+        GradientBorderCard(
+          gradient: AppGradients.energy,
+          borderWidth: 1.5,
+          borderRadius: 20,
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Text(
+                          'Cần mua ${_shoppingItems.length} nguyên liệu',
+                          style: AppTextStyles.heading(
+                            fontSize: 16.5,
+                            color: AppColors.ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          'Tick đã mua để tự động đưa vào Tủ bếp của tôi.',
+                          style: AppTextStyles.caption(
+                            fontSize: 12,
+                            color: AppColors.inkSecondary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (_shoppingItems.length >= 2) ...<Widget>[
+                const SizedBox(height: 12),
+                GradientButton(
+                  onPressed: _isMovingAll ? null : _markAllBought,
+                  isLoading: _isMovingAll,
+                  gradient: AppGradients.brand,
+                  icon: Icons.done_all_rounded,
+                  label: 'Đã mua tất cả → Tủ bếp',
+                  height: 44,
+                ),
+              ],
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        ..._shoppingItems.map((ShoppingListItem item) {
+          final bool moving = _movingIds.contains(item.id);
+          return Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            decoration: AppDecorations.card(radius: 16),
+            child: Row(
+              children: <Widget>[
+                InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: moving ? null : () => _markItemBought(item),
+                  child: Container(
+                    width: 32,
+                    height: 32,
+                    decoration: BoxDecoration(
+                      color: AppColors.primarySoft,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(
+                        color: AppColors.primaryBorder,
+                        width: 1.2,
+                      ),
+                    ),
+                    child: moving
+                        ? const Padding(
+                            padding: EdgeInsets.all(7),
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(
+                            Icons.check_rounded,
+                            size: 18,
+                            color: AppColors.primary,
+                          ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(
+                        item.name,
+                        style: AppTextStyles.label(
+                          fontSize: 14.5,
+                          color: AppColors.ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Wrap(
+                        spacing: 8,
+                        children: <Widget>[
+                          Text(
+                            item.quantity,
+                            style: AppTextStyles.mono(
+                              fontSize: 11.5,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          if (item.recipeName != null &&
+                              item.recipeName!.isNotEmpty)
+                            Text(
+                              '• ${item.recipeName}',
+                              style: AppTextStyles.caption(
+                                fontSize: 11.5,
+                                color: AppColors.inkMuted,
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'Xóa khỏi danh sách',
+                  onPressed: moving ? null : () => _removeShoppingItem(item),
+                  icon: const Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: AppColors.inkMuted,
+                  ),
+                ),
+              ],
+            ),
+          );
+        }),
       ],
     );
   }
@@ -430,9 +836,8 @@ class _PantryScreenState extends State<PantryScreen> {
                         alignment: const Alignment(0, -0.05),
                         cacheWidth: 1080,
                         filterQuality: FilterQuality.medium,
-                        errorBuilder: (_, _, _) => const ColoredBox(
-                          color: AppColors.primarySoft,
-                        ),
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: AppColors.primarySoft),
                       ),
                       Positioned(
                         left: 0,
@@ -478,10 +883,12 @@ class _PantryScreenState extends State<PantryScreen> {
                         ),
                       ),
                       const SizedBox(height: 18),
-                      ElevatedButton.icon(
+                      GradientButton(
                         onPressed: _openAddIngredientSheet,
-                        icon: const Icon(Icons.add_rounded),
-                        label: const Text('Thêm nguyên liệu đầu tiên'),
+                        icon: Icons.add_rounded,
+                        label: 'Thêm nguyên liệu đầu tiên',
+                        expanded: false,
+                        padding: const EdgeInsets.symmetric(horizontal: 24),
                       ),
                     ],
                   ),
@@ -515,9 +922,8 @@ class _PantryScreenState extends State<PantryScreen> {
                         alignment: const Alignment(0, -0.05),
                         cacheWidth: 1080,
                         filterQuality: FilterQuality.medium,
-                        errorBuilder: (_, _, _) => const ColoredBox(
-                          color: AppColors.primarySoft,
-                        ),
+                        errorBuilder: (_, _, _) =>
+                            const ColoredBox(color: AppColors.primarySoft),
                       ),
                       Positioned(
                         left: 0,

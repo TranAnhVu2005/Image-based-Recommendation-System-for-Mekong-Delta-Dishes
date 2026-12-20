@@ -78,6 +78,61 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
         .toList();
   }
 
+  Future<void> _deleteItem(ScanHistoryItem item) async {
+    await ScanLocalStorageService.deleteHistoryItem(item.scanId);
+    if (!mounted) return;
+    setState(() {
+      _scanHistory = _scanHistory
+          .where((ScanHistoryItem e) => e.scanId != item.scanId)
+          .toList();
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã xóa phiên quét khỏi lịch sử.')),
+    );
+  }
+
+  Future<void> _confirmClearAll() async {
+    if (_scanHistory.isEmpty) return;
+    final bool? confirmed = await showDialog<bool>(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return AlertDialog(
+          title: Text(
+            'Xóa toàn bộ lịch sử?',
+            style: AppTextStyles.heading(fontSize: 17),
+          ),
+          content: Text(
+            'Tất cả ${_scanHistory.length} phiên quét đã lưu trên thiết bị sẽ bị xóa.',
+            style: AppTextStyles.body(
+              fontSize: 14,
+              color: AppColors.inkSecondary,
+            ),
+          ),
+          actions: <Widget>[
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Hủy'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.danger,
+              ),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Xóa tất cả'),
+            ),
+          ],
+        );
+      },
+    );
+    if (confirmed != true) return;
+    await ScanLocalStorageService.clearHistory();
+    if (!mounted) return;
+    setState(() => _scanHistory = <ScanHistoryItem>[]);
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Đã xóa toàn bộ lịch sử nhận diện.')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AppScreenBackground(
@@ -99,7 +154,10 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
           child: ListView(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
             children: <Widget>[
-              _HistorySummary(historyCount: _scanHistory.length),
+              _HistorySummary(
+                historyCount: _scanHistory.length,
+                onClearAll: _scanHistory.isEmpty ? null : _confirmClearAll,
+              ),
               const SizedBox(height: 14),
               if (_isLoading)
                 const _HistoryLoadingSkeleton()
@@ -114,6 +172,7 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
                       _timeFilter = filter;
                     });
                   },
+                  onDeleteItem: _deleteItem,
                   onScanMore: () => context.go(AppRoutes.scan),
                 ),
               const SizedBox(height: 14),
@@ -149,14 +208,18 @@ class _HistoryRecognizeScreenState extends State<HistoryRecognizeScreen> {
 enum HistoryTimeFilter { all, today, thisWeek, thisMonth }
 
 class _HistorySummary extends StatelessWidget {
-  const _HistorySummary({required this.historyCount});
+  const _HistorySummary({
+    required this.historyCount,
+    this.onClearAll,
+  });
 
   final int historyCount;
+  final VoidCallback? onClearAll;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
       decoration: AppDecorations.card(radius: 20),
       child: Row(
         children: <Widget>[
@@ -164,7 +227,7 @@ class _HistorySummary extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Bạn có $historyCount phiên quét được lưu cục bộ',
+              'Bạn có $historyCount phiên quét đã lưu',
               style: AppTextStyles.label(
                 color: AppColors.ink,
                 fontSize: 14,
@@ -172,6 +235,17 @@ class _HistorySummary extends StatelessWidget {
               ),
             ),
           ),
+          if (onClearAll != null)
+            TextButton.icon(
+              onPressed: onClearAll,
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.danger,
+                visualDensity: VisualDensity.compact,
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              ),
+              icon: const Icon(Icons.delete_sweep_outlined, size: 18),
+              label: const Text('Xóa tất cả'),
+            ),
         ],
       ),
     );
@@ -183,12 +257,14 @@ class _HistoryView extends StatelessWidget {
     required this.items,
     required this.selectedFilter,
     required this.onFilterChanged,
+    required this.onDeleteItem,
     required this.onScanMore,
   });
 
   final List<ScanHistoryItem> items;
   final HistoryTimeFilter selectedFilter;
   final void Function(HistoryTimeFilter) onFilterChanged;
+  final void Function(ScanHistoryItem) onDeleteItem;
   final VoidCallback onScanMore;
 
   @override
@@ -208,7 +284,12 @@ class _HistoryView extends StatelessWidget {
           onFilterChanged: onFilterChanged,
         ),
         const SizedBox(height: 10),
-        ...items.map((ScanHistoryItem item) => _HistorySessionCard(item: item)),
+        ...items.map(
+          (ScanHistoryItem item) => _HistorySessionCard(
+            item: item,
+            onDelete: () => onDeleteItem(item),
+          ),
+        ),
       ],
     );
   }
@@ -264,9 +345,13 @@ class _FilterBar extends StatelessWidget {
 }
 
 class _HistorySessionCard extends StatelessWidget {
-  const _HistorySessionCard({required this.item});
+  const _HistorySessionCard({
+    required this.item,
+    required this.onDelete,
+  });
 
   final ScanHistoryItem item;
+  final VoidCallback onDelete;
 
   @override
   Widget build(BuildContext context) {
@@ -308,6 +393,19 @@ class _HistorySessionCard extends StatelessWidget {
                 style: AppTextStyles.caption(
                   color: AppColors.inkMuted,
                   fontSize: 11.5,
+                ),
+              ),
+              const SizedBox(width: 4),
+              IconButton(
+                tooltip: 'Xóa phiên này',
+                onPressed: onDelete,
+                visualDensity: VisualDensity.compact,
+                constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  size: 18,
+                  color: AppColors.inkMuted,
                 ),
               ),
             ],

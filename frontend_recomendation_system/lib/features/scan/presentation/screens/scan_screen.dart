@@ -27,6 +27,24 @@ class ScanScreen extends StatefulWidget {
   State<ScanScreen> createState() => _ScanScreenState();
 }
 
+class _ScanFrame {
+  const _ScanFrame({
+    required this.imageBytes,
+    required this.detections,
+    this.modelName,
+    this.inferenceTimeMs,
+    this.imageWidth,
+    this.imageHeight,
+  });
+
+  final Uint8List imageBytes;
+  final List<ScanDetection> detections;
+  final String? modelName;
+  final double? inferenceTimeMs;
+  final int? imageWidth;
+  final int? imageHeight;
+}
+
 class _ScanScreenState extends State<ScanScreen> {
   static String get _demoUserId => ApiConfig.defaultUserId;
 
@@ -39,6 +57,8 @@ class _ScanScreenState extends State<ScanScreen> {
   String? _suggestError;
   Uint8List? _capturedImageBytes;
   List<ScanDetection> _detected = <ScanDetection>[];
+  List<_ScanFrame> _frames = <_ScanFrame>[];
+  int _activeFrameIndex = 0;
   RecipeSuggestion? _recipeSuggestion;
   String? _lastScanModel;
   double? _lastInferenceMs;
@@ -73,7 +93,7 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  Future<void> _scanWithSystemCamera() async {
+  Future<void> _scanWithSystemCamera({bool append = false}) async {
     if (_isScanning) return;
 
     try {
@@ -101,7 +121,11 @@ class _ScanScreenState extends State<ScanScreen> {
       if (image == null) return;
 
       final Uint8List imageBytes = await image.readAsBytes();
-      await _submitScan(imageBytes: imageBytes, fileName: image.name);
+      await _submitScan(
+        imageBytes: imageBytes,
+        fileName: image.name,
+        append: append,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -110,7 +134,7 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  Future<void> _scanFromGallery() async {
+  Future<void> _scanFromGallery({bool append = false}) async {
     if (_isScanning) return;
 
     try {
@@ -123,7 +147,11 @@ class _ScanScreenState extends State<ScanScreen> {
       if (image == null) return;
 
       final Uint8List imageBytes = await image.readAsBytes();
-      await _submitScan(imageBytes: imageBytes, fileName: image.name);
+      await _submitScan(
+        imageBytes: imageBytes,
+        fileName: image.name,
+        append: append,
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -135,6 +163,7 @@ class _ScanScreenState extends State<ScanScreen> {
   Future<void> _submitScan({
     required Uint8List imageBytes,
     required String fileName,
+    bool append = false,
   }) async {
     if (!mounted) return;
 
@@ -142,11 +171,15 @@ class _ScanScreenState extends State<ScanScreen> {
       _isScanning = true;
       _scanError = null;
       _capturedImageBytes = imageBytes;
-      _recipeSuggestion = null;
-      _lastScanModel = null;
-      _lastInferenceMs = null;
-      _lastImageWidth = null;
-      _lastImageHeight = null;
+      if (!append) {
+        _frames = <_ScanFrame>[];
+        _activeFrameIndex = 0;
+        _recipeSuggestion = null;
+        _lastScanModel = null;
+        _lastInferenceMs = null;
+        _lastImageWidth = null;
+        _lastImageHeight = null;
+      }
     });
 
     try {
@@ -156,36 +189,41 @@ class _ScanScreenState extends State<ScanScreen> {
         fileName: fileName,
       );
 
-      debugPrint('[ScanScreen] Scan result received:');
-      debugPrint('[ScanScreen] - scanId: ${result.scanId}');
-      debugPrint('[ScanScreen] - items count: ${result.items.length}');
-      debugPrint(
-        '[ScanScreen] - model: ${result.modelName}, inferenceMs: ${result.inferenceTimeMs}',
-      );
-      debugPrint(
-        '[ScanScreen] - recipeSuggestion: ${result.recipeSuggestion != null}',
-      );
-      if (result.recipeSuggestion != null) {
-        debugPrint(
-          '[ScanScreen] - bestRecipe: ${result.recipeSuggestion!.bestRecipe}',
-        );
-        debugPrint(
-          '[ScanScreen] - alternatives: ${result.recipeSuggestion!.alternativeRecipes.length}',
-        );
-      }
-
       await ScanLocalStorageService.saveScanResult(result);
 
       if (!mounted) return;
+      final _ScanFrame newFrame = _ScanFrame(
+        imageBytes: imageBytes,
+        detections: result.items,
+        modelName: result.modelName,
+        inferenceTimeMs: result.inferenceTimeMs,
+        imageWidth: result.imageWidth,
+        imageHeight: result.imageHeight,
+      );
+      final List<_ScanFrame> updatedFrames = append
+          ? <_ScanFrame>[..._frames, newFrame]
+          : <_ScanFrame>[newFrame];
+      final List<ScanDetection> merged = append
+          ? mergeScanDetections(_detected, result.items)
+          : result.items;
+
       setState(() {
-        _detected = result.items;
-        _recipeSuggestion = result.recipeSuggestion;
+        _frames = updatedFrames;
+        _activeFrameIndex = updatedFrames.length - 1;
+        _detected = merged;
+        if (!append) {
+          _recipeSuggestion = result.recipeSuggestion;
+        }
         _lastScanModel = result.modelName;
         _lastInferenceMs = result.inferenceTimeMs;
         _lastImageWidth = result.imageWidth;
         _lastImageHeight = result.imageHeight;
         _isScanning = false;
       });
+
+      if (append && merged.isNotEmpty) {
+        await _refreshRecipeSuggestion();
+      }
     } catch (e) {
       debugPrint('[ScanScreen] Error: $e');
       if (!mounted) return;
@@ -194,6 +232,63 @@ class _ScanScreenState extends State<ScanScreen> {
         _scanError = e.toString();
       });
     }
+  }
+
+  void _selectFrame(int index) {
+    if (index < 0 || index >= _frames.length) return;
+    final _ScanFrame frame = _frames[index];
+    setState(() {
+      _activeFrameIndex = index;
+      _capturedImageBytes = frame.imageBytes;
+      _lastScanModel = frame.modelName;
+      _lastInferenceMs = frame.inferenceTimeMs;
+      _lastImageWidth = frame.imageWidth;
+      _lastImageHeight = frame.imageHeight;
+    });
+  }
+
+  void _resetScanSession() {
+    setState(() {
+      _frames = <_ScanFrame>[];
+      _activeFrameIndex = 0;
+      _capturedImageBytes = null;
+      _detected = <ScanDetection>[];
+      _recipeSuggestion = null;
+      _scanError = null;
+      _suggestError = null;
+      _lastScanModel = null;
+      _lastInferenceMs = null;
+      _lastImageWidth = null;
+      _lastImageHeight = null;
+    });
+  }
+
+  Future<void> _addMissingToShoppingList(
+    List<String> missingIngredients,
+    String recipeName,
+  ) async {
+    if (missingIngredients.isEmpty) return;
+    final int now = DateTime.now().microsecondsSinceEpoch;
+    final int added = await ShoppingListStorageService.addItems(
+      missingIngredients.asMap().entries.map((entry) {
+        return ShoppingListItem(
+          id: '${entry.value.toLowerCase()}_${now + entry.key}',
+          name: entry.value,
+          recipeName: recipeName,
+          createdAt: DateTime.now(),
+        );
+      }).toList(),
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added > 0
+              ? 'Đã thêm $added nguyên liệu thiếu vào danh sách đi chợ.'
+              : 'Các nguyên liệu thiếu đã có trong danh sách đi chợ.',
+        ),
+      ),
+    );
   }
 
   void _removeIngredient(int index) {
@@ -711,7 +806,9 @@ class _ScanScreenState extends State<ScanScreen> {
         ScanHeroCard(
           imageBytes: _capturedImageBytes,
           isScanning: _isScanning,
-          detections: _detected,
+          detections: _frames.isNotEmpty
+              ? _frames[_activeFrameIndex].detections
+              : _detected,
           imageWidth: _lastImageWidth,
           imageHeight: _lastImageHeight,
           modelName: _lastScanModel,
@@ -722,9 +819,111 @@ class _ScanScreenState extends State<ScanScreen> {
               _showBoundingBoxes = !_showBoundingBoxes;
             });
           },
-          onScanNow: _scanWithSystemCamera,
-          onPickFromGallery: _scanFromGallery,
+          onScanNow: () => _scanWithSystemCamera(append: false),
+          onPickFromGallery: () => _scanFromGallery(append: false),
         ),
+        if (_frames.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 10),
+          SizedBox(
+            height: 62,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: <Widget>[
+                ...List<Widget>.generate(_frames.length, (int idx) {
+                  final bool selected = idx == _activeFrameIndex;
+                  return Padding(
+                    padding: const EdgeInsets.only(right: 8),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: () => _selectFrame(idx),
+                      child: Container(
+                        width: 62,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: selected
+                                ? AppColors.brandStart
+                                : AppColors.border,
+                            width: selected ? 2.2 : 1,
+                          ),
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Stack(
+                            fit: StackFit.expand,
+                            children: <Widget>[
+                              Image.memory(
+                                _frames[idx].imageBytes,
+                                fit: BoxFit.cover,
+                              ),
+                              Positioned(
+                                bottom: 2,
+                                right: 2,
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: Colors.black.withValues(alpha: 0.6),
+                                    borderRadius: BorderRadius.circular(6),
+                                  ),
+                                  child: Text(
+                                    '${idx + 1}',
+                                    style: AppTextStyles.mono(
+                                      color: Colors.white,
+                                      fontSize: 9.5,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                }),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: _isScanning
+                        ? null
+                        : () => _scanWithSystemCamera(append: true),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                    label: const Text('Chụp thêm'),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: OutlinedButton.icon(
+                    onPressed: _isScanning
+                        ? null
+                        : () => _scanFromGallery(append: true),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add_photo_alternate_outlined, size: 17),
+                    label: const Text('Thêm ảnh'),
+                  ),
+                ),
+                TextButton(
+                  onPressed: _isScanning ? null : _resetScanSession,
+                  child: const Text('Quét mới'),
+                ),
+              ],
+            ),
+          ),
+        ],
         if (_detected.isNotEmpty) ...<Widget>[
           const SizedBox(height: 12),
           ScanActionToolbar(
@@ -789,6 +988,7 @@ class _ScanScreenState extends State<ScanScreen> {
           ScanRecipeSuggestionSection(
             suggestion: _recipeSuggestion!,
             onOpenDetail: _openRecipeDetail,
+            onAddMissingToShoppingList: _addMissingToShoppingList,
           ),
         ] else if (_detected.isNotEmpty &&
             !_isScanning &&

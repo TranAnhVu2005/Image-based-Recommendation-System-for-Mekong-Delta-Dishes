@@ -224,3 +224,42 @@ class ScanResult {
         .toList();
   }
 }
+
+/// Gộp danh sách nguyên liệu từ nhiều ảnh quét liên tiếp.
+/// Khử trùng theo `ingredientId` hoặc tên chuẩn hóa, giữ bản ghi có `confidence` cao hơn
+/// (ưu tiên giữ `isManual = true` nếu người dùng đã chỉnh tay).
+List<ScanDetection> mergeScanDetections(
+  List<ScanDetection> existing,
+  List<ScanDetection> incoming,
+) {
+  String keyFor(ScanDetection d) {
+    final String? id = d.ingredientId?.trim();
+    if (id != null && id.isNotEmpty) return 'id:$id';
+    final String name = (d.ingredientName ?? d.detectedName)
+        .trim()
+        .toLowerCase();
+    return 'name:$name';
+  }
+
+  final Map<String, ScanDetection> merged = <String, ScanDetection>{};
+  for (final ScanDetection item in existing) {
+    final String k = keyFor(item);
+    if (k.endsWith(':')) continue;
+    merged[k] = item;
+  }
+
+  for (final ScanDetection item in incoming) {
+    final String k = keyFor(item);
+    if (k.endsWith(':')) continue;
+    final ScanDetection? prev = merged[k];
+    if (prev == null) {
+      merged[k] = item;
+    } else if (prev.isManual && !item.isManual) {
+      continue;
+    } else if (item.confidence > prev.confidence) {
+      merged[k] = item;
+    }
+  }
+
+  return merged.values.toList();
+}

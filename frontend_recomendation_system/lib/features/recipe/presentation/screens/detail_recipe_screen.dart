@@ -7,6 +7,7 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_match_utils.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
+import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
@@ -35,6 +36,72 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
   bool _isLoading = true;
   String? _error;
   RecipeDetail? _detail;
+  final Set<String> _addedToShopping = <String>{};
+
+  Future<void> _addSingleMissingToShopping(
+    RecipeIngredient item,
+    String recipeName,
+  ) async {
+    final String name = item.name.trim();
+    if (name.isEmpty) return;
+    final int added = await ShoppingListStorageService.addItems(
+      <ShoppingListItem>[
+        ShoppingListItem(
+          id: '${name.toLowerCase()}_${DateTime.now().microsecondsSinceEpoch}',
+          name: name,
+          quantity: item.displayAmount.isNotEmpty ? item.displayAmount : 'Vừa đủ',
+          recipeName: recipeName,
+          createdAt: DateTime.now(),
+        ),
+      ],
+    );
+    if (!mounted) return;
+    setState(() => _addedToShopping.add(name.toLowerCase()));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added > 0
+              ? 'Đã thêm "$name" vào danh sách đi chợ.'
+              : '"$name" đã có sẵn trong danh sách đi chợ.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _addAllMissingToShopping(
+    List<RecipeIngredient> missingItems,
+    String recipeName,
+  ) async {
+    if (missingItems.isEmpty) return;
+    final int now = DateTime.now().microsecondsSinceEpoch;
+    final int added = await ShoppingListStorageService.addItems(
+      missingItems.asMap().entries.map((entry) {
+        final RecipeIngredient item = entry.value;
+        return ShoppingListItem(
+          id: '${item.name.toLowerCase()}_${now + entry.key}',
+          name: item.name,
+          quantity: item.displayAmount.isNotEmpty ? item.displayAmount : 'Vừa đủ',
+          recipeName: recipeName,
+          createdAt: DateTime.now(),
+        );
+      }).toList(),
+    );
+    if (!mounted) return;
+    setState(() {
+      for (final RecipeIngredient item in missingItems) {
+        _addedToShopping.add(item.name.trim().toLowerCase());
+      }
+    });
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          added > 0
+              ? 'Đã thêm $added nguyên liệu thiếu vào danh sách đi chợ.'
+              : 'Tất cả nguyên liệu thiếu đã có trong danh sách đi chợ.',
+        ),
+      ),
+    );
+  }
 
   bool get _hasPantryContext =>
       widget.matchedIngredients.isNotEmpty ||
@@ -290,110 +357,178 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                           ? 'Nguyên liệu (${detail.ingredients.length}) — có / thiếu'
                           : 'Nguyên liệu (${detail.ingredients.length})',
                       child: Column(
-                        children: detail.ingredients.map((
-                          RecipeIngredient item,
-                        ) {
-                          final _IngredientAvailability availability =
-                              _availabilityFor(item);
-                          final Color backgroundColor = switch (availability) {
-                            _IngredientAvailability.matched =>
-                              AppColors.primarySoft,
-                            _IngredientAvailability.missing =>
-                              AppColors.accentSoft,
-                            _IngredientAvailability.optional =>
-                              AppColors.surfaceMuted,
-                            _IngredientAvailability.required =>
-                              AppColors.primarySoft,
-                            _IngredientAvailability.neutral =>
-                              AppColors.surfaceMuted,
-                          };
-                          final IconData icon = switch (availability) {
-                            _IngredientAvailability.matched =>
-                              Icons.check_circle,
-                            _IngredientAvailability.missing =>
-                              Icons.shopping_cart_outlined,
-                            _IngredientAvailability.optional =>
-                              Icons.check_box_outline_blank,
-                            _IngredientAvailability.required =>
-                              Icons.check_circle,
-                            _IngredientAvailability.neutral =>
-                              Icons.circle_outlined,
-                          };
-                          final Color iconColor = switch (availability) {
-                            _IngredientAvailability.matched =>
-                              AppColors.primary,
-                            _IngredientAvailability.missing =>
-                              AppColors.accent,
-                            _IngredientAvailability.optional =>
-                              AppColors.inkSecondary,
-                            _IngredientAvailability.required =>
-                              AppColors.primary,
-                            _IngredientAvailability.neutral =>
-                              AppColors.inkMuted,
-                          };
+                        children: <Widget>[
+                          ...detail.ingredients.map((RecipeIngredient item) {
+                            final _IngredientAvailability availability =
+                                _availabilityFor(item);
+                            final bool alreadyInShopping = _addedToShopping
+                                .contains(item.name.trim().toLowerCase());
+                            final Color backgroundColor = switch (availability) {
+                              _IngredientAvailability.matched =>
+                                AppColors.primarySoft,
+                              _IngredientAvailability.missing =>
+                                AppColors.accentSoft,
+                              _IngredientAvailability.optional =>
+                                AppColors.surfaceMuted,
+                              _IngredientAvailability.required =>
+                                AppColors.primarySoft,
+                              _IngredientAvailability.neutral =>
+                                AppColors.surfaceMuted,
+                            };
+                            final IconData icon = switch (availability) {
+                              _IngredientAvailability.matched =>
+                                Icons.check_circle,
+                              _IngredientAvailability.missing =>
+                                Icons.shopping_cart_outlined,
+                              _IngredientAvailability.optional =>
+                                Icons.check_box_outline_blank,
+                              _IngredientAvailability.required =>
+                                Icons.check_circle,
+                              _IngredientAvailability.neutral =>
+                                Icons.circle_outlined,
+                            };
+                            final Color iconColor = switch (availability) {
+                              _IngredientAvailability.matched =>
+                                AppColors.primary,
+                              _IngredientAvailability.missing =>
+                                AppColors.accent,
+                              _IngredientAvailability.optional =>
+                                AppColors.inkSecondary,
+                              _IngredientAvailability.required =>
+                                AppColors.primary,
+                              _IngredientAvailability.neutral =>
+                                AppColors.inkMuted,
+                            };
 
-                          return Container(
-                            margin: const EdgeInsets.only(bottom: 10),
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 10,
-                            ),
-                            decoration: BoxDecoration(
-                              color: backgroundColor,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Row(
-                              children: <Widget>[
-                                Icon(
-                                  icon,
-                                  color: iconColor,
-                                  size: 18,
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Text(
-                                    item.name.isNotEmpty
-                                        ? item.name
-                                        : 'Nguyên liệu',
-                                    style: AppTextStyles.body(
-                                      fontSize: 14,
-                                      fontWeight: FontWeight.w500,
-                                      color: AppColors.ink,
+                            return Container(
+                              margin: const EdgeInsets.only(bottom: 10),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 10,
+                              ),
+                              decoration: BoxDecoration(
+                                color: backgroundColor,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Row(
+                                children: <Widget>[
+                                  Icon(icon, color: iconColor, size: 18),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Text(
+                                      item.name.isNotEmpty
+                                          ? item.name
+                                          : 'Nguyên liệu',
+                                      style: AppTextStyles.body(
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.w500,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                  ),
+                                  if (availability ==
+                                      _IngredientAvailability.missing)
+                                    InkWell(
+                                      borderRadius: BorderRadius.circular(999),
+                                      onTap: () => _addSingleMissingToShopping(
+                                        item,
+                                        recipe.name,
+                                      ),
+                                      child: Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 10,
+                                          vertical: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: alreadyInShopping
+                                              ? AppColors.primarySoft
+                                              : AppColors.surface,
+                                          borderRadius: BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: alreadyInShopping
+                                                ? AppColors.primaryBorder
+                                                : AppColors.accentBorder,
+                                          ),
+                                        ),
+                                        child: Text(
+                                          alreadyInShopping
+                                              ? 'Đã thêm'
+                                              : '+ Đi chợ',
+                                          style: AppTextStyles.caption(
+                                            fontSize: 11.5,
+                                            fontWeight: FontWeight.w700,
+                                            color: alreadyInShopping
+                                                ? AppColors.primary
+                                                : AppColors.accent,
+                                          ),
+                                        ),
+                                      ),
+                                    )
+                                  else if (availability ==
+                                      _IngredientAvailability.matched)
+                                    Text(
+                                      'Đã có',
+                                      style: AppTextStyles.caption(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.primary,
+                                      ),
+                                    )
+                                  else if (item.displayAmount.isNotEmpty)
+                                    Text(
+                                      item.displayAmount,
+                                      style: AppTextStyles.mono(
+                                        fontSize: 12,
+                                        color: AppColors.inkSecondary,
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            );
+                          }),
+                          Builder(
+                            builder: (_) {
+                              final List<RecipeIngredient> missingList = detail
+                                  .ingredients
+                                  .where(
+                                    (RecipeIngredient i) =>
+                                        _availabilityFor(i) ==
+                                        _IngredientAvailability.missing,
+                                  )
+                                  .toList();
+                              if (missingList.isEmpty) {
+                                return const SizedBox.shrink();
+                              }
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 4),
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: OutlinedButton.icon(
+                                    onPressed: () => _addAllMissingToShopping(
+                                      missingList,
+                                      recipe.name,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: AppColors.accent,
+                                      side: const BorderSide(
+                                        color: AppColors.accentBorder,
+                                      ),
+                                      backgroundColor: AppColors.accentSoft,
+                                      minimumSize: const Size.fromHeight(44),
+                                    ),
+                                    icon: const Icon(
+                                      Icons.add_shopping_cart_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      'Thêm ${missingList.length} nguyên liệu thiếu vào đi chợ',
                                     ),
                                   ),
                                 ),
-                                if (availability ==
-                                    _IngredientAvailability.missing)
-                                  Text(
-                                    'Thiếu',
-                                    style: AppTextStyles.caption(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.accent,
-                                    ),
-                                  )
-                                else if (availability ==
-                                    _IngredientAvailability.matched)
-                                  Text(
-                                    'Đã có',
-                                    style: AppTextStyles.caption(
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w600,
-                                      color: AppColors.primary,
-                                    ),
-                                  )
-                                else if (item.displayAmount.isNotEmpty)
-                                  Text(
-                                    item.displayAmount,
-                                    style: AppTextStyles.caption(
-                                      fontSize: 13,
-                                      color: AppColors.inkSecondary,
-                                    ),
-                                  ),
-                              ],
-                            ),
-                          );
-                        }).toList(),
+                              );
+                            },
+                          ),
+                        ],
                       ),
                     ),
                     const SizedBox(height: 16),

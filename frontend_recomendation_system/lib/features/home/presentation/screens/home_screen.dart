@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
@@ -5,10 +7,9 @@ import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
-import 'package:fe/core/utils/ingredient_icon_utils.dart';
+import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
-import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/recipe/recipe.dart';
 
 /// Trang chủ Bếp Quê: tìm kiếm nhanh, thẻ kêu gọi quét ảnh 2 tầng,
@@ -49,26 +50,17 @@ class _HomeScreenState extends State<HomeScreen> {
   int _selectedCategoryIndex = 0;
   String? _recipeError;
 
-  List<IngredientItem> _popularIngredients = const <IngredientItem>[];
   List<Recipe> _featuredRecipes = const <Recipe>[];
 
   void _openHomeSearch() {
-    if (_loading) return;
-
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (BuildContext context) {
         return _HomeSearchSheet(
-          ingredients: _popularIngredients,
-          recipes: _featuredRecipes,
-          onTapIngredient: (IngredientItem item) {
-            Navigator.of(context).pop();
-            this.context.go(
-              '/recipe?ingredient=${Uri.encodeComponent(item.name)}',
-            );
-          },
+          initialRecipes: _featuredRecipes,
+          recipeService: _recipeService,
           onTapRecipe: (Recipe recipe) {
             Navigator.of(context).pop();
             this.context.push(
@@ -136,38 +128,14 @@ class _HomeScreenState extends State<HomeScreen> {
 
     try {
       debugPrint('[Home] Loading data from ${ApiConfig.baseUrl}');
-      final Future<List<IngredientItem>> ingredientsFuture =
-          IngredientApiService.getRandomIngredients(
-            limit: 32,
-            datasetOnly: true,
-          ).catchError((_) => <IngredientItem>[]);
-      final Future<List<Recipe>> recipesFuture = _fetchRecipesForCategory(
+      final List<Recipe> recipes = await _fetchRecipesForCategory(
         _selectedCategoryIndex,
       );
 
-      final List<dynamic> results = await Future.wait<dynamic>(
-        <Future<dynamic>>[ingredientsFuture, recipesFuture],
-      );
-
-      final List<IngredientItem> rawItems = results[0] as List<IngredientItem>;
-      final List<IngredientItem> datasetItems = rawItems
-          .where(
-            (IngredientItem item) =>
-                IngredientIconUtils.isDatasetIngredient(item.name),
-          )
-          .toList();
-      final List<IngredientItem> items = datasetItems.isNotEmpty
-          ? datasetItems
-          : rawItems;
-      final List<Recipe> recipes = results[1] as List<Recipe>;
-
-      debugPrint(
-        '[Home] API success: ingredients=${items.length}, recipes=${recipes.length}',
-      );
+      debugPrint('[Home] API success: recipes=${recipes.length}');
 
       if (!mounted) return;
       setState(() {
-        _popularIngredients = items;
         _featuredRecipes = recipes;
         _loading = false;
       });
@@ -293,7 +261,7 @@ class _SearchBox extends StatelessWidget {
               const Icon(Icons.search_rounded, color: AppColors.primary),
               const SizedBox(width: 10),
               Text(
-                'Tìm món ăn hoặc nguyên liệu...',
+                'Tìm kiếm món ăn...',
                 style: AppTextStyles.body(
                   color: AppColors.inkMuted,
                   fontSize: 14,
@@ -394,55 +362,12 @@ class _ScanCtaCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: <Color>[
-                          AppColors.primary,
-                          AppColors.primaryDark,
-                        ],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      borderRadius: BorderRadius.circular(14),
-                      boxShadow: const <BoxShadow>[
-                        BoxShadow(
-                          color: Color(0x2E2D5A3D),
-                          blurRadius: 12,
-                          offset: Offset(0, 5),
-                        ),
-                      ],
-                    ),
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: onOpenCamera,
-                        borderRadius: BorderRadius.circular(14),
-                        child: SizedBox(
-                          height: 46,
-                          child: Row(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: <Widget>[
-                              const Icon(
-                                Icons.photo_camera_rounded,
-                                size: 19,
-                                color: AppColors.surface,
-                              ),
-                              const SizedBox(width: 8),
-                              Text(
-                                'Chụp ảnh các nguyên liệu ngay',
-                                style: AppTextStyles.label(
-                                  color: AppColors.surface,
-                                  fontSize: 14.5,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
+                  GradientButton(
+                    onPressed: onOpenCamera,
+                    label: 'Chụp ảnh các nguyên liệu ngay',
+                    icon: Icons.photo_camera_rounded,
+                    height: 48,
+                    borderRadius: 16,
                   ),
                 ],
               ),
@@ -520,27 +445,38 @@ class _CategoryFilterRow extends StatelessWidget {
         itemBuilder: (BuildContext context, int index) {
           final _HomeDishCategory item = categories[index];
           final bool selected = index == selectedIndex;
-          return Material(
-            color: selected ? AppColors.primary : AppColors.surface,
-            borderRadius: BorderRadius.circular(999),
-            child: InkWell(
-              onTap: () => onSelect(index),
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: selected ? AppGradients.brand : null,
+              color: selected ? null : AppColors.surface,
               borderRadius: BorderRadius.circular(999),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(
-                    color: selected ? AppColors.primary : AppColors.border,
-                  ),
-                ),
-                child: Text(
-                  item.label,
-                  style: AppTextStyles.label(
-                    fontSize: 13,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                    color: selected ? AppColors.surface : AppColors.ink,
+              border: selected ? null : Border.all(color: AppColors.border),
+              boxShadow: selected
+                  ? <BoxShadow>[
+                      BoxShadow(
+                        color: AppColors.brandStart.withValues(alpha: 0.22),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(999),
+              child: InkWell(
+                onTap: () => onSelect(index),
+                borderRadius: BorderRadius.circular(999),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  alignment: Alignment.center,
+                  child: Text(
+                    item.label,
+                    style: AppTextStyles.label(
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                      color: selected ? AppColors.surface : AppColors.ink,
+                    ),
                   ),
                 ),
               ),
@@ -554,15 +490,13 @@ class _CategoryFilterRow extends StatelessWidget {
 
 class _HomeSearchSheet extends StatefulWidget {
   const _HomeSearchSheet({
-    required this.ingredients,
-    required this.recipes,
-    required this.onTapIngredient,
+    required this.initialRecipes,
+    required this.recipeService,
     required this.onTapRecipe,
   });
 
-  final List<IngredientItem> ingredients;
-  final List<Recipe> recipes;
-  final void Function(IngredientItem) onTapIngredient;
+  final List<Recipe> initialRecipes;
+  final RecipeService recipeService;
   final void Function(Recipe) onTapRecipe;
 
   @override
@@ -571,30 +505,70 @@ class _HomeSearchSheet extends StatefulWidget {
 
 class _HomeSearchSheetState extends State<_HomeSearchSheet> {
   final TextEditingController _controller = TextEditingController();
+  Timer? _debounce;
   String _query = '';
+  bool _isSearching = false;
+  String? _searchError;
+  List<Recipe> _results = const <Recipe>[];
+
+  @override
+  void initState() {
+    super.initState();
+    _results = widget.initialRecipes;
+  }
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
+  void _onQueryChanged(String raw) {
+    _debounce?.cancel();
+    final String clean = raw.trim();
+    setState(() {
+      _query = clean;
+      _searchError = null;
+    });
+
+    if (clean.isEmpty) {
+      setState(() {
+        _isSearching = false;
+        _results = widget.initialRecipes;
+      });
+      return;
+    }
+
+    setState(() => _isSearching = true);
+    _debounce = Timer(const Duration(milliseconds: 280), () {
+      _performSearch(clean);
+    });
+  }
+
+  Future<void> _performSearch(String keyword) async {
+    try {
+      final RecipePage page = await widget.recipeService.fetchRecipes(
+        page: 1,
+        perPage: 20,
+        search: keyword,
+      );
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _results = page.items;
+        _isSearching = false;
+      });
+    } catch (_) {
+      if (!mounted || _query != keyword) return;
+      setState(() {
+        _isSearching = false;
+        _searchError = 'Không thể tìm kiếm lúc này. Vui lòng thử lại.';
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    final String q = _query.trim().toLowerCase();
-    final List<IngredientItem> ingredientResults = q.isEmpty
-        ? widget.ingredients
-        : widget.ingredients
-              .where(
-                (IngredientItem item) => item.name.toLowerCase().contains(q),
-              )
-              .toList();
-    final List<Recipe> recipeResults = q.isEmpty
-        ? widget.recipes
-        : widget.recipes
-              .where((Recipe item) => item.name.toLowerCase().contains(q))
-              .toList();
-
     return DraggableScrollableSheet(
       initialChildSize: 0.82,
       minChildSize: 0.55,
@@ -622,13 +596,37 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
               const SizedBox(height: 12),
               TextField(
                 controller: _controller,
-                onChanged: (String value) => setState(() => _query = value),
+                autofocus: true,
+                textInputAction: TextInputAction.search,
+                onChanged: _onQueryChanged,
+                onSubmitted: (String value) {
+                  _debounce?.cancel();
+                  final String clean = value.trim();
+                  if (clean.isNotEmpty) {
+                    setState(() {
+                      _query = clean;
+                      _isSearching = true;
+                      _searchError = null;
+                    });
+                    _performSearch(clean);
+                  }
+                },
                 decoration: InputDecoration(
-                  hintText: 'Tìm nguyên liệu hoặc món ăn...',
+                  hintText: 'Tìm kiếm món ăn...',
                   prefixIcon: const Icon(
-                    Icons.search,
+                    Icons.search_rounded,
                     color: AppColors.primary,
                   ),
+                  suffixIcon: _query.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Xóa từ khóa',
+                          icon: const Icon(Icons.close_rounded, size: 18),
+                          onPressed: () {
+                            _controller.clear();
+                            _onQueryChanged('');
+                          },
+                        )
+                      : null,
                   filled: true,
                   fillColor: AppColors.surfaceMuted,
                   border: OutlineInputBorder(
@@ -637,57 +635,78 @@ class _HomeSearchSheetState extends State<_HomeSearchSheet> {
                   ),
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 16),
               Text(
-                'Nguyên liệu',
+                _query.isEmpty
+                    ? 'Món ăn gợi ý'
+                    : 'Kết quả món ăn (${_results.length})',
                 style: AppTextStyles.heading(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.ink,
                 ),
               ),
-              const SizedBox(height: 8),
-              if (ingredientResults.isEmpty)
-                Text(
-                  'Không có nguyên liệu phù hợp.',
-                  style: AppTextStyles.body(color: AppColors.inkSecondary),
-                )
-              else
-                ...ingredientResults.map((IngredientItem item) {
-                  return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: Text(
-                      item.icon,
-                      style: const TextStyle(fontSize: 24),
-                    ),
-                    title: Text(item.name),
-                    subtitle: const Text('Xem công thức theo nguyên liệu này'),
-                    onTap: () => widget.onTapIngredient(item),
-                  );
-                }),
               const SizedBox(height: 10),
-              Text(
-                'Món ăn',
-                style: AppTextStyles.heading(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                  color: AppColors.ink,
-                ),
-              ),
-              const SizedBox(height: 8),
-              if (recipeResults.isEmpty)
-                Text(
-                  'Không có món ăn phù hợp.',
-                  style: AppTextStyles.body(color: AppColors.inkSecondary),
+              if (_isSearching)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 28),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              else if (_searchError != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  child: Text(
+                    _searchError!,
+                    style: AppTextStyles.body(color: AppColors.danger),
+                  ),
+                )
+              else if (_results.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Text(
+                    'Không tìm thấy món ăn phù hợp với "$_query".',
+                    style: AppTextStyles.body(color: AppColors.inkSecondary),
+                  ),
                 )
               else
-                ...recipeResults.map((Recipe item) {
+                ..._results.map((Recipe item) {
+                  final String imageUrl =
+                      RecipeImageUtils.resolveRecipeImageUrl(
+                        rawUrl: item.imageUrl,
+                        recipeName: item.name,
+                      );
                   return ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.restaurant_menu),
-                    title: Text(item.name),
+                    contentPadding: const EdgeInsets.symmetric(vertical: 4),
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: Image.network(
+                        imageUrl,
+                        width: 52,
+                        height: 52,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => Image.asset(
+                          AppAssets.feastBanner,
+                          width: 52,
+                          height: 52,
+                          fit: BoxFit.cover,
+                          cacheWidth: 160,
+                        ),
+                      ),
+                    ),
+                    title: Text(
+                      item.name,
+                      style: AppTextStyles.dishTitle(fontSize: 14.5),
+                    ),
                     subtitle: Text(
                       '${item.cookTimeMinutes} phút • ${RecipeFormatUtils.formatDifficulty(item.difficulty)}',
+                      style: AppTextStyles.mono(
+                        fontSize: 11.5,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_right_rounded,
+                      color: AppColors.inkMuted,
                     ),
                     onTap: () => widget.onTapRecipe(item),
                   );

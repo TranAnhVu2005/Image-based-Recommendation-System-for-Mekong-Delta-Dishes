@@ -120,23 +120,17 @@ class _CenterScanNavItem extends StatelessWidget {
           width: 46,
           height: 40,
           decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: isActive
-                  ? const <Color>[AppColors.primary, AppColors.primaryDark]
-                  : const <Color>[Color(0xFF396F4C), AppColors.primary],
-            ),
+            gradient: AppGradients.brand,
             borderRadius: BorderRadius.circular(15),
             border: isActive
-                ? Border.all(color: AppColors.accentBorder, width: 1.8)
+                ? Border.all(color: AppColors.energyEnd, width: 1.8)
                 : null,
             boxShadow: <BoxShadow>[
               BoxShadow(
-                color: AppColors.primary.withValues(
-                  alpha: isActive ? 0.34 : 0.22,
+                color: AppColors.brandEnd.withValues(
+                  alpha: isActive ? 0.42 : 0.24,
                 ),
-                blurRadius: isActive ? 12 : 8,
+                blurRadius: isActive ? 14 : 8,
                 offset: const Offset(0, 3),
               ),
             ],
