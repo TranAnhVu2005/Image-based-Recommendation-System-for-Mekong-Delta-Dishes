@@ -16,8 +16,10 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
     this.showBrandLogo = false,
     this.showBackButton = false,
     this.showHistoryAction = false,
+    this.accountInitial,
     this.onBackPressed,
     this.onHistoryPressed,
+    this.onAccountPressed,
   });
 
   final String title;
@@ -25,8 +27,10 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBrandLogo;
   final bool showBackButton;
   final bool showHistoryAction;
+  final String? accountInitial;
   final VoidCallback? onBackPressed;
   final VoidCallback? onHistoryPressed;
+  final VoidCallback? onAccountPressed;
 
   @override
   Size get preferredSize => const Size.fromHeight(72);
@@ -143,6 +147,38 @@ class AppHeaderBar extends StatelessWidget implements PreferredSizeWidget {
                     onPressed:
                         onHistoryPressed ??
                         () => context.push('/history-recognize'),
+                  ),
+                ],
+                if (onAccountPressed != null) ...<Widget>[
+                  const SizedBox(width: 8),
+                  InkWell(
+                    borderRadius: BorderRadius.circular(13),
+                    onTap: onAccountPressed,
+                    child: Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        gradient: AppGradients.brand,
+                        borderRadius: BorderRadius.circular(13),
+                        boxShadow: AppDecorations.softShadow,
+                      ),
+                      alignment: Alignment.center,
+                      child:
+                          (accountInitial != null && accountInitial!.isNotEmpty)
+                          ? Text(
+                              accountInitial!,
+                              style: AppTextStyles.label(
+                                color: Colors.white,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            )
+                          : const Icon(
+                              Icons.person_outline_rounded,
+                              color: Colors.white,
+                              size: 20,
+                            ),
+                    ),
                   ),
                 ],
               ],

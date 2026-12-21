@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
+import 'package:fe/core/utils/cooking_tts_service.dart';
 import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
@@ -29,6 +30,7 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
   final RecipeService _service = const RecipeService();
 
   bool _isLoading = true;
+  bool _isSpeaking = false;
   String? _error;
   RecipeDetail? _detail;
   int _index = 0;
@@ -37,6 +39,45 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    CookingTtsService.stop();
+    super.dispose();
+  }
+
+  Future<void> _stopSpeaking() async {
+    await CookingTtsService.stop();
+    if (mounted && _isSpeaking) {
+      setState(() => _isSpeaking = false);
+    }
+  }
+
+  Future<void> _toggleSpeakStep(
+    RecipeStep step,
+    String stepHeadline,
+    int displayNumber,
+  ) async {
+    if (_isSpeaking) {
+      await _stopSpeaking();
+      return;
+    }
+    final StringBuffer buffer = StringBuffer('Bước $displayNumber: $stepHeadline. ${step.description}');
+    final String tip = (step.tip ?? '').trim();
+    if (tip.isNotEmpty) {
+      buffer.write(' Mẹo nấu ngon: $tip');
+    }
+    setState(() => _isSpeaking = true);
+    final bool ok = await CookingTtsService.speak(buffer.toString());
+    if (!ok && mounted) {
+      setState(() => _isSpeaking = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Thiết bị hiện tại chưa hỗ trợ đọc giọng nói.'),
+        ),
+      );
+    }
   }
 
   Future<void> _load() async {
@@ -434,14 +475,63 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.all(18),
                               decoration: AppDecorations.card(radius: 20),
-                              child: Text(
-                                step.description,
-                                textAlign: TextAlign.center,
-                                style: AppTextStyles.body(
-                                  color: AppColors.ink,
-                                  fontSize: 16,
-                                  height: 1.65,
-                                ),
+                              child: Column(
+                                children: <Widget>[
+                                  Text(
+                                    step.description,
+                                    textAlign: TextAlign.center,
+                                    style: AppTextStyles.body(
+                                      color: AppColors.ink,
+                                      fontSize: 16,
+                                      height: 1.65,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 12),
+                                  OutlinedButton.icon(
+                                    onPressed: () => _toggleSpeakStep(
+                                      step,
+                                      stepHeadline,
+                                      displayNumber,
+                                    ),
+                                    style: OutlinedButton.styleFrom(
+                                      foregroundColor: _isSpeaking
+                                          ? AppColors.accent
+                                          : AppColors.primary,
+                                      side: BorderSide(
+                                        color: _isSpeaking
+                                            ? AppColors.accentBorder
+                                            : AppColors.primaryBorder,
+                                      ),
+                                      backgroundColor: _isSpeaking
+                                          ? AppColors.accentSoft
+                                          : AppColors.primarySoft,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(999),
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 14,
+                                        vertical: 8,
+                                      ),
+                                    ),
+                                    icon: Icon(
+                                      _isSpeaking
+                                          ? Icons.stop_circle_outlined
+                                          : Icons.volume_up_rounded,
+                                      size: 18,
+                                    ),
+                                    label: Text(
+                                      _isSpeaking
+                                          ? 'Dừng đọc'
+                                          : 'Đọc hướng dẫn',
+                                      style: AppTextStyles.label(
+                                        fontSize: 13,
+                                        color: _isSpeaking
+                                            ? AppColors.accent
+                                            : AppColors.primaryDark,
+                                      ),
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
                             const SizedBox(height: 14),
@@ -534,6 +624,7 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                       onPressed: _index == 0
                           ? null
                           : () {
+                              _stopSpeaking();
                               setState(() {
                                 _index -= 1;
                               });
@@ -560,6 +651,7 @@ class _DetailStepScreenState extends State<DetailStepScreen> {
                           : AppGradients.brand,
                       label: _index == total - 1 ? 'Hoàn tất' : 'Bước tiếp',
                       onPressed: () async {
+                        await _stopSpeaking();
                         if (_index == total - 1) {
                           await _showCompletionDialog(detail.recipe.name);
                           if (!context.mounted) return;

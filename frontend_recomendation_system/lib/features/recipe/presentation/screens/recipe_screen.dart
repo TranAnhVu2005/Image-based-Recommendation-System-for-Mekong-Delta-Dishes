@@ -6,6 +6,7 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
+import 'package:fe/features/recipe/data/services/favorite_recipes_storage_service.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
 
 /// Màn hình Kho công thức: tra cứu 96 món ăn truyền thống ĐBSCL theo từ khóa, độ khó, nổi bật hoặc nguyên liệu.
@@ -33,13 +34,66 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
   String _selectedFilter = 'Tất cả';
   String? _activeIngredientFilter;
+  Set<String> _favoriteIds = <String>{};
 
   @override
   void initState() {
     super.initState();
     final String initial = (widget.initialIngredient ?? '').trim();
     _activeIngredientFilter = initial.isEmpty ? null : initial;
+    FavoriteRecipesStorageService.favoriteIdsNotifier.addListener(
+      _onFavoritesChanged,
+    );
+    _loadFavorites();
     _loadRecipes(reset: true);
+  }
+
+  void _onFavoritesChanged() {
+    if (!mounted) return;
+    final Set<String> nextIds =
+        FavoriteRecipesStorageService.favoriteIdsNotifier.value;
+    final bool isFavoritesTab = _selectedFilter == 'Yêu thích';
+    final bool hasNewFavorite =
+        isFavoritesTab &&
+        nextIds.any(
+          (String id) => !_recipes.any((Recipe r) => r.id == id),
+        );
+
+    setState(() {
+      _favoriteIds = nextIds;
+      if (isFavoritesTab) {
+        _recipes.removeWhere((Recipe r) => !nextIds.contains(r.id));
+        _totalCount = _recipes.length;
+      }
+    });
+
+    if (hasNewFavorite && !_isLoading) {
+      _loadRecipes(reset: true);
+    }
+  }
+
+  Future<void> _loadFavorites() async {
+    final Set<String> ids =
+        await FavoriteRecipesStorageService.loadFavoriteIds();
+    if (!mounted) return;
+    setState(() => _favoriteIds = ids);
+  }
+
+  Future<void> _toggleRecipeFavorite(String recipeId) async {
+    final bool nowFav = await FavoriteRecipesStorageService.toggleFavorite(
+      recipeId,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          nowFav
+              ? 'Đã thêm vào Món yêu thích.'
+              : 'Đã bỏ khỏi Món yêu thích.',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
   }
 
   @override
@@ -57,6 +111,9 @@ class _RecipeScreenState extends State<RecipeScreen> {
 
   @override
   void dispose() {
+    FavoriteRecipesStorageService.favoriteIdsNotifier.removeListener(
+      _onFavoritesChanged,
+    );
     _searchController.dispose();
     super.dispose();
   }
@@ -212,6 +269,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
   Widget _buildFilterButtons() {
     const List<String> filters = <String>[
       'Tất cả',
+      'Yêu thích',
       'Dễ',
       'Trung bình',
       'Khó',
@@ -417,6 +475,31 @@ class _RecipeScreenState extends State<RecipeScreen> {
               Stack(
                 children: <Widget>[
                   _buildRecipeImage(image),
+                  Positioned(
+                    top: 10,
+                    left: 10,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(999),
+                      onTap: () => _toggleRecipeFavorite(recipe.id),
+                      child: Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.4),
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          _favoriteIds.contains(recipe.id)
+                              ? Icons.favorite_rounded
+                              : Icons.favorite_border_rounded,
+                          size: 19,
+                          color: _favoriteIds.contains(recipe.id)
+                              ? const Color(0xFFFF6B6B)
+                              : Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
                   Positioned(
                     top: 12,
                     right: 12,
@@ -652,23 +735,33 @@ class _RecipeScreenState extends State<RecipeScreen> {
     }
 
     try {
+      final bool favoritesOnly = _selectedFilter == 'Yêu thích';
+      final Set<String> favIds = favoritesOnly
+          ? await FavoriteRecipesStorageService.loadFavoriteIds()
+          : _favoriteIds;
       final RecipePage page = await _recipeService.fetchRecipes(
         page: 1,
-        perPage: 10,
+        perPage: favoritesOnly ? 100 : 10,
         search: _searchController.text,
         ingredient: _activeIngredientFilter,
         difficulty: _mapDifficultyFilter(_selectedFilter),
         isFeatured: _selectedFilter == 'Nổi bật' ? true : null,
       );
 
+      final List<Recipe> visibleItems = favoritesOnly
+          ? page.items
+                .where((Recipe r) => favIds.contains(r.id))
+                .toList()
+          : page.items;
+
       if (!mounted) return;
       setState(() {
         _recipes
           ..clear()
-          ..addAll(page.items);
+          ..addAll(visibleItems);
         _currentPage = page.page;
-        _totalCount = page.total;
-        _hasNextPage = page.hasNextPage;
+        _totalCount = favoritesOnly ? visibleItems.length : page.total;
+        _hasNextPage = favoritesOnly ? false : page.hasNextPage;
         _isLoading = false;
       });
     } catch (_) {
@@ -676,7 +769,7 @@ class _RecipeScreenState extends State<RecipeScreen> {
       setState(() {
         _isLoading = false;
         _errorMessage =
-            'Không thể tải danh sách công thức. Vui lòng kiểm tra kết nối máy chủ trong Cài đặt.';
+            'Không thể tải danh sách công thức. Vui lòng kiểm tra kết nối máy chủ.';
       });
     }
   }

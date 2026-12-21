@@ -11,6 +11,16 @@ class ApiClient {
 
   static final http.Client _defaultClient = http.Client();
 
+  /// Callback cung cấp headers xác thực (`Authorization: Bearer ...`, `X-User-Id`)
+  /// được đăng ký trong `main.dart` để giữ `core/` không phụ thuộc ngược vào `features/`.
+  static Map<String, String> Function()? authHeaderProvider;
+
+  static Map<String, String> _mergeHeaders(Map<String, String>? extra) {
+    final Map<String, String> auth =
+        authHeaderProvider?.call() ?? const <String, String>{};
+    return <String, String>{...auth, ...?extra};
+  }
+
   static Future<Map<String, dynamic>> getJson(
     String path, {
     Map<String, String>? query,
@@ -19,8 +29,9 @@ class ApiClient {
     http.Client? client,
   }) async {
     final Uri uri = ApiConfig.buildUri(path, query: query);
+    final Map<String, String> mergedHeaders = _mergeHeaders(headers);
     final http.Response response = await (client ?? _defaultClient)
-        .get(uri, headers: headers)
+        .get(uri, headers: mergedHeaders.isEmpty ? null : mergedHeaders)
         .timeout(timeout ?? ApiConfig.defaultTimeout);
     return _decodeMapResponse(response);
   }
@@ -34,10 +45,10 @@ class ApiClient {
     http.Client? client,
   }) async {
     final Uri uri = ApiConfig.buildUri(path);
-    final Map<String, String> mergedHeaders = <String, String>{
+    final Map<String, String> mergedHeaders = _mergeHeaders(<String, String>{
       'Content-Type': 'application/json',
       ...?headers,
-    };
+    });
     final http.Response response = await (client ?? _defaultClient)
         .post(
           uri,
@@ -55,8 +66,9 @@ class ApiClient {
     http.Client? client,
   }) async {
     final Uri uri = ApiConfig.buildUri(path);
+    final Map<String, String> mergedHeaders = _mergeHeaders(headers);
     final http.Response response = await (client ?? _defaultClient)
-        .delete(uri, headers: headers)
+        .delete(uri, headers: mergedHeaders.isEmpty ? null : mergedHeaders)
         .timeout(timeout ?? ApiConfig.defaultTimeout);
     if (response.statusCode < 200 || response.statusCode >= 300) {
       throw Exception(_extractErrorMessage(response.statusCode, response.body));
@@ -73,8 +85,9 @@ class ApiClient {
   }) async {
     final Uri uri = ApiConfig.buildUri(path);
     final http.MultipartRequest request = http.MultipartRequest('POST', uri);
-    if (headers != null && headers.isNotEmpty) {
-      request.headers.addAll(headers);
+    final Map<String, String> mergedHeaders = _mergeHeaders(headers);
+    if (mergedHeaders.isNotEmpty) {
+      request.headers.addAll(mergedHeaders);
     }
     request.files.add(
       http.MultipartFile.fromBytes(fieldName, bytes, filename: fileName),

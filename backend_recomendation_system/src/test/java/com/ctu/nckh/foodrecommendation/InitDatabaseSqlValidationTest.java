@@ -78,6 +78,8 @@ class InitDatabaseSqlValidationTest {
             assertEquals(97, countRows(stmt, "recipes"));
             assertEquals(500, countRows(stmt, "recipe_ingredients"));
             assertEquals(150, countRows(stmt, "recipe_steps"));
+            assertEquals(0, countRows(stmt, "users"));
+            assertEquals(0, countRows(stmt, "favorite_recipes"));
 
             try (ResultSet rs = stmt.executeQuery("SELECT name, image_url, aliases FROM ingredients")) {
                 while (rs.next()) {

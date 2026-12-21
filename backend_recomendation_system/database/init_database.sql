@@ -18,16 +18,18 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- -----------------------------------------------------------------------------
 -- 1. Xóa bảng cũ theo thứ tự phụ thuộc khóa ngoại
 -- -----------------------------------------------------------------------------
+DROP TABLE IF EXISTS `favorite_recipes`;
 DROP TABLE IF EXISTS `recipe_steps`;
 DROP TABLE IF EXISTS `recipe_ingredients`;
 DROP TABLE IF EXISTS `pantry_items`;
 DROP TABLE IF EXISTS `scan_sessions`;
+DROP TABLE IF EXISTS `users`;
 DROP TABLE IF EXISTS `recipes`;
 DROP TABLE IF EXISTS `ingredients`;
 DROP TABLE IF EXISTS `ingredient_categories`;
 
 -- -----------------------------------------------------------------------------
--- 2. Khởi tạo cấu trúc 7 bảng chuẩn hóa (InnoDB, utf8mb4, composite indexes)
+-- 2. Khởi tạo cấu trúc 9 bảng chuẩn hóa (InnoDB, utf8mb4, composite indexes)
 -- -----------------------------------------------------------------------------
 CREATE TABLE `ingredient_categories` (
   `id` VARCHAR(36) NOT NULL,
@@ -153,6 +155,35 @@ CREATE TABLE `scan_sessions` (
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
   KEY `ix_scan_sessions_user_created` (`user_id`, `created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `users` (
+  `id` VARCHAR(36) NOT NULL,
+  `username` VARCHAR(60) NOT NULL,
+  `email` VARCHAR(120) DEFAULT NULL,
+  `password_hash` VARCHAR(255) NOT NULL,
+  `full_name` VARCHAR(120) NOT NULL,
+  `auth_version` INT NOT NULL DEFAULT 1,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_users_username` (`username`),
+  UNIQUE KEY `uq_users_email` (`email`),
+  CONSTRAINT `chk_users_auth_version` CHECK (`auth_version` >= 1)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE `favorite_recipes` (
+  `id` VARCHAR(36) NOT NULL,
+  `user_id` VARCHAR(100) NOT NULL,
+  `recipe_id` VARCHAR(36) NOT NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_favorite_user_recipe` (`user_id`, `recipe_id`),
+  KEY `ix_favorite_user_created` (`user_id`, `created_at`),
+  KEY `ix_favorite_recipe_id` (`recipe_id`),
+  CONSTRAINT `fk_favorite_recipes_recipe`
+    FOREIGN KEY (`recipe_id`) REFERENCES `recipes` (`id`)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bật lại kiểm tra khóa ngoại trước khi nạp dữ liệu để MySQL xác thực 100% quan hệ FK
@@ -989,7 +1020,7 @@ COMMIT;
 -- -----------------------------------------------------------------------------
 -- 8. Cập nhật thống kê chỉ mục InnoDB cho Query Optimizer
 -- -----------------------------------------------------------------------------
-ANALYZE TABLE `ingredient_categories`, `ingredients`, `recipes`, `recipe_ingredients`, `recipe_steps`, `pantry_items`, `scan_sessions`;
+ANALYZE TABLE `ingredient_categories`, `ingredients`, `recipes`, `recipe_ingredients`, `recipe_steps`, `pantry_items`, `scan_sessions`, `users`, `favorite_recipes`;
 
 -- -----------------------------------------------------------------------------
 -- 9. Kiểm tra nhanh số lượng bản ghi sau khi nạp

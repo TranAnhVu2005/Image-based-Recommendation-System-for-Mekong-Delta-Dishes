@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_match_utils.dart';
+import 'package:fe/features/auth/auth.dart';
 import 'package:fe/features/chat/chat.dart';
 import 'package:fe/features/home/home.dart';
 import 'package:fe/features/pantry/pantry.dart';
@@ -15,6 +17,7 @@ import 'package:fe/shared/widgets/app_screen_background.dart';
 /// 5 tab chính nằm trong `StatefulShellRoute.indexedStack` để giữ nguyên trạng thái khi chuyển tab;
 /// 3 màn hình chuyên sâu (chi tiết món, nấu từng bước, lịch sử quét) mở đè lên trên không kèm bottom nav.
 class AppRoutes {
+  static const String auth = '/auth';
   static const String home = '/home';
   static const String recipe = '/recipe';
   static const String scan = '/scan';
@@ -50,7 +53,24 @@ class AppRoutes {
 
   static final GoRouter router = GoRouter(
     initialLocation: home,
+    refreshListenable: AuthSessionManager.currentUserNotifier,
+    redirect: (BuildContext context, GoRouterState state) {
+      final bool loggedIn = AuthSessionManager.isLoggedIn;
+      final bool onAuthRoute = state.matchedLocation == auth;
+      if (!loggedIn && !onAuthRoute) {
+        return auth;
+      }
+      if (loggedIn && onAuthRoute) {
+        return home;
+      }
+      return null;
+    },
     routes: <RouteBase>[
+      GoRoute(
+        path: auth,
+        builder: (BuildContext context, GoRouterState state) =>
+            const AuthScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder:
             (
@@ -59,6 +79,7 @@ class AppRoutes {
               StatefulNavigationShell navigationShell,
             ) {
               final int index = navigationShell.currentIndex;
+              final AuthUser? user = AuthSessionManager.currentUser;
               return AppScreenBackground(
                 child: Scaffold(
                   backgroundColor: Colors.transparent,
@@ -66,7 +87,9 @@ class AppRoutes {
                     title: _titleForIndex(index),
                     showBrandLogo: true,
                     showHistoryAction: index == AppBottomNavBar.scanCenterIndex,
+                    accountInitial: user?.initialLetter,
                     onHistoryPressed: () => context.push(historyRecognize),
+                    onAccountPressed: () => _showAccountSheet(context),
                   ),
                   body: navigationShell,
                   bottomNavigationBar: AppBottomNavBar(
@@ -186,6 +209,108 @@ class AppRoutes {
       );
     },
   );
+
+  static Future<void> _showAccountSheet(BuildContext context) async {
+    final AuthUser? user = AuthSessionManager.currentUser;
+    if (user == null) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                Container(
+                  width: 42,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Row(
+                  children: <Widget>[
+                    Container(
+                      width: 52,
+                      height: 52,
+                      decoration: const BoxDecoration(
+                        gradient: AppGradients.brand,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Text(
+                        user.initialLetter,
+                        style: AppTextStyles.display(
+                          color: Colors.white,
+                          fontSize: 22,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            user.displayName,
+                            style: AppTextStyles.heading(
+                              fontSize: 17,
+                              color: AppColors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            user.email != null
+                                ? '@${user.username} • ${user.email}'
+                                : '@${user.username}',
+                            style: AppTextStyles.caption(
+                              fontSize: 12.5,
+                              color: AppColors.inkSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                SizedBox(
+                  width: double.infinity,
+                  height: 48,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.danger,
+                      side: const BorderSide(color: AppColors.dangerBorder),
+                      backgroundColor: AppColors.dangerSoft,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.of(sheetContext).pop();
+                      await AuthApiService.logout();
+                      FavoriteRecipesStorageService.clearCache();
+                      await AuthSessionManager.clearSession();
+                    },
+                    icon: const Icon(Icons.logout_rounded, size: 19),
+                    label: const Text('Đăng xuất'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
 
   static String _titleForIndex(int index) {
     switch (index) {
