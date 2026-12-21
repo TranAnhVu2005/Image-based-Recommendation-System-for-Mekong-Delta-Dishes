@@ -7,13 +7,11 @@ import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_match_utils.dart';
 import 'package:fe/core/utils/recipe_format_utils.dart';
 import 'package:fe/core/utils/recipe_image_utils.dart';
-import 'package:fe/features/chat/chat.dart';
 import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/data/models/recipe.dart';
 import 'package:fe/features/recipe/data/models/recipe_detail.dart';
 import 'package:fe/features/recipe/data/services/favorite_recipes_storage_service.dart';
 import 'package:fe/features/recipe/data/services/recipe_service.dart';
-import 'package:fe/shared/widgets/app_gradient_widgets.dart';
 import 'package:fe/shared/widgets/app_screen_background.dart';
 
 /// Màn hình Chi tiết công thức: hiển thị ảnh món, danh sách nguyên liệu (tô màu đã có / còn thiếu) và nút bắt đầu nấu.
@@ -65,25 +63,6 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
         ),
       ),
     );
-  }
-
-  void _askOpopAboutRecipe(RecipeDetail detail) {
-    final String recipeName = detail.recipe.name.trim();
-    final List<String> missingNames = detail.ingredients
-        .where(
-          (RecipeIngredient i) =>
-              _availabilityFor(i) == _IngredientAvailability.missing,
-        )
-        .map((RecipeIngredient i) => i.name.trim())
-        .where((String n) => n.isNotEmpty)
-        .toList();
-
-    final String prompt = missingNames.isNotEmpty
-        ? 'Opop ơi, mình định nấu "$recipeName" nhưng đang thiếu ${missingNames.join(", ")}. Có thể thay bằng gì và nấu sao cho đậm vị miền Tây?'
-        : 'Opop ơi, chỉ mình mẹo nấu món "$recipeName" sao cho thơm ngon, chuẩn vị miền Tây với!';
-
-    ChatPromptBus.requestPrompt(prompt);
-    context.go(AppRoutes.chat);
   }
 
   Future<void> _addSingleMissingToShopping(
@@ -423,65 +402,6 @@ class _DetailRecipeScreenState extends State<DetailRecipeScreen> {
                             )
                             .toList(),
                       ),
-                    const SizedBox(height: 16),
-                    InkWell(
-                      borderRadius: BorderRadius.circular(20),
-                      onTap: () => _askOpopAboutRecipe(detail),
-                      child: GradientBorderCard(
-                        gradient: AppGradients.brand,
-                        borderWidth: 1.5,
-                        borderRadius: 20,
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 14,
-                          vertical: 12,
-                        ),
-                        child: Row(
-                          children: <Widget>[
-                            ClipOval(
-                              child: Image.asset(
-                                AppAssets.opopWelcome,
-                                width: 42,
-                                height: 42,
-                                fit: BoxFit.cover,
-                                cacheWidth: 120,
-                                errorBuilder: (_, _, _) => const Icon(
-                                  Icons.chat_bubble_outline_rounded,
-                                  color: AppColors.primary,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: <Widget>[
-                                  Text(
-                                    'Hỏi Opop về món này',
-                                    style: AppTextStyles.label(
-                                      fontSize: 14,
-                                      color: AppColors.primaryDark,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    'Thiếu nguyên liệu hoặc cần mẹo nêm nếm? Hỏi ngay!',
-                                    style: AppTextStyles.caption(
-                                      fontSize: 12,
-                                      color: AppColors.inkSecondary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const Icon(
-                              Icons.arrow_forward_ios_rounded,
-                              size: 15,
-                              color: AppColors.primary,
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
                     const SizedBox(height: 16),
                     _sectionCard(
                       title: _hasPantryContext

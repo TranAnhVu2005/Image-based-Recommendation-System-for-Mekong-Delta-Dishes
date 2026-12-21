@@ -7,7 +7,6 @@ import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/app_assets.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/features/chat/data/models/chat_models.dart';
-import 'package:fe/features/chat/data/services/chat_prompt_bus.dart';
 import 'package:fe/features/chat/data/services/chat_service.dart';
 import 'package:fe/features/chat/presentation/widgets/chat_message_bubble.dart';
 
@@ -52,23 +51,11 @@ class _ChatScreenState extends State<ChatScreen> {
   @override
   void initState() {
     super.initState();
-    ChatPromptBus.pendingPrompt.addListener(_consumePendingPrompt);
     _loadSessions();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _consumePendingPrompt());
-  }
-
-  void _consumePendingPrompt() {
-    final String? prompt = ChatPromptBus.consume();
-    if (prompt == null || !mounted) return;
-    _inputController.text = prompt;
-    _inputController.selection = TextSelection.fromPosition(
-      TextPosition(offset: prompt.length),
-    );
   }
 
   @override
   void dispose() {
-    ChatPromptBus.pendingPrompt.removeListener(_consumePendingPrompt);
     _finishStreaming(updateState: false);
     _inputController.dispose();
     _messageScrollController.dispose();

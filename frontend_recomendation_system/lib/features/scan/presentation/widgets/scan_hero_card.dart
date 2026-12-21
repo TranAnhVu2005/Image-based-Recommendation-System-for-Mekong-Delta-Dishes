@@ -90,9 +90,7 @@ class ScanHeroCard extends StatelessWidget {
                 child: Text(
                   isScanning ? 'Đang quét' : 'Sẵn sàng',
                   style: AppTextStyles.caption(
-                    color: isScanning
-                        ? AppColors.accent
-                        : AppColors.primary,
+                    color: isScanning ? AppColors.accent : AppColors.primary,
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
                   ),
@@ -144,9 +142,7 @@ class ScanHeroCard extends StatelessWidget {
                             decoration: BoxDecoration(
                               color: AppColors.surface.withValues(alpha: 0.95),
                               borderRadius: BorderRadius.circular(18),
-                              border: Border.all(
-                                color: AppColors.border,
-                              ),
+                              border: Border.all(color: AppColors.border),
                               boxShadow: AppDecorations.softShadow,
                             ),
                             child: Column(
@@ -211,7 +207,9 @@ class ScanHeroCard extends StatelessWidget {
                                       ),
                                       decoration: BoxDecoration(
                                         color: showBoundingBoxes
-                                            ? AppColors.primaryDark.withValues(alpha: 0.85)
+                                            ? AppColors.primaryDark.withValues(
+                                                alpha: 0.85,
+                                              )
                                             : const Color(0x991B140E),
                                         borderRadius: BorderRadius.circular(
                                           999,
@@ -334,7 +332,6 @@ class ScanActionToolbar extends StatelessWidget {
     required this.onSaveToPantry,
     this.isLoading = false,
     this.isSavingPantry = false,
-    this.ingredientCount = 0,
   });
 
   final bool canSuggest;
@@ -342,7 +339,6 @@ class ScanActionToolbar extends StatelessWidget {
   final bool isSavingPantry;
   final VoidCallback onSuggest;
   final VoidCallback onSaveToPantry;
-  final int ingredientCount;
 
   @override
   Widget build(BuildContext context) {
@@ -350,7 +346,7 @@ class ScanActionToolbar extends StatelessWidget {
       children: <Widget>[
         Expanded(
           flex: 3,
-          child: FilledButton.icon(
+          child: FilledButton(
             onPressed: canSuggest ? onSuggest : null,
             style: FilledButton.styleFrom(
               minimumSize: const Size(0, 46),
@@ -360,60 +356,97 @@ class ScanActionToolbar extends StatelessWidget {
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            icon: isLoading
-                ? const SizedBox(
-                    width: 17,
-                    height: 17,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Colors.white,
-                    ),
+            child: isLoading
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Đang tìm món...',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.label(
+                            fontWeight: FontWeight.w700,
+                            color: Colors.white,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ),
+                    ],
                   )
-                : const Icon(Icons.restaurant_menu_rounded, size: 18),
-            label: Text(
-              isLoading ? 'Đang tìm món...' : 'Tìm món ($ingredientCount)',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label(
-                fontWeight: FontWeight.w700,
-                color: Colors.white,
-                fontSize: 13.5,
-              ),
-            ),
+                : Text(
+                    'Tìm món',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.label(
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontSize: 13.5,
+                    ),
+                  ),
           ),
         ),
         const SizedBox(width: 10),
         Expanded(
           flex: 2,
-          child: OutlinedButton.icon(
+          child: OutlinedButton(
             onPressed: isSavingPantry ? null : onSaveToPantry,
             style: OutlinedButton.styleFrom(
               minimumSize: const Size(0, 46),
               backgroundColor: AppColors.surface,
               foregroundColor: AppColors.primaryDark,
               padding: const EdgeInsets.symmetric(horizontal: 10),
-              side: const BorderSide(color: AppColors.primaryBorder, width: 1.2),
+              side: const BorderSide(
+                color: AppColors.primaryBorder,
+                width: 1.2,
+              ),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
             ),
-            icon: isSavingPantry
-                ? const SizedBox(
-                    width: 15,
-                    height: 15,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+            child: isSavingPantry
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: <Widget>[
+                      const SizedBox(
+                        width: 15,
+                        height: 15,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      ),
+                      const SizedBox(width: 8),
+                      Flexible(
+                        child: Text(
+                          'Lưu tủ bếp',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: AppTextStyles.label(
+                            color: AppColors.primaryDark,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   )
-                : const Icon(Icons.countertops_outlined, size: 18),
-            label: Text(
-              'Lưu tủ bếp',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: AppTextStyles.label(
-                color: AppColors.primaryDark,
-                fontWeight: FontWeight.w600,
-                fontSize: 13,
-              ),
-            ),
+                : Text(
+                    'Lưu tủ bếp',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.label(
+                      color: AppColors.primaryDark,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 13,
+                    ),
+                  ),
           ),
         ),
       ],

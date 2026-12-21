@@ -932,7 +932,6 @@ class _ScanScreenState extends State<ScanScreen> {
             isSavingPantry: _isSavingToPantry,
             onSuggest: _refreshRecipeSuggestion,
             onSaveToPantry: _saveDetectedToPantry,
-            ingredientCount: _detected.length,
           ),
         ],
         const SizedBox(height: 14),

@@ -2,7 +2,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:fe/features/auth/auth.dart';
-import 'package:fe/features/chat/chat.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -53,14 +52,6 @@ void main() {
       await AuthSessionManager.init();
       expect(AuthSessionManager.isLoggedIn, isFalse);
       expect(AuthSessionManager.accessToken, isNull);
-    });
-  });
-
-  group('ChatPromptBus', () {
-    test('stores and consumes a single pending prompt cleanly', () {
-      ChatPromptBus.requestPrompt('  Opop ơi chỉ mình nấu cá kho tộ  ');
-      expect(ChatPromptBus.consume(), 'Opop ơi chỉ mình nấu cá kho tộ');
-      expect(ChatPromptBus.consume(), isNull);
     });
   });
 }
