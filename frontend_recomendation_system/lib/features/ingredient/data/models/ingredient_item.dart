@@ -8,6 +8,7 @@ class IngredientItem {
     this.categoryId,
     this.imageUrl,
     this.categoryName,
+    this.aliases = const <String>[],
   });
 
   final String id;
@@ -16,12 +17,20 @@ class IngredientItem {
   final String? categoryId;
   final String? imageUrl;
   final String? categoryName;
+  final List<String> aliases;
 
   factory IngredientItem.fromJson(Map<String, dynamic> json) {
     final Map<String, dynamic>? category =
         json['category'] is Map<String, dynamic>
         ? json['category'] as Map<String, dynamic>
         : null;
+
+    final List<String> parsedAliases = json['aliases'] is List
+        ? (json['aliases'] as List<dynamic>)
+              .map((dynamic e) => e.toString().trim())
+              .where((String s) => s.isNotEmpty)
+              .toList()
+        : const <String>[];
 
     final String name = (json['name'] ?? '').toString();
     return IngredientItem(
@@ -36,6 +45,7 @@ class IngredientItem {
       categoryName: category == null
           ? null
           : (category['name'] ?? '').toString(),
+      aliases: parsedAliases,
     );
   }
 }

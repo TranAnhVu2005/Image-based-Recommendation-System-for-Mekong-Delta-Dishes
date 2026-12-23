@@ -159,16 +159,16 @@ CREATE TABLE `scan_sessions` (
 
 CREATE TABLE `users` (
   `id` VARCHAR(36) NOT NULL,
-  `username` VARCHAR(60) NOT NULL,
-  `email` VARCHAR(120) DEFAULT NULL,
+  `email` VARCHAR(120) NOT NULL,
+  `phone_number` VARCHAR(20) NOT NULL,
   `password_hash` VARCHAR(255) NOT NULL,
   `full_name` VARCHAR(120) NOT NULL,
   `auth_version` INT NOT NULL DEFAULT 1,
   `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_users_username` (`username`),
   UNIQUE KEY `uq_users_email` (`email`),
+  UNIQUE KEY `uq_users_phone_number` (`phone_number`),
   CONSTRAINT `chk_users_auth_version` CHECK (`auth_version` >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

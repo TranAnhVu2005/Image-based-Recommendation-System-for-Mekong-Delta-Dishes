@@ -9,14 +9,14 @@ import lombok.Data;
 @Data
 public class RegisterRequest {
 
-    @NotBlank(message = "Tên đăng nhập không được để trống")
-    @Size(min = 3, max = 50, message = "Tên đăng nhập từ 3 đến 50 ký tự")
-    @Pattern(regexp = "^[a-zA-Z0-9._-]+$", message = "Tên đăng nhập chỉ gồm chữ, số, '.', '_' hoặc '-'")
-    private String username;
-
+    @NotBlank(message = "Email không được để trống")
     @Email(message = "Email không hợp lệ")
-    @Size(max = 120)
+    @Size(max = 120, message = "Email tối đa 120 ký tự")
     private String email;
+
+    @NotBlank(message = "Số điện thoại không được để trống")
+    @Pattern(regexp = "^[0-9+\\s.-]{9,15}$", message = "Số điện thoại không hợp lệ")
+    private String phoneNumber;
 
     @NotBlank(message = "Họ tên không được để trống")
     @Size(max = 120, message = "Họ tên tối đa 120 ký tự")

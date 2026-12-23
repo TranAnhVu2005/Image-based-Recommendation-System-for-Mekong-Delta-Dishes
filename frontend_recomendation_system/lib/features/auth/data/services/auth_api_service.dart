@@ -24,21 +24,19 @@ class AuthApiService {
   }
 
   static Future<AuthSessionResponse> register({
-    required String username,
-    String? email,
+    required String email,
+    required String phoneNumber,
     required String fullName,
     required String password,
     required bool rememberMe,
   }) async {
     final Map<String, dynamic> payload = <String, dynamic>{
-      'username': username.trim(),
+      'email': email.trim(),
+      'phone_number': phoneNumber.trim(),
       'full_name': fullName.trim(),
       'password': password,
       'remember_me': rememberMe,
     };
-    if (email != null && email.trim().isNotEmpty) {
-      payload['email'] = email.trim();
-    }
 
     final Map<String, dynamic> body = await ApiClient.postJson(
       '/api/auth/register',

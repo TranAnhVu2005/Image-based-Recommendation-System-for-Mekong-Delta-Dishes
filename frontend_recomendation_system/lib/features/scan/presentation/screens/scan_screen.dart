@@ -7,6 +7,7 @@ import 'package:fe/app/router/app_router.dart';
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/theme/app_theme.dart';
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
+import 'package:fe/core/utils/ingredient_synonym_utils.dart';
 import 'package:fe/features/ingredient/ingredient.dart';
 import 'package:fe/features/pantry/pantry.dart';
 import 'package:fe/features/recipe/recipe.dart';
@@ -345,321 +346,66 @@ class _ScanScreenState extends State<ScanScreen> {
     }
   }
 
-  Future<String?> _addManualIngredientByText(String raw) async {
-    final String clean = raw.trim();
-    if (clean.isEmpty) return 'Vui lòng nhập tên nguyên liệu.';
-
-    try {
-      final List<IngredientItem> candidates =
-          await IngredientApiService.searchIngredients(
-            keyword: clean,
-            limit: 10,
-          );
-
-      final IngredientItem? matchedIngredient = _findBestIngredientMatch(
-        query: clean,
-        candidates: candidates,
-      );
-
-      final String finalName = matchedIngredient?.name ?? clean;
-      final String finalIcon = IngredientIconUtils.resolveIcon(
-        name: finalName,
-        rawIcon: matchedIngredient?.icon,
-      );
-
-      final bool alreadyExists = _detected.any((ScanDetection item) {
-        if (matchedIngredient != null &&
-            matchedIngredient.id.isNotEmpty &&
-            item.ingredientId == matchedIngredient.id) {
-          return true;
-        }
-        final String existing = (item.ingredientName ?? item.detectedName)
-            .trim()
-            .toLowerCase();
-        return existing == finalName.trim().toLowerCase();
-      });
-
-      if (alreadyExists) {
-        return 'Nguyên liệu này đã có trong danh sách.';
+  bool _isIngredientAlreadyAdded(IngredientItem ingredient) {
+    final String lowerName = ingredient.name.trim().toLowerCase();
+    return _detected.any((ScanDetection item) {
+      if (ingredient.id.isNotEmpty && item.ingredientId == ingredient.id) {
+        return true;
       }
-
-      final ScanDetection manualDetection = ScanDetection(
-        detectedName: clean,
-        confidence: 1.0,
-        matched: matchedIngredient != null,
-        ingredientId: matchedIngredient?.id,
-        ingredientName: finalName,
-        ingredientIcon: finalIcon,
-        ingredientImageUrl: matchedIngredient?.imageUrl,
-        ingredientCategoryName: matchedIngredient?.categoryName,
-        isManual: true,
-      );
-
-      if (!mounted) return null;
-      setState(() {
-        _detected = <ScanDetection>[..._detected, manualDetection];
-      });
-
-      await _refreshRecipeSuggestion();
-      return null;
-    } catch (e) {
-      return 'Không thể tìm nguyên liệu: $e';
-    }
+      final String existing = (item.ingredientName ?? item.detectedName)
+          .trim()
+          .toLowerCase();
+      return existing == lowerName;
+    });
   }
 
-  void _showAddIngredientModal() {
-    final TextEditingController modalController = TextEditingController();
-    String? localError;
-    bool localLoading = false;
+  void _addCatalogIngredient(IngredientItem ingredient) {
+    if (_isIngredientAlreadyAdded(ingredient)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Nguyên liệu "${ingredient.name}" đã có trong danh sách.'),
+        ),
+      );
+      return;
+    }
 
-    const List<String> quickSuggestions = <String>[
-      'Trứng',
-      'Cà chua',
-      'Thịt bò',
-      'Hành tây',
-      'Tỏi',
-      'Hành lá',
-      'Đậu phụ',
-      'Thịt lợn',
-      'Cà rốt',
-      'Ớt',
-    ];
+    final String finalIcon = IngredientIconUtils.resolveIcon(
+      name: ingredient.name,
+      rawIcon: ingredient.icon,
+    );
 
-    showModalBottomSheet<void>(
+    final ScanDetection manualDetection = ScanDetection(
+      detectedName: ingredient.name,
+      confidence: 1.0,
+      matched: true,
+      ingredientId: ingredient.id,
+      ingredientName: ingredient.name,
+      ingredientIcon: finalIcon,
+      ingredientImageUrl: ingredient.imageUrl,
+      ingredientCategoryName: ingredient.categoryName,
+      isManual: true,
+    );
+
+    if (!mounted) return;
+    setState(() {
+      _detected = <ScanDetection>[..._detected, manualDetection];
+    });
+
+    _refreshRecipeSuggestion();
+  }
+
+  Future<void> _showAddIngredientModal() async {
+    final IngredientItem? picked = await showModalBottomSheet<IngredientItem>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      builder: (BuildContext bottomSheetContext) {
-        return StatefulBuilder(
-          builder: (BuildContext context, StateSetter setModalState) {
-            Future<void> submit() async {
-              final String text = modalController.text.trim();
-              if (text.isEmpty) return;
-
-              setModalState(() {
-                localLoading = true;
-                localError = null;
-              });
-
-              final String? err = await _addManualIngredientByText(text);
-              if (!mounted || !bottomSheetContext.mounted) return;
-
-              if (err != null) {
-                setModalState(() {
-                  localLoading = false;
-                  localError = err;
-                });
-              } else if (Navigator.canPop(bottomSheetContext)) {
-                Navigator.pop(bottomSheetContext);
-              }
-            }
-
-            return Container(
-              padding: EdgeInsets.only(
-                left: 20,
-                right: 20,
-                top: 16,
-                bottom: MediaQuery.of(context).viewInsets.bottom + 24,
-              ),
-              decoration: const BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-              ),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Center(
-                    child: Container(
-                      width: 40,
-                      height: 4,
-                      decoration: BoxDecoration(
-                        color: AppColors.border,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        padding: const EdgeInsets.all(8),
-                        decoration: BoxDecoration(
-                          color: AppColors.primarySoft,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: const Icon(
-                          Icons.add_circle_outline,
-                          color: AppColors.primary,
-                          size: 22,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Text(
-                              'Thêm nguyên liệu',
-                              style: AppTextStyles.heading(
-                                fontSize: 17,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.ink,
-                              ),
-                            ),
-                            Text(
-                              'Nhập tên nguyên liệu có sẵn trong bếp của bạn',
-                              style: AppTextStyles.caption(
-                                fontSize: 12,
-                                color: AppColors.inkSecondary,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        onPressed: () => Navigator.pop(bottomSheetContext),
-                        icon: const Icon(Icons.close, color: AppColors.inkMuted),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Row(
-                    children: <Widget>[
-                      Expanded(
-                        child: TextField(
-                          controller: modalController,
-                          autofocus: true,
-                          textInputAction: TextInputAction.done,
-                          onSubmitted: (_) => submit(),
-                          decoration: InputDecoration(
-                            hintText: 'Ví dụ: Tôm, Cà rốt, Hành tây...',
-                            hintStyle: AppTextStyles.body(
-                              color: AppColors.inkMuted,
-                              fontSize: 14,
-                            ),
-                            filled: true,
-                            fillColor: AppColors.canvas,
-                            contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14,
-                              vertical: 12,
-                            ),
-                            border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: AppColors.border,
-                              ),
-                            ),
-                            enabledBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: AppColors.border,
-                              ),
-                            ),
-                            focusedBorder: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(14),
-                              borderSide: const BorderSide(
-                                color: AppColors.primary,
-                                width: 1.5,
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SizedBox(
-                        height: 48,
-                        child: FilledButton(
-                          onPressed: localLoading ? null : submit,
-                          style: FilledButton.styleFrom(
-                            backgroundColor: AppColors.primary,
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            padding: const EdgeInsets.symmetric(horizontal: 18),
-                          ),
-                          child: localLoading
-                              ? const SizedBox(
-                                  width: 18,
-                                  height: 18,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : Text(
-                                  'Thêm',
-                                  style: AppTextStyles.label(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (localError != null) ...<Widget>[
-                    const SizedBox(height: 8),
-                    Text(
-                      localError!,
-                      style: AppTextStyles.caption(
-                        fontSize: 12,
-                        color: AppColors.danger,
-                      ),
-                    ),
-                  ],
-                  const SizedBox(height: 14),
-                  Text(
-                    'Gợi ý nhanh:',
-                    style: AppTextStyles.caption(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.inkSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
-                    children: quickSuggestions.map((String sug) {
-                      return InkWell(
-                        onTap: () {
-                          modalController.text = sug;
-                          modalController.selection =
-                              TextSelection.fromPosition(
-                                TextPosition(offset: sug.length),
-                              );
-                        },
-                        borderRadius: BorderRadius.circular(20),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 6,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.surfaceMuted,
-                            borderRadius: BorderRadius.circular(20),
-                            border: Border.all(color: AppColors.border),
-                          ),
-                          child: Text(
-                            sug,
-                            style: AppTextStyles.caption(
-                              fontSize: 12,
-                              fontWeight: FontWeight.w500,
-                              color: AppColors.ink,
-                            ),
-                          ),
-                        ),
-                      );
-                    }).toList(),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
+      builder: (_) => _AddIngredientModalSheet(
+        isAlreadyAdded: _isIngredientAlreadyAdded,
+      ),
     );
+    if (picked != null && mounted) {
+      _addCatalogIngredient(picked);
+    }
   }
 
   Widget _buildIngredient2ColumnGrid() {
@@ -687,45 +433,6 @@ class _ScanScreenState extends State<ScanScreen> {
         );
       },
     );
-  }
-
-  IngredientItem? _findBestIngredientMatch({
-    required String query,
-    required List<IngredientItem> candidates,
-  }) {
-    if (candidates.isEmpty) {
-      return null;
-    }
-
-    final String normalizedQuery = _normalizeText(query);
-
-    IngredientItem? exactMatch;
-    IngredientItem? startsWithMatch;
-    IngredientItem? containsMatch;
-
-    for (final IngredientItem candidate in candidates) {
-      final String normalizedName = _normalizeText(candidate.name);
-
-      if (normalizedName == normalizedQuery) {
-        exactMatch = candidate;
-        break;
-      }
-
-      if (startsWithMatch == null &&
-          normalizedName.startsWith(normalizedQuery)) {
-        startsWithMatch = candidate;
-      }
-
-      if (containsMatch == null && normalizedName.contains(normalizedQuery)) {
-        containsMatch = candidate;
-      }
-    }
-
-    return exactMatch ?? startsWithMatch ?? containsMatch;
-  }
-
-  String _normalizeText(String input) {
-    return input.trim().toLowerCase();
   }
 
   Future<void> _saveDetectedToPantry() async {
@@ -1011,7 +718,7 @@ class _ScanScreenState extends State<ScanScreen> {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Chưa có gợi ý. Nhấn "Gợi ý" để tìm công thức phù hợp.',
+                    'Chưa có gợi ý. Nhấn "Tìm món" để tìm công thức phù hợp.',
                     style: AppTextStyles.body(
                       color: AppColors.ink,
                       fontSize: 13,
@@ -1023,6 +730,460 @@ class _ScanScreenState extends State<ScanScreen> {
           ),
         ],
       ],
+    );
+  }
+}
+
+/// Bottom sheet chọn nguyên liệu từ danh mục chuẩn (tách riêng StatefulWidget để
+/// `TextEditingController` chỉ bị `dispose()` sau khi animation đóng sheet kết thúc).
+class _AddIngredientModalSheet extends StatefulWidget {
+  const _AddIngredientModalSheet({required this.isAlreadyAdded});
+
+  final bool Function(IngredientItem item) isAlreadyAdded;
+
+  @override
+  State<_AddIngredientModalSheet> createState() =>
+      _AddIngredientModalSheetState();
+}
+
+class _AddIngredientModalSheetState extends State<_AddIngredientModalSheet> {
+  final TextEditingController _controller = TextEditingController();
+
+  List<IngredientItem> _catalog = <IngredientItem>[];
+  bool _isLoadingCatalog = true;
+  String? _loadError;
+  String? _localError;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCatalog();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadCatalog() async {
+    try {
+      final List<IngredientItem> items =
+          await IngredientApiService.getAllIngredients();
+      if (!mounted) return;
+      setState(() {
+        _catalog = items;
+        _isLoadingCatalog = false;
+        _loadError = null;
+      });
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingCatalog = false;
+        _loadError = 'Không tải được danh mục nguyên liệu: $e';
+      });
+    }
+  }
+
+  void _selectIngredient(IngredientItem item) {
+    if (widget.isAlreadyAdded(item)) {
+      setState(() {
+        _localError = 'Nguyên liệu "${item.name}" đã có trong danh sách.';
+      });
+      return;
+    }
+    Navigator.of(context).pop<IngredientItem>(item);
+  }
+
+  void _handleSubmit(List<IngredientItem> filtered, String query) {
+    if (query.isEmpty) return;
+    if (filtered.isEmpty) {
+      setState(() {
+        _localError = 'Chưa có trong kho nguyên liệu Bếp Quê';
+      });
+      return;
+    }
+    final String qNorm = IngredientSynonymUtils.removeDiacritics(query);
+    IngredientItem? exact;
+    for (final IngredientItem item in filtered) {
+      final Set<String> terms = <String>{
+        IngredientSynonymUtils.removeDiacritics(item.name),
+        ...IngredientSynonymUtils.regionalDisplayAliases(item.name)
+            .map(IngredientSynonymUtils.removeDiacritics),
+        ...item.aliases.map(IngredientSynonymUtils.removeDiacritics),
+      };
+      if (terms.contains(qNorm)) {
+        exact = item;
+        break;
+      }
+    }
+    if (exact != null) {
+      _selectIngredient(exact);
+    } else if (filtered.length == 1) {
+      _selectIngredient(filtered.first);
+    } else {
+      setState(() {
+        _localError = 'Vui lòng chạm chọn một nguyên liệu trong danh sách.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final String query = _controller.text.trim();
+    final List<IngredientItem> filtered = query.isEmpty
+        ? const <IngredientItem>[]
+        : IngredientSynonymUtils.filterIngredients(_catalog, query);
+    final List<IngredientItem> quickItems = _catalog.take(10).toList();
+
+    return Container(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.of(context).size.height * 0.88,
+      ),
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 16,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 16,
+      ),
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Center(
+            child: Container(
+              width: 40,
+              height: 4,
+              decoration: BoxDecoration(
+                color: AppColors.border,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: <Widget>[
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: AppColors.primarySoft,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: const Icon(
+                  Icons.add_circle_outline,
+                  color: AppColors.primary,
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      'Thêm nguyên liệu',
+                      style: AppTextStyles.heading(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                    Text(
+                      'Tìm và chọn từ danh mục chuẩn (hỗ trợ tên 3 miền)',
+                      style: AppTextStyles.caption(
+                        fontSize: 12,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                onPressed: () => Navigator.of(context).pop(),
+                icon: const Icon(Icons.close, color: AppColors.inkMuted),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.search,
+            onChanged: (_) => setState(() => _localError = null),
+            onSubmitted: (_) => _handleSubmit(filtered, query),
+            decoration: InputDecoration(
+              prefixIcon: const Icon(
+                Icons.search_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+              suffixIcon: query.isEmpty
+                  ? null
+                  : IconButton(
+                      onPressed: () {
+                        _controller.clear();
+                        setState(() => _localError = null);
+                      },
+                      icon: const Icon(
+                        Icons.clear_rounded,
+                        color: AppColors.inkMuted,
+                        size: 18,
+                      ),
+                    ),
+              hintText: 'Tìm nguyên liệu (vd: khổ qua, thịt heo, đậu hũ...)',
+              hintStyle: AppTextStyles.body(
+                color: AppColors.inkMuted,
+                fontSize: 13.5,
+              ),
+              filled: true,
+              fillColor: AppColors.canvas,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 12,
+              ),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(color: AppColors.border),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(14),
+                borderSide: const BorderSide(
+                  color: AppColors.primary,
+                  width: 1.5,
+                ),
+              ),
+            ),
+          ),
+          if (_localError != null) ...<Widget>[
+            const SizedBox(height: 8),
+            Text(
+              _localError!,
+              style: AppTextStyles.caption(
+                fontSize: 12,
+                color: AppColors.danger,
+              ),
+            ),
+          ],
+          const SizedBox(height: 14),
+          if (_isLoadingCatalog)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: SizedBox(
+                  width: 24,
+                  height: 24,
+                  child: CircularProgressIndicator(strokeWidth: 2.2),
+                ),
+              ),
+            )
+          else if (_loadError != null)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.dangerSoft,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.dangerBorder),
+              ),
+              child: Text(
+                _loadError!,
+                style: AppTextStyles.caption(
+                  fontSize: 12.5,
+                  color: AppColors.danger,
+                ),
+              ),
+            )
+          else if (query.isEmpty) ...<Widget>[
+            Text(
+              'Gợi ý nhanh:',
+              style: AppTextStyles.caption(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.inkSecondary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Flexible(
+              child: SingleChildScrollView(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: quickItems.map((IngredientItem item) {
+                    final bool added = widget.isAlreadyAdded(item);
+                    final List<String> regional =
+                        IngredientSynonymUtils.regionalDisplayAliases(item.name);
+                    final String chipLabel = regional.isNotEmpty
+                        ? '${item.name} (${regional.first})'
+                        : item.name;
+                    return InkWell(
+                      onTap: added ? null : () => _selectIngredient(item),
+                      borderRadius: BorderRadius.circular(20),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
+                          color: added
+                              ? AppColors.primarySoft
+                              : AppColors.surfaceMuted,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
+                            color: added
+                                ? AppColors.primaryBorder
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Text(
+                          added
+                              ? '${item.icon} $chipLabel • Đã có'
+                              : '${item.icon} $chipLabel',
+                          style: AppTextStyles.caption(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: added ? AppColors.primary : AppColors.ink,
+                          ),
+                        ),
+                      ),
+                    );
+                  }).toList(),
+                ),
+              ),
+            ),
+          ] else if (filtered.isEmpty)
+            Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 20),
+              decoration: BoxDecoration(
+                color: AppColors.surfaceMuted,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Column(
+                children: <Widget>[
+                  const Icon(
+                    Icons.search_off_rounded,
+                    color: AppColors.inkMuted,
+                    size: 28,
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Chưa có trong kho nguyên liệu Bếp Quê',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.label(
+                      fontSize: 13.5,
+                      color: AppColors.ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Hãy thử nhập tên gọi khác (vd: khổ qua, thịt heo, đậu hũ...).',
+                    textAlign: TextAlign.center,
+                    style: AppTextStyles.caption(
+                      fontSize: 12,
+                      color: AppColors.inkSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            )
+          else
+            Flexible(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 240),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  itemCount: filtered.length,
+                  separatorBuilder: (_, _) => const SizedBox(height: 6),
+                  itemBuilder: (_, int index) {
+                    final IngredientItem item = filtered[index];
+                    final bool added = widget.isAlreadyAdded(item);
+                    final List<String> regional =
+                        IngredientSynonymUtils.regionalDisplayAliases(item.name);
+                    final String emoji = IngredientIconUtils.resolveIcon(
+                      name: item.name,
+                      rawIcon: item.icon,
+                    );
+
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(12),
+                      onTap: added ? null : () => _selectIngredient(item),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 10,
+                        ),
+                        decoration: BoxDecoration(
+                          color: added
+                              ? AppColors.primarySoft
+                              : AppColors.canvas,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: added
+                                ? AppColors.primaryBorder
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Row(
+                          children: <Widget>[
+                            Text(emoji, style: const TextStyle(fontSize: 20)),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Text.rich(
+                                TextSpan(
+                                  children: <InlineSpan>[
+                                    TextSpan(
+                                      text: item.name,
+                                      style: AppTextStyles.label(
+                                        fontSize: 13.5,
+                                        fontWeight: FontWeight.w600,
+                                        color: AppColors.ink,
+                                      ),
+                                    ),
+                                    if (regional.isNotEmpty)
+                                      TextSpan(
+                                        text: ' (${regional.join(' · ')})',
+                                        style: AppTextStyles.caption(
+                                          fontSize: 12,
+                                          color: AppColors.inkSecondary,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              added ? 'Đã có' : '+ Chọn',
+                              style: AppTextStyles.caption(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                color: added
+                                    ? AppColors.primary
+                                    : AppColors.accent,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

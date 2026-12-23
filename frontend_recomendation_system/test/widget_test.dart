@@ -31,7 +31,8 @@ void main() {
       token: 'test-jwt-token',
       user: const AuthUser(
         id: 'user-1',
-        username: 'anhvu',
+        email: 'anhvu@example.com',
+        phoneNumber: '0912345678',
         fullName: 'Trần Anh Vũ',
       ),
       rememberMe: true,

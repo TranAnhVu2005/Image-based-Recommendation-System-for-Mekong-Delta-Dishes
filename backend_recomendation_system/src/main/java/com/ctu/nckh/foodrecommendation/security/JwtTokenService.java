@@ -19,7 +19,7 @@ import java.util.Optional;
 
 /**
  * Ký và xác thực JWT chuẩn HS256 ({@code HmacSHA256}) không cần thư viện JWT ngoài.
- * Payload gồm {@code sub} (user_id), {@code username}, {@code full_name}, {@code auth_version}, {@code iat}, {@code exp}.
+ * Payload gồm {@code sub} (user_id), {@code email}, {@code full_name}, {@code auth_version}, {@code iat}, {@code exp}.
  */
 @Component
 @RequiredArgsConstructor
@@ -32,7 +32,7 @@ public class JwtTokenService {
     private final JwtProperties jwtProperties;
     private final ObjectMapper objectMapper;
 
-    public record JwtClaims(String userId, String username, String fullName, int authVersion, long expiresAt) {}
+    public record JwtClaims(String userId, String email, String fullName, int authVersion, long expiresAt) {}
 
     public String issueToken(UserAccount user, boolean rememberMe) {
         long now = Instant.now().getEpochSecond();
@@ -42,7 +42,7 @@ public class JwtTokenService {
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("sub", user.getId());
-        payload.put("username", user.getUsername());
+        payload.put("email", user.getEmail());
         payload.put("full_name", user.getFullName());
         payload.put("auth_version", user.getAuthVersion());
         payload.put("iat", now);
@@ -94,9 +94,9 @@ public class JwtTokenService {
             if (sub.isEmpty()) return Optional.empty();
 
             int authVersion = ((Number) claims.getOrDefault("auth_version", 1)).intValue();
-            String username = String.valueOf(claims.getOrDefault("username", ""));
+            String email = String.valueOf(claims.getOrDefault("email", ""));
             String fullName = String.valueOf(claims.getOrDefault("full_name", ""));
-            return Optional.of(new JwtClaims(sub, username, fullName, authVersion, exp));
+            return Optional.of(new JwtClaims(sub, email, fullName, authVersion, exp));
         } catch (Exception ex) {
             return Optional.empty();
         }

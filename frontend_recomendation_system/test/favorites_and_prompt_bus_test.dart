@@ -17,7 +17,8 @@ void main() {
         token: 'jwt-123',
         user: const AuthUser(
           id: 'u1',
-          username: 'minh',
+          email: 'minh@example.com',
+          phoneNumber: '0912345678',
           fullName: 'Minh Nguyễn',
         ),
         rememberMe: true,
@@ -29,7 +30,8 @@ void main() {
 
       expect(AuthSessionManager.isLoggedIn, isTrue);
       expect(AuthSessionManager.accessToken, 'jwt-123');
-      expect(AuthSessionManager.currentUser?.username, 'minh');
+      expect(AuthSessionManager.currentUser?.email, 'minh@example.com');
+      expect(AuthSessionManager.currentUser?.phoneNumber, '0912345678');
       expect(
         AuthSessionManager.buildAuthHeaders()['Authorization'],
         'Bearer jwt-123',
@@ -41,7 +43,8 @@ void main() {
         token: 'jwt-temp',
         user: const AuthUser(
           id: 'u2',
-          username: 'lan',
+          email: 'lan@example.com',
+          phoneNumber: '0987654321',
           fullName: 'Lan Trần',
         ),
         rememberMe: false,

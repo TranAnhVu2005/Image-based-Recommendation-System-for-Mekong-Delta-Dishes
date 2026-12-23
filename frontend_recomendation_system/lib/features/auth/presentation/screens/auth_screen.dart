@@ -23,6 +23,7 @@ class _AuthScreenState extends State<AuthScreen> {
   final TextEditingController _identifierController = TextEditingController();
   final TextEditingController _fullNameController = TextEditingController();
   final TextEditingController _emailController = TextEditingController();
+  final TextEditingController _phoneController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
   final TextEditingController _confirmPasswordController =
       TextEditingController();
@@ -39,6 +40,7 @@ class _AuthScreenState extends State<AuthScreen> {
     _identifierController.dispose();
     _fullNameController.dispose();
     _emailController.dispose();
+    _phoneController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
@@ -71,8 +73,8 @@ class _AuthScreenState extends State<AuthScreen> {
       final AuthSessionResponse session;
       if (_isRegisterMode) {
         session = await AuthApiService.register(
-          username: _identifierController.text,
           email: _emailController.text,
+          phoneNumber: _phoneController.text,
           fullName: _fullNameController.text,
           password: _passwordController.text,
           rememberMe: _rememberMe,
@@ -212,7 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 textInputAction: TextInputAction.next,
                                 decoration: _inputDecoration(
                                   label: 'Họ và tên',
-                                  hint: 'Ví dụ: Trần Anh Vũ',
+                                  hint: 'Nhập họ và tên...',
                                   icon: Icons.badge_outlined,
                                 ),
                                 validator: (String? v) {
@@ -223,47 +225,73 @@ class _AuthScreenState extends State<AuthScreen> {
                                 },
                               ),
                               const SizedBox(height: 12),
-                            ],
-                            TextFormField(
-                              controller: _identifierController,
-                              textInputAction: TextInputAction.next,
-                              autocorrect: false,
-                              decoration: _inputDecoration(
-                                label: _isRegisterMode
-                                    ? 'Tên đăng nhập'
-                                    : 'Tên đăng nhập hoặc email',
-                                hint: _isRegisterMode
-                                    ? 'vi_du_123'
-                                    : 'Nhập tên đăng nhập / email',
-                                icon: Icons.person_outline_rounded,
-                              ),
-                              validator: (String? v) {
-                                final String clean = (v ?? '').trim();
-                                if (clean.isEmpty) {
-                                  return _isRegisterMode
-                                      ? 'Vui lòng nhập tên đăng nhập'
-                                      : 'Vui lòng nhập tên đăng nhập hoặc email';
-                                }
-                                if (_isRegisterMode && clean.length < 3) {
-                                  return 'Tên đăng nhập tối thiểu 3 ký tự';
-                                }
-                                return null;
-                              },
-                            ),
-                            if (_isRegisterMode) ...<Widget>[
-                              const SizedBox(height: 12),
                               TextFormField(
                                 controller: _emailController,
                                 keyboardType: TextInputType.emailAddress,
                                 textInputAction: TextInputAction.next,
                                 autocorrect: false,
                                 decoration: _inputDecoration(
-                                  label: 'Email (không bắt buộc)',
-                                  hint: 'ban@example.com',
+                                  label: 'Email',
+                                  hint: 'Nhập email...',
                                   icon: Icons.email_outlined,
                                 ),
+                                validator: (String? v) {
+                                  final String clean = (v ?? '').trim();
+                                  if (clean.isEmpty) {
+                                    return 'Vui lòng nhập email';
+                                  }
+                                  if (!clean.contains('@') ||
+                                      !clean.contains('.')) {
+                                    return 'Email không hợp lệ';
+                                  }
+                                  return null;
+                                },
                               ),
-                            ],
+                              const SizedBox(height: 12),
+                              TextFormField(
+                                controller: _phoneController,
+                                keyboardType: TextInputType.phone,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                decoration: _inputDecoration(
+                                  label: 'Số điện thoại',
+                                  hint: 'Nhập số điện thoại...',
+                                  icon: Icons.phone_outlined,
+                                ),
+                                validator: (String? v) {
+                                  final String digits = (v ?? '').replaceAll(
+                                    RegExp(r'[\s.+-]'),
+                                    '',
+                                  );
+                                  if (digits.isEmpty) {
+                                    return 'Vui lòng nhập số điện thoại';
+                                  }
+                                  if (!RegExp(
+                                    r'^[0-9]{9,11}$',
+                                  ).hasMatch(digits)) {
+                                    return 'Số điện thoại không hợp lệ (9–11 số)';
+                                  }
+                                  return null;
+                                },
+                              ),
+                            ] else
+                              TextFormField(
+                                controller: _identifierController,
+                                textInputAction: TextInputAction.next,
+                                autocorrect: false,
+                                decoration: _inputDecoration(
+                                  label: 'Email hoặc số điện thoại',
+                                  hint: 'Nhập email hoặc số điện thoại...',
+                                  icon: Icons.contact_mail_outlined,
+                                ),
+                                validator: (String? v) {
+                                  final String clean = (v ?? '').trim();
+                                  if (clean.isEmpty) {
+                                    return 'Vui lòng nhập email hoặc số điện thoại';
+                                  }
+                                  return null;
+                                },
+                              ),
                             const SizedBox(height: 12),
                             TextFormField(
                               controller: _passwordController,
@@ -276,7 +304,7 @@ class _AuthScreenState extends State<AuthScreen> {
                               },
                               decoration: _inputDecoration(
                                 label: 'Mật khẩu',
-                                hint: 'Tối thiểu 6 ký tự',
+                                hint: 'Nhập mật khẩu...',
                                 icon: Icons.lock_outline_rounded,
                                 suffixIcon: IconButton(
                                   icon: Icon(
@@ -296,7 +324,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                   return 'Vui lòng nhập mật khẩu';
                                 }
                                 if (v.length < 6) {
-                                  return 'Mật khẩu tối thiểu 6 ký tự';
+                                  return 'Nhập mật khẩu...';
                                 }
                                 return null;
                               },
@@ -310,7 +338,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 onFieldSubmitted: (_) => _submit(),
                                 decoration: _inputDecoration(
                                   label: 'Xác nhận mật khẩu',
-                                  hint: 'Nhập lại mật khẩu',
+                                  hint: 'Nhập lại mật khẩu...',
                                   icon: Icons.lock_reset_rounded,
                                   suffixIcon: IconButton(
                                     icon: Icon(

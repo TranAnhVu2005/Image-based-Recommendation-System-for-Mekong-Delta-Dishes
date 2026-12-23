@@ -235,40 +235,13 @@ class _PantryScreenState extends State<PantryScreen> {
   }
 
   Future<void> _openEditQuantityDialog(PantryItem item) async {
-    final TextEditingController controller = TextEditingController(
-      text: item.quantity,
-    );
     final String? updated = await showDialog<String>(
       context: context,
-      builder: (BuildContext dialogContext) {
-        return AlertDialog(
-          title: Text('Cập nhật số lượng ${item.displayName}'),
-          content: TextField(
-            controller: controller,
-            autofocus: true,
-            decoration: const InputDecoration(
-              hintText: 'Ví dụ: 500g, 3 quả, 1 bó...',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          actions: <Widget>[
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Hủy'),
-            ),
-            ElevatedButton(
-              onPressed: () {
-                final String val = controller.text.trim();
-                if (val.isEmpty) return;
-                Navigator.of(dialogContext).pop(val);
-              },
-              child: const Text('Lưu'),
-            ),
-          ],
-        );
-      },
+      builder: (_) => _EditQuantityDialog(
+        displayName: item.displayName,
+        initialQuantity: item.quantity,
+      ),
     );
-    controller.dispose();
 
     if (updated == null || updated.isEmpty) return;
 
@@ -1109,6 +1082,70 @@ class _PantryScreenState extends State<PantryScreen> {
             ),
           );
         }),
+      ],
+    );
+  }
+}
+
+/// Dialog sửa định lượng nguyên liệu trong Tủ bếp (tách riêng StatefulWidget để
+/// `TextEditingController` chỉ bị `dispose()` sau khi animation đóng dialog kết thúc).
+class _EditQuantityDialog extends StatefulWidget {
+  const _EditQuantityDialog({
+    required this.displayName,
+    required this.initialQuantity,
+  });
+
+  final String displayName;
+  final String initialQuantity;
+
+  @override
+  State<_EditQuantityDialog> createState() => _EditQuantityDialogState();
+}
+
+class _EditQuantityDialogState extends State<_EditQuantityDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialQuantity);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final String val = _controller.text.trim();
+    if (val.isEmpty) return;
+    Navigator.of(context).pop(val);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Cập nhật số lượng ${widget.displayName}'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        decoration: const InputDecoration(
+          hintText: 'Ví dụ: 500g, 3 quả, 1 bó...',
+          border: OutlineInputBorder(),
+        ),
+      ),
+      actions: <Widget>[
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Hủy'),
+        ),
+        ElevatedButton(
+          onPressed: _submit,
+          child: const Text('Lưu'),
+        ),
       ],
     );
   }

@@ -2,18 +2,21 @@
 class AuthUser {
   const AuthUser({
     required this.id,
-    required this.username,
-    this.email,
+    required this.email,
+    required this.phoneNumber,
     required this.fullName,
   });
 
   final String id;
-  final String username;
-  final String? email;
+  final String email;
+  final String phoneNumber;
   final String fullName;
 
-  String get displayName =>
-      fullName.trim().isNotEmpty ? fullName.trim() : username;
+  String get displayName {
+    if (fullName.trim().isNotEmpty) return fullName.trim();
+    if (email.trim().isNotEmpty) return email.trim();
+    return phoneNumber.trim();
+  }
 
   String get initialLetter {
     final String name = displayName;
@@ -23,18 +26,17 @@ class AuthUser {
   Map<String, dynamic> toJson() {
     return <String, dynamic>{
       'id': id,
-      'username': username,
       'email': email,
+      'phone_number': phoneNumber,
       'full_name': fullName,
     };
   }
 
   factory AuthUser.fromJson(Map<String, dynamic> json) {
-    final String rawEmail = (json['email'] ?? '').toString().trim();
     return AuthUser(
       id: (json['id'] ?? '').toString().trim(),
-      username: (json['username'] ?? '').toString().trim(),
-      email: rawEmail.isNotEmpty ? rawEmail : null,
+      email: (json['email'] ?? '').toString().trim(),
+      phoneNumber: (json['phone_number'] ?? '').toString().trim(),
       fullName: (json['full_name'] ?? '').toString().trim(),
     );
   }

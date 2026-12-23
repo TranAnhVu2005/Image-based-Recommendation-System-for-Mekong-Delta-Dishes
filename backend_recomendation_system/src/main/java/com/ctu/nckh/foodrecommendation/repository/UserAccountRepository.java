@@ -7,11 +7,11 @@ import java.util.Optional;
 
 public interface UserAccountRepository extends JpaRepository<UserAccount, String> {
 
-    Optional<UserAccount> findByUsernameIgnoreCase(String username);
-
     Optional<UserAccount> findByEmailIgnoreCase(String email);
 
-    boolean existsByUsernameIgnoreCase(String username);
+    Optional<UserAccount> findByPhoneNumber(String phoneNumber);
 
     boolean existsByEmailIgnoreCase(String email);
+
+    boolean existsByPhoneNumber(String phoneNumber);
 }

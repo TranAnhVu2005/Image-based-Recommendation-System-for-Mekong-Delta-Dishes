@@ -268,9 +268,10 @@ class AppRoutes {
                           ),
                           const SizedBox(height: 2),
                           Text(
-                            user.email != null
-                                ? '@${user.username} • ${user.email}'
-                                : '@${user.username}',
+                            <String>[
+                              user.email,
+                              user.phoneNumber,
+                            ].where((String s) => s.trim().isNotEmpty).join(' • '),
                             style: AppTextStyles.caption(
                               fontSize: 12.5,
                               color: AppColors.inkSecondary,

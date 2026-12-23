@@ -6,7 +6,7 @@ import lombok.Data;
 @Data
 public class LoginRequest {
 
-    @NotBlank(message = "Vui lòng nhập tên đăng nhập hoặc email")
+    @NotBlank(message = "Vui lòng nhập email hoặc số điện thoại")
     private String identifier;
 
     @NotBlank(message = "Vui lòng nhập mật khẩu")

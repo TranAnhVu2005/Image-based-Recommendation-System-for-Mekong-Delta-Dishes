@@ -28,27 +28,41 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordHashService passwordHashService;
     private final JwtTokenService jwtTokenService;
 
+    private static final String PHONE_PATTERN = "^0[0-9]{8,10}$";
+
+    private String normalizePhone(String raw) {
+        if (raw == null) return "";
+        String cleaned = raw.trim().replaceAll("[\\s.-]", "");
+        if (cleaned.startsWith("+84")) {
+            cleaned = "0" + cleaned.substring(3);
+        } else if (cleaned.startsWith("84") && cleaned.length() == 11) {
+            cleaned = "0" + cleaned.substring(2);
+        }
+        return cleaned;
+    }
+
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String username = request.getUsername().trim().toLowerCase(Locale.ROOT);
-        String email = (request.getEmail() != null && !request.getEmail().isBlank())
-                ? request.getEmail().trim().toLowerCase(Locale.ROOT)
-                : null;
+        String email = request.getEmail().trim().toLowerCase(Locale.ROOT);
+        String phoneNumber = normalizePhone(request.getPhoneNumber());
         String fullName = request.getFullName().trim();
         boolean rememberMe = Boolean.TRUE.equals(request.getRememberMe());
 
-        if (userAccountRepository.existsByUsernameIgnoreCase(username)) {
-            throw new AppException(ErrorCode.CONFLICT, "Tên đăng nhập đã được sử dụng");
+        if (!phoneNumber.matches(PHONE_PATTERN)) {
+            throw new AppException(ErrorCode.BAD_REQUEST, "Số điện thoại không hợp lệ (ví dụ: 0912345678)");
         }
-        if (email != null && userAccountRepository.existsByEmailIgnoreCase(email)) {
+        if (userAccountRepository.existsByEmailIgnoreCase(email)) {
             throw new AppException(ErrorCode.CONFLICT, "Email đã được đăng ký");
+        }
+        if (userAccountRepository.existsByPhoneNumber(phoneNumber)) {
+            throw new AppException(ErrorCode.CONFLICT, "Số điện thoại đã được đăng ký");
         }
 
         UserAccount user = new UserAccount();
         user.setId(UUID.randomUUID().toString());
-        user.setUsername(username);
         user.setEmail(email);
+        user.setPhoneNumber(phoneNumber);
         user.setFullName(fullName);
         user.setPasswordHash(passwordHashService.hash(request.getPassword()));
         user.setAuthVersion(1);
@@ -62,20 +76,31 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional(readOnly = true)
     public AuthResponse login(LoginRequest request) {
-        String identifier = request.getIdentifier().trim().toLowerCase(Locale.ROOT);
+        String rawIdentifier = request.getIdentifier().trim();
+        String lowerIdentifier = rawIdentifier.toLowerCase(Locale.ROOT);
         boolean rememberMe = Boolean.TRUE.equals(request.getRememberMe());
 
-        UserAccount user = userAccountRepository.findByUsernameIgnoreCase(identifier)
-                .or(() -> userAccountRepository.findByEmailIgnoreCase(identifier))
-                .orElseThrow(() -> new AppException(
-                        ErrorCode.BAD_REQUEST,
-                        "Tên đăng nhập/email hoặc mật khẩu không đúng"
-                ));
+        UserAccount user;
+        if (rawIdentifier.contains("@")) {
+            user = userAccountRepository.findByEmailIgnoreCase(lowerIdentifier)
+                    .orElseThrow(() -> new AppException(
+                            ErrorCode.BAD_REQUEST,
+                            "Email/số điện thoại hoặc mật khẩu không đúng"
+                    ));
+        } else {
+            String normalizedPhone = normalizePhone(rawIdentifier);
+            user = userAccountRepository.findByPhoneNumber(normalizedPhone)
+                    .or(() -> userAccountRepository.findByEmailIgnoreCase(lowerIdentifier))
+                    .orElseThrow(() -> new AppException(
+                            ErrorCode.BAD_REQUEST,
+                            "Email/số điện thoại hoặc mật khẩu không đúng"
+                    ));
+        }
 
         if (!passwordHashService.matches(request.getPassword(), user.getPasswordHash())) {
             throw new AppException(
                     ErrorCode.BAD_REQUEST,
-                    "Tên đăng nhập/email hoặc mật khẩu không đúng"
+                    "Email/số điện thoại hoặc mật khẩu không đúng"
             );
         }
 
@@ -88,8 +113,8 @@ public class AuthServiceImpl implements AuthService {
     public AuthUserDTO toDto(UserAccount user) {
         return new AuthUserDTO(
                 user.getId(),
-                user.getUsername(),
                 user.getEmail(),
+                user.getPhoneNumber(),
                 user.getFullName(),
                 user.getCreatedAt()
         );

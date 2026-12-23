@@ -4,6 +4,32 @@ import '../models/ingredient_category_item.dart';
 import '../models/ingredient_item.dart';
 
 class IngredientApiService {
+  static List<IngredientItem>? _cachedCatalog;
+
+  static Future<List<IngredientItem>> getAllIngredients({
+    bool forceRefresh = false,
+  }) async {
+    if (!forceRefresh &&
+        _cachedCatalog != null &&
+        _cachedCatalog!.isNotEmpty) {
+      return _cachedCatalog!;
+    }
+
+    final Map<String, dynamic> body = await ApiClient.getJson(
+      ApiConfig.ingredientsPath,
+      query: const <String, String>{'page': '1', 'per_page': '100'},
+      timeout: const Duration(seconds: 6),
+    );
+    final List<IngredientItem> items = _mapList(
+      body['data'],
+      IngredientItem.fromJson,
+    );
+    if (items.isNotEmpty) {
+      _cachedCatalog = items;
+    }
+    return items;
+  }
+
   static Future<List<IngredientItem>> getRandomIngredients({
     int limit = 12,
     String? categoryId,

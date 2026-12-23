@@ -21,11 +21,11 @@ public class UserAccount {
     @Column(length = 36, nullable = false)
     private String id;
 
-    @Column(length = 60, nullable = false, unique = true)
-    private String username;
-
-    @Column(length = 120, unique = true)
+    @Column(length = 120, nullable = false, unique = true)
     private String email;
+
+    @Column(name = "phone_number", length = 20, nullable = false, unique = true)
+    private String phoneNumber;
 
     @Column(name = "password_hash", length = 255, nullable = false)
     private String passwordHash;
