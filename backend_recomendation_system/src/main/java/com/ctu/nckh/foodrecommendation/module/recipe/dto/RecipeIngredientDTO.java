@@ -6,6 +6,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * DTO chi tiết một nguyên liệu trong công thức kèm định lượng, đơn vị và cờ tùy chọn.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

@@ -11,6 +11,9 @@ import java.util.Map;
 /**
  * Root health check endpoint reporting Backend & live AI Service telemetry.
  */
+/**
+ * Controller kiểm tra sức khỏe 3 tầng (`/health`, `/api/health`): xác nhận Backend, kết nối MySQL và trạng thái AI Service.
+ */
 @RestController
 @RequiredArgsConstructor
 public class HealthController {

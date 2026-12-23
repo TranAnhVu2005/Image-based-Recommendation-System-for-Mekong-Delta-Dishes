@@ -1,4 +1,6 @@
 """
+Router REST xử lý upload ảnh nhận diện nguyên liệu (`/api/detect`, `/analyze-image`), trả về nhãn tiếng Việt, độ tin cậy, tọa độ bounding box và metadata thời gian suy luận.
+
 Vision Ingredient Detection API Router.
 Endpoints:
 - GET  /api/v1/models

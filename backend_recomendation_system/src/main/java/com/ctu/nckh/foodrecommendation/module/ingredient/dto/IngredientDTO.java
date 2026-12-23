@@ -8,6 +8,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * DTO biểu diễn thông tin một nguyên liệu chuẩn kèm tên gọi đồng nghĩa (`aliases`) và danh mục.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

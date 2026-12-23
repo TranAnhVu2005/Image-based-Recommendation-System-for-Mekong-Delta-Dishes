@@ -1,3 +1,4 @@
+// Service gửi ảnh multipart lên `POST /api/scan` để Backend chuyển sang AI Service RF-DETR nhận diện.
 import 'dart:typed_data';
 
 import 'package:fe/core/config/api_config.dart';

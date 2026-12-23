@@ -1,3 +1,4 @@
+// Service gọi API `/api/recipes` (phân trang, tìm kiếm theo từ khóa, lọc danh mục/độ khó, lấy chi tiết món).
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
 import '../models/recipe.dart';

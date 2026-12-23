@@ -1,4 +1,6 @@
 """
+Cấu hình deploy AI Service (RF-DETR-Medium + RAG + Chat) lên nền tảng serverless GPU Modal Cloud.
+
 Cấu hình triển khai Serverless GPU trên Modal cho Food AI Service (TSV2026-122).
 Hỗ trợ chạy:
 - RF-DETR-Medium v5 (`models_weights/rfdetr_best.pth` hoặc `best_soup.pth` gắn qua Modal Volume) / RT-DETR

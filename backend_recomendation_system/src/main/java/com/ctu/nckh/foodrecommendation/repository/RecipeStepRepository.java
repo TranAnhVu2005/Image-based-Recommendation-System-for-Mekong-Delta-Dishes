@@ -6,6 +6,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA Repository thao tác bảng `recipe_steps` (các bước chế biến theo thứ tự `step_number`).
+ */
 public interface RecipeStepRepository extends JpaRepository<RecipeStep, String> {
 
     List<RecipeStep> findByRecipeIdOrderByStepNumberAsc(String recipeId);

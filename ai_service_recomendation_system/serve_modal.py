@@ -1,3 +1,5 @@
+"""Script tiện ích khởi chạy nhanh hoặc kiểm tra endpoint AI Service đã deploy trên Modal."""
+
 #!/usr/bin/env python
 """
 Modal Serverless CLI Launcher for Food AI Service (TSV2026-122).

@@ -4,6 +4,9 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/**
+ * DTO biểu diễn một bước hướng dẫn nấu ăn (số thứ tự, tiêu đề, mô tả, thời gian, mẹo nhỏ).
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

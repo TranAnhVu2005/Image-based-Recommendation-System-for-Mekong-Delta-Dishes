@@ -1,4 +1,6 @@
 """
+Giao diện trừu tượng (`BaseDetector`) chuẩn hóa đầu vào/đầu ra cho mọi bộ phát hiện nguyên liệu (RF-DETR, RT-DETR) theo kiến trúc plug-in.
+
 Base interface for all Ingredient Detectors (Strategy Pattern).
 Defines standard lifecycle: load, preprocess, predict_raw, postprocess, predict.
 Guarantees uniform output schema across RF-DETR-Medium v5, RT-DETR, and extensions.

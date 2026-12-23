@@ -1,3 +1,4 @@
+// Barrel export của module Kho công thức, Chi tiết món, Hướng dẫn từng bước và Yêu thích.
 export 'data/models/recipe.dart';
 export 'data/models/recipe_detail.dart';
 export 'data/models/recipe_suggestion.dart';

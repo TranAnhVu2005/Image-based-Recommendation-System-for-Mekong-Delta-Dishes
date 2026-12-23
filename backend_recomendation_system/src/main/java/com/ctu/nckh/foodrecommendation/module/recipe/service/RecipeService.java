@@ -12,6 +12,9 @@ import com.ctu.nckh.foodrecommendation.module.recipe.request.UpdateRecipeRequest
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface nghiệp vụ tìm kiếm, phân trang, lọc và quản lý kho 96 công thức nấu ăn.
+ */
 public interface RecipeService {
     PaginatedResponse<RecipeDTO> getAllRecipes(
             int page, int perPage, String search, String difficulty, Boolean isFeatured, String ingredient);

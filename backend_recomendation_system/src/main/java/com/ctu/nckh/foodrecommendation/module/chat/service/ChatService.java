@@ -3,6 +3,9 @@ package com.ctu.nckh.foodrecommendation.module.chat.service;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface chuyển tiếp và quản lý hội thoại giữa ứng dụng Flutter và AI Service RAG Chat.
+ */
 public interface ChatService {
     Map<String, Object> createSession(String title);
     List<Map<String, Object>> listSessions();

@@ -1,3 +1,4 @@
+// Tập hợp các widget hiển thị kết quả quét ảnh: tiêu đề danh sách, khung skeleton đang quét, trạng thái trống và thẻ lỗi.
 import 'package:flutter/material.dart';
 
 import 'package:fe/core/theme/app_theme.dart';

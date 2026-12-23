@@ -1,3 +1,4 @@
+// Model biểu diễn một nguyên liệu đang lưu trong Tủ bếp cá nhân của người dùng.
 import 'package:fe/features/ingredient/ingredient.dart';
 
 class PantryItem {

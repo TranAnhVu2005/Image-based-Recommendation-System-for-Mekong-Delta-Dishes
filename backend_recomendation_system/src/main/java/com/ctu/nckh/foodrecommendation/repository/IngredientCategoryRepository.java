@@ -6,6 +6,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA Repository thao tác bảng `ingredient_categories` (5 danh mục nguyên liệu).
+ */
 public interface IngredientCategoryRepository extends JpaRepository<IngredientCategory, String> {
 
     List<IngredientCategory> findAllByOrderBySortOrderAsc();

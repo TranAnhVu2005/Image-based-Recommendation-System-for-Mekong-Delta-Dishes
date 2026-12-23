@@ -1,3 +1,4 @@
+// Service gọi API gợi ý công thức (`POST /api/recipes/suggest`) từ kết quả Quét ảnh hoặc Tủ bếp.
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
 import '../models/recipe_suggestion.dart';

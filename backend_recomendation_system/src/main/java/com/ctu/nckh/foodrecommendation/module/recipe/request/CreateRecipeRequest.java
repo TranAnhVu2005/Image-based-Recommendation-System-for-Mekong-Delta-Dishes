@@ -6,6 +6,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * Payload tạo mới công thức món ăn kèm danh sách nguyên liệu và các bước nấu.
+ */
 @Data
 public class CreateRecipeRequest {
     @NotBlank(message = "Missing required field: name")

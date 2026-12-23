@@ -1,4 +1,6 @@
 """
+Bảng ánh xạ 32 lớp nguyên liệu tiếng Anh (từ mô hình AI) sang tên tiếng Việt chuẩn trong cơ sở dữ liệu Bếp Quê.
+
 Canonical class mapping for the 32-class NCKH Vietnamese ingredient dataset (TSV2026-122).
 
 Vietnamese display labels match `backend_recomendation_system/database/init_database.sql`

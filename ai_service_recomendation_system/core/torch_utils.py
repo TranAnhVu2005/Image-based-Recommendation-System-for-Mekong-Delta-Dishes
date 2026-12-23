@@ -1,4 +1,6 @@
-"""Shared PyTorch weight-loading utility (single source of truth for PyTorch 2.6+)."""
+"""Tiện ích phát hiện thiết bị PyTorch (CUDA/MPS/CPU) và hỗ trợ nạp checkpoint an toàn trên nhiều môi trường phần cứng.
+
+Shared PyTorch weight-loading utility (single source of truth for PyTorch 2.6+)."""
 
 from __future__ import annotations
 

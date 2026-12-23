@@ -1,3 +1,4 @@
+// Widget gốc `MyApp`: áp dụng `AppTheme` (Gradient UI + font Be Vietnam Pro/Plus Jakarta Sans) và gắn `GoRouter`.
 import 'package:flutter/material.dart';
 
 import 'package:fe/core/theme/app_theme.dart';

@@ -1,3 +1,4 @@
+/// Model biểu diễn một danh mục nguyên liệu nhận từ API `/api/categories`.
 class IngredientCategoryItem {
   const IngredientCategoryItem({
     required this.id,

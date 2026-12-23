@@ -6,6 +6,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * Payload tạo mới một nguyên liệu trong kho dữ liệu chuẩn.
+ */
 @Data
 public class CreateIngredientRequest {
     @NotBlank(message = "Missing required field: name")

@@ -1,4 +1,6 @@
 """
+Server FastAPI tùy chọn dùng khi tự host mô hình GGUF bằng Docker/llama-cpp-python thay cho Modal GPU.
+
 FastAPI Server to run the fine-tuned Qwen model (Base + LoRA) locally.
 Compatible with the `food-ai-service` endpoint.
 

@@ -1,3 +1,4 @@
+// Service gọi API `/api/ingredients` & `/api/categories`, có cache danh mục đầy đủ để autocomplete tức thì.
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
 import '../models/ingredient_category_item.dart';

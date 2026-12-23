@@ -5,6 +5,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * Payload cập nhật thông tin nguyên liệu chuẩn.
+ */
 @Data
 public class UpdateIngredientRequest {
     @Size(max = 100)

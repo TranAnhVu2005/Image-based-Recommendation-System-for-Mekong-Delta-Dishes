@@ -1,4 +1,6 @@
 """
+Điểm khởi chạy FastAPI AI Service cục bộ (`uvicorn run_ai:app` trên cổng 8000): nạp model RF-DETR-Medium, cơ sở tri thức 96 món, client LLM Qwen và đăng ký 3 router (detection, rag, chat).
+
 Food AI Service (TSV2026-122) — FastAPI Application Entrypoint.
 Provides Vision Ingredient Detection (RF-DETR-Medium v5 / RT-DETR),
 Grounded RAG Recipe Suggestion, and Pantry-Aware Conversational Cooking Assistant.

@@ -7,6 +7,9 @@ import lombok.NoArgsConstructor;
 
 import java.time.LocalDateTime;
 
+/**
+ * DTO biểu diễn một nguyên liệu đang có trong Tủ bếp của người dùng kèm định lượng.
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

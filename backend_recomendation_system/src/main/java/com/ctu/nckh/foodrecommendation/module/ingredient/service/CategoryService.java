@@ -7,6 +7,9 @@ import com.ctu.nckh.foodrecommendation.module.ingredient.request.UpdateCategoryR
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface nghiệp vụ CRUD cho danh mục nguyên liệu.
+ */
 public interface CategoryService {
     List<CategoryDTO> getAllCategories();
     CategoryDTO getCategoryById(String categoryId);

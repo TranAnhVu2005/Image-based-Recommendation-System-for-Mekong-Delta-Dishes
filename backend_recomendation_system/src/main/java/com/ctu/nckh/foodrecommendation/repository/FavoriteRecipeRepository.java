@@ -8,6 +8,9 @@ import org.springframework.data.repository.query.Param;
 import java.util.List;
 import java.util.Optional;
 
+/**
+ * JPA Repository thao tác bảng `favorite_recipes` (lưu/xóa/kiểm tra món yêu thích theo `user_id`).
+ */
 public interface FavoriteRecipeRepository extends JpaRepository<FavoriteRecipe, String> {
 
     @Query("""

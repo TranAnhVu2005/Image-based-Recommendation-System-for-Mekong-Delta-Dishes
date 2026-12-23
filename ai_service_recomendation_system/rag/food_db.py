@@ -1,4 +1,6 @@
 """
+Trình nạp và quản lý cơ sở tri thức 96 công thức nấu ăn ĐBSCL cục bộ (`rag/data_book.json`) dùng cho RAG và kiểm thử độc lập.
+
 Food Database Access Layer.
 Manages the 96 traditional Vietnamese recipes from the NCKH research dataset (TSV2026-122).
 Supports:

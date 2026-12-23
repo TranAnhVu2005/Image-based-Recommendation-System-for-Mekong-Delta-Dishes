@@ -1,3 +1,4 @@
+/// Model biểu diễn thông tin tóm tắt của một công thức món ăn trong danh sách và kết quả tìm kiếm.
 class Recipe {
   const Recipe({
     required this.id,

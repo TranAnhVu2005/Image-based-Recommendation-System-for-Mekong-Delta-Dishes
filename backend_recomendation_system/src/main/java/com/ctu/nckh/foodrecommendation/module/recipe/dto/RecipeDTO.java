@@ -8,6 +8,9 @@ import lombok.NoArgsConstructor;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * DTO tổng hợp thông tin công thức món ăn (dùng cho cả danh sách và chi tiết gồm nguyên liệu, các bước nấu).
+ */
 @Data
 @NoArgsConstructor
 @AllArgsConstructor

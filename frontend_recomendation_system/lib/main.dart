@@ -1,3 +1,4 @@
+// Điểm khởi chạy ứng dụng Flutter Bếp Quê: nạp biến môi trường `.env`, khôi phục phiên đăng nhập đã ghi nhớ và khởi chạy `MyApp`.
 import 'package:flutter/material.dart';
 
 import 'app/app.dart';

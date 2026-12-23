@@ -1,4 +1,6 @@
 """
+Bộ phát hiện chính của đề tài TSV2026-122: nạp trọng số `rfdetr_best.pth` (RF-DETR-Medium + Wise-IoU v3 + EMA Greedy Weight Soup, 32 lớp, ngưỡng mặc định 0.55) và trả về bbox chuẩn hóa.
+
 RF-DETR-Medium v5 (WIoU-v3 + Validation-guided EMA Greedy Weight Soup) Detector.
 Conforms strictly to `docs/08_AI_MODEL_SPEC.md` (TSV2026-122):
 - Library: rfdetr==1.11.2, 640x640 input, 32 classes (id 1..32), 0% inference overhead.

@@ -1,3 +1,4 @@
+// Barrel export của module Quét ảnh nguyên liệu bằng AI và Lịch sử quét.
 export 'data/models/scan_history_item.dart';
 export 'data/models/scan_result.dart';
 export 'data/services/scan_api_service.dart';

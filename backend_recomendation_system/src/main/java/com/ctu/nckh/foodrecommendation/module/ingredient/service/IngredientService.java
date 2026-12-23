@@ -8,6 +8,9 @@ import com.ctu.nckh.foodrecommendation.module.ingredient.request.UpdateIngredien
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Interface nghiệp vụ tìm kiếm, lọc theo danh mục, lấy ngẫu nhiên/phổ biến và CRUD nguyên liệu.
+ */
 public interface IngredientService {
     PaginatedResponse<IngredientDTO> getAllIngredients(int page, int perPage, String categoryId, Boolean isPopular, String search);
     IngredientDTO getIngredientById(String ingredientId);

@@ -2,6 +2,9 @@ package com.ctu.nckh.foodrecommendation.module.recipe.request;
 
 import lombok.Data;
 
+/**
+ * Payload con mô tả từng dòng nguyên liệu khi tạo/cập nhật công thức.
+ */
 @Data
 public class RecipeIngredientItemRequest {
     private String ingredientId;

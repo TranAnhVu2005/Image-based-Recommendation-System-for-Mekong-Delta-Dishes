@@ -1,3 +1,4 @@
+// Model biểu diễn một nguyên liệu chuẩn từ MySQL kèm danh sách tên gọi đồng nghĩa (`aliases`).
 import 'package:fe/core/utils/ingredient_icon_utils.dart';
 
 class IngredientItem {

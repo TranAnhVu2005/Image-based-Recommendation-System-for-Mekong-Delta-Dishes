@@ -1,4 +1,6 @@
 """
+Router REST gợi ý công thức nấu ăn (`/api/rag/suggest`) dựa trên tập nguyên liệu đầu vào và danh sách công thức do Backend gửi lên.
+
 RAG Recipe Suggestion API Router.
 Endpoints:
 - POST /api/v1/recipes/suggest

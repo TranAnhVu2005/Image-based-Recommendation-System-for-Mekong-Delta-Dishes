@@ -1,4 +1,6 @@
 """
+Lớp dịch vụ tương thích gọi mô hình Qwen2.5-7B-Instruct (local hoặc remote Modal HTTP) phục vụ chatbot nấu ăn Opop.
+
 Dịch vụ suy luận Qwen 2.5 trực tiếp trên GPU cục bộ (chỉ dùng khi chạy trên server CUDA / Modal).
 Import `torch` và `transformers` theo kiểu lazy-load để máy chỉ có CPU không bị lỗi khi import module.
 """

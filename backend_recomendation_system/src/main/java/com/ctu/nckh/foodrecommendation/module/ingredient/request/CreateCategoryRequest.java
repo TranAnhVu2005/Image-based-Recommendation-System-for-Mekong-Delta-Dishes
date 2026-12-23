@@ -4,6 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * Payload tạo mới danh mục nguyên liệu.
+ */
 @Data
 public class CreateCategoryRequest {
     @NotBlank(message = "Missing required field: slug")

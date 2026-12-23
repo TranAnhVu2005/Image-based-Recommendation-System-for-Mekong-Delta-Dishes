@@ -4,6 +4,9 @@ import lombok.Data;
 
 import java.util.List;
 
+/**
+ * Payload cập nhật thông tin, nguyên liệu hoặc các bước của công thức hiện có.
+ */
 @Data
 public class UpdateRecipeRequest {
     private String name;

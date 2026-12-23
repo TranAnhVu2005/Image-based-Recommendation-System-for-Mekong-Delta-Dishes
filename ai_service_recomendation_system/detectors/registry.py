@@ -1,4 +1,6 @@
 """
+Factory/Registry quản lý và khởi tạo các bộ phát hiện nguyên liệu theo tên cấu hình `INGREDIENT_MODEL`.
+
 Detector Registry & Factory (Strategy + Registry Pattern).
 Dynamically registers and instantiates ingredient detectors (`rfdetr`, `rtdetr`, ...).
 """

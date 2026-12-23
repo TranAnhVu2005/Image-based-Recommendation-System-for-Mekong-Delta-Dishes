@@ -6,6 +6,9 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
 
+/**
+ * Payload đăng ký tài khoản mới: bắt buộc `email`, `phone_number`, `full_name`, `password` (bỏ username).
+ */
 @Data
 public class RegisterRequest {
 
