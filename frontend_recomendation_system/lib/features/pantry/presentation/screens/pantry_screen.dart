@@ -101,6 +101,7 @@ class _PantryScreenState extends State<PantryScreen> {
     ShoppingListStorageService.itemCountNotifier.addListener(
       _onShoppingCountChanged,
     );
+    PantryApiService.changeNotifier.addListener(_onPantryChanged);
     _loadPantry();
     _loadShoppingList();
   }
@@ -110,7 +111,14 @@ class _PantryScreenState extends State<PantryScreen> {
     ShoppingListStorageService.itemCountNotifier.removeListener(
       _onShoppingCountChanged,
     );
+    PantryApiService.changeNotifier.removeListener(_onPantryChanged);
     super.dispose();
+  }
+
+  void _onPantryChanged() {
+    if (mounted) {
+      _loadPantry();
+    }
   }
 
   void _onShoppingCountChanged() {

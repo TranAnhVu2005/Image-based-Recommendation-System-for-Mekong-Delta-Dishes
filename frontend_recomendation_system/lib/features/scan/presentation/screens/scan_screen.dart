@@ -463,11 +463,16 @@ class _ScanScreenState extends State<ScanScreen> {
         await PantryApiService.upsertItem(
           ingredientId: id,
           quantity: 'Vừa đủ',
+          notify: false,
         );
         savedCount++;
       } catch (_) {
         // Continue saving remaining detected items.
       }
+    }
+
+    if (savedCount > 0) {
+      PantryApiService.notifyChanged();
     }
 
     if (!mounted) return;
