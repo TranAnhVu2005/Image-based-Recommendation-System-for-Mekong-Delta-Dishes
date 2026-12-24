@@ -253,8 +253,9 @@ class ChatService:
     ) -> Tuple[bool, List[Dict[str, Any]], List[str]]:
         extracted = self._extract_ingredients(message)
         pantry_clean = [p.strip() for p in (user_pantry or []) if p and p.strip()]
+        msg_norm = remove_accents(message)
         wants_recipe = _should_search_recipes(message) or bool(extracted) or (
-            bool(pantry_clean) and ("tu lanh" in remove_accents(message) or "goi y" in remove_accents(message))
+            bool(pantry_clean) and ("tu lanh" in msg_norm or "tu bep" in msg_norm or "goi y" in msg_norm)
         )
         if not wants_recipe:
             return False, [], []
@@ -268,12 +269,184 @@ class ChatService:
         )
         return True, retrieved, combined_ings
 
+    def _greeting_name(self, user_context: Optional[Dict[str, Any]]) -> str:
+        raw_name = str((user_context or {}).get("user_name") or "").strip()
+        return f" **{raw_name}**" if raw_name else ""
+
+    def _resolve_pantry_items(
+        self,
+        user_pantry: Optional[List[str]],
+        user_context: Optional[Dict[str, Any]],
+    ) -> List[Dict[str, str]]:
+        raw_ctx_items = (user_context or {}).get("pantry_items")
+        if isinstance(raw_ctx_items, list) and raw_ctx_items:
+            items: List[Dict[str, str]] = []
+            for entry in raw_ctx_items:
+                if isinstance(entry, dict):
+                    name = str(entry.get("name") or "").strip()
+                    qty = str(entry.get("quantity") or "").strip()
+                    if name:
+                        items.append({"name": name, "quantity": qty})
+                elif isinstance(entry, str) and entry.strip():
+                    items.append({"name": entry.strip(), "quantity": ""})
+            if items:
+                return items
+        return [{"name": p.strip(), "quantity": ""} for p in (user_pantry or []) if p and p.strip()]
+
+    def _handle_context_intent(
+        self,
+        message: str,
+        user_pantry: Optional[List[str]],
+        user_context: Optional[Dict[str, Any]],
+        recipes: Optional[List[Dict[str, Any]]],
+    ) -> Optional[Tuple[str, str, List[Dict[str, Any]]]]:
+        """
+        Bộ phân loại ý định (Intent Router) xử lý trực tiếp các câu hỏi về trạng thái hiện tại
+        của người dùng trong app (Tủ bếp trống/đầy, Món yêu thích, Lịch sử quét, Đi chợ, Hướng dẫn app)
+        mà không đẩy nhầm sang Qwen gây ảo giác.
+        Trả về `(intent, markdown_content, suggested_recipes)` hoặc `None` nếu cần đi tiếp luồng RAG + LLM.
+        """
+        norm = remove_accents(message or "")
+        extracted = self._extract_ingredients(message)
+        ctx = user_context or {}
+        name_tag = self._greeting_name(ctx)
+        pantry_items = self._resolve_pantry_items(user_pantry, ctx)
+
+        # 1. Hỏi cách sử dụng ứng dụng Bếp Quê
+        if any(k in norm for k in ("cach dung", "huong dan dung", "huong dan su dung", "hen gio", "doc to", "tinh nang", "o dau")):
+            return (
+                "app_help",
+                (
+                    f"Chào{name_tag}! Opop hướng dẫn nhanh các tính năng chính của **Bếp Quê** nhé:\n\n"
+                    "- **Quét ảnh:** Chụp hoặc chọn nhiều ảnh nguyên liệu liên tiếp để **RF-DETR-Medium** tự nhận diện và vẽ khung bao.\n"
+                    "- **Tủ bếp của tôi:** Quản lý nguyên liệu đang có kèm định lượng, có thể thêm nhanh theo tên gọi 3 miền (*khổ qua, thịt heo, đậu hũ...*).\n"
+                    "- **Đi chợ:** Trong Chi tiết công thức hoặc Kết quả quét, bấm **+ Đi chợ** ở nguyên liệu thiếu; mua xong tick là tự chuyển thẳng vào Tủ bếp.\n"
+                    "- **Kho công thức & Yêu thích:** Tra cứu 96 công thức truyền thống ĐBSCL và thả tim lưu món yêu thích.\n"
+                    "- **Hẹn giờ & Đọc to:** Trong màn hình hướng dẫn từng bước nấu có đồng hồ bánh xe Phút : Giây (rung/chuông khi hết giờ) và nút loa đọc to tiếng Việt."
+                ),
+                [],
+            )
+
+        # 2. Hỏi Món yêu thích đã lưu
+        if any(k in norm for k in ("yeu thich", "da luu", "mon thich")):
+            favorites = ctx.get("favorite_recipes") if isinstance(ctx.get("favorite_recipes"), list) else []
+            if not favorites:
+                return (
+                    "favorites_query",
+                    (
+                        f"Hiện tại{name_tag} chưa lưu món nào trong **Món yêu thích**.\n\n"
+                        "Bạn hãy mở một công thức ưng ý rồi chạm biểu tượng **trái tim** ở góc trên bên phải để lưu lại nhé!"
+                    ),
+                    [],
+                )
+            lines = [f"Đây là **{len(favorites)} món yêu thích** mà{name_tag or ' bạn'} đã lưu:"]
+            cards: List[Dict[str, Any]] = []
+            for fav in favorites[:8]:
+                if not isinstance(fav, dict):
+                    continue
+                fname = str(fav.get("name") or "").strip()
+                if not fname:
+                    continue
+                cook_time = fav.get("cook_time_minutes")
+                suffix = f" ({cook_time} phút)" if cook_time else ""
+                lines.append(f"- **{fname}**{suffix}")
+                cards.append(
+                    {
+                        "id": str(fav.get("id") or ""),
+                        "name": fname,
+                        "cook_time_minutes": cook_time or 30,
+                        "difficulty": str(fav.get("difficulty") or "medium"),
+                        "image_url": fav.get("image_url"),
+                        "matched_count": 0,
+                        "missing_count": 0,
+                        "match_ratio": 1.0,
+                    }
+                )
+            return ("favorites_query", "\n".join(lines), cards)
+
+        # 3. Hỏi Lịch sử quét ảnh gần nhất
+        if any(k in norm for k in ("vua quet", "quet ra gi", "lich su quet", "anh vua chup", "moi quet")):
+            recent = ctx.get("recent_scan") if isinstance(ctx.get("recent_scan"), dict) else {}
+            raw_ings = recent.get("ingredients") if isinstance(recent.get("ingredients"), list) else []
+            ings = [str(x).strip() for x in raw_ings if str(x).strip()]
+            if not ings:
+                return (
+                    "recent_scan_query",
+                    (
+                        f"Opop chưa thấy phiên quét ảnh nào gần đây của{name_tag or ' bạn'}.\n\n"
+                        "Bạn hãy mở tab **Quét ảnh** ở giữa thanh điều hướng để chụp nguyên liệu nhé!"
+                    ),
+                    [],
+                )
+            retrieved = self.retriever.retrieve(user_ingredients=ings, query=" ".join(ings), top_k=5, recipes=recipes)
+            cards = _extract_suggested_recipe_cards(retrieved)
+            return (
+                "recent_scan_query",
+                (
+                    f"Trong lần quét ảnh gần nhất, Opop nhận diện được **{len(ings)} nguyên liệu**: "
+                    f"**{', '.join(ings)}**.\n\n"
+                    "Bạn có thể bấm trực tiếp vào các món gợi ý bên dưới để xem cách nấu nhé!"
+                ),
+                cards,
+            )
+
+        # 4. Hỏi Danh sách đi chợ
+        if any(k in norm for k in ("di cho", "can mua gi", "danh sach mua", "mua them gi", "can mua")):
+            shopping = ctx.get("shopping_list") if isinstance(ctx.get("shopping_list"), list) else []
+            valid_items = [x for x in shopping if isinstance(x, dict) and str(x.get("name") or "").strip()]
+            if not valid_items:
+                return (
+                    "shopping_query",
+                    (
+                        f"**Danh sách đi chợ** của{name_tag or ' bạn'} hiện đang trống.\n\n"
+                        "Khi xem một công thức còn thiếu nguyên liệu, bạn hãy bấm **+ Đi chợ** để lưu vào danh sách cần mua nhé!"
+                    ),
+                    [],
+                )
+            lines = [f"Hiện{name_tag or ' bạn'} đang có **{len(valid_items)} nguyên liệu** cần mua:"]
+            for it in valid_items[:15]:
+                iname = str(it.get("name")).strip()
+                qty = str(it.get("quantity") or "").strip()
+                rname = str(it.get("recipe_name") or "").strip()
+                detail = f": {qty}" if qty else ""
+                origin = f" *(cho món {rname})*" if rname else ""
+                lines.append(f"- **{iname}**{detail}{origin}")
+            lines.append("\nMua xong, bạn vào tab **Tủ bếp → Đi chợ** tick đã mua là hệ thống tự chuyển vào Tủ bếp nhé!")
+            return ("shopping_query", "\n".join(lines), [])
+
+        # 5. Hỏi về Tủ bếp / Tủ lạnh (không nêu thêm nguyên liệu cụ thể trong câu hỏi)
+        asks_pantry = any(k in norm for k in ("tu bep", "tu lanh", "trong bep co gi", "nha minh co gi"))
+        if asks_pantry and not extracted:
+            if not pantry_items:
+                return (
+                    "pantry_empty",
+                    (
+                        f"**Tủ bếp của{name_tag or ' bạn'} hiện đang trống** nên Opop chưa biết nhà mình đang có nguyên liệu gì.\n\n"
+                        "Bạn hãy:\n"
+                        "- Vào tab **Tủ bếp** để thêm nguyên liệu đang có, hoặc\n"
+                        "- Mở tab **Quét ảnh** để chụp nhanh nguyên liệu rồi bấm **Lưu tủ bếp**.\n\n"
+                        "Xong rồi hỏi lại Opop, mình sẽ gợi ý ngay món chuẩn vị miền Tây nhé!"
+                    ),
+                    [],
+                )
+            asks_cooking = any(k in norm for k in ("nau", "mon gi", "lam gi", "goi y", "an gi"))
+            if not asks_cooking:
+                lines = [f"Trong **Tủ bếp** của{name_tag or ' bạn'} hiện có **{len(pantry_items)} nguyên liệu**:"]
+                for it in pantry_items[:20]:
+                    qty = f": {it['quantity']}" if it["quantity"] else ""
+                    lines.append(f"- **{it['name']}**{qty}")
+                lines.append("\nBạn muốn Opop gợi ý món nấu từ các nguyên liệu này không?")
+                return ("pantry_list", "\n".join(lines), [])
+
+        return None
+
     def _build_llm_messages(
         self,
         conversation: Dict[str, Any],
         wants_recipe: bool,
         retrieved: List[Dict[str, Any]],
         user_pantry: Optional[List[str]],
+        user_context: Optional[Dict[str, Any]] = None,
     ) -> List[Dict[str, str]]:
         messages: List[Dict[str, str]] = [{"role": "system", "content": CHAT_SYSTEM_PROMPT}]
         if wants_recipe:
@@ -286,11 +459,31 @@ class ChatService:
                     "content": f"## CÔNG THỨC THAM KHẢO TỪ DATABASE:\n{recipe_context}",
                 }
             )
-        if user_pantry:
+        pantry_items = self._resolve_pantry_items(user_pantry, user_context)
+        if pantry_items:
+            pantry_desc = ", ".join(
+                f"{it['name']} ({it['quantity']})" if it["quantity"] else it["name"]
+                for it in pantry_items
+            )
             messages.append(
                 {
                     "role": "system",
-                    "content": f"Nguyên liệu hiện có trong tủ bếp người dùng: {', '.join(user_pantry)}",
+                    "content": f"Nguyên liệu hiện có trong tủ bếp người dùng: {pantry_desc}",
+                }
+            )
+        else:
+            messages.append(
+                {
+                    "role": "system",
+                    "content": "Trạng thái tủ bếp người dùng: ĐANG TRỐNG (chưa có nguyên liệu nào).",
+                }
+            )
+        user_name = str((user_context or {}).get("user_name") or "").strip()
+        if user_name:
+            messages.append(
+                {
+                    "role": "system",
+                    "content": f"Tên người dùng đang trò chuyện: {user_name}",
                 }
             )
         for msg in conversation["messages"][-10:]:
@@ -320,21 +513,53 @@ class ChatService:
         message: str,
         recipes: Optional[List[Dict[str, Any]]] = None,
         user_pantry: Optional[List[str]] = None,
+        user_context: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
         conversation = self._get_or_create_conversation(session_id)
         now = datetime.now(timezone.utc).isoformat()
         user_msg = {"role": "user", "content": message, "timestamp": now}
         conversation["messages"].append(user_msg)
 
-        wants_recipe, retrieved, active_ings = self._retrieve_for_turn(message, recipes, user_pantry)
-        structured_md = _build_structured_recipe_markdown(retrieved, user_pantry) if retrieved else ""
+        routed = self._handle_context_intent(message, user_pantry, user_context, recipes)
+        if routed is not None:
+            intent_name, assistant_content, suggested_cards = routed
+            reply_time = datetime.now(timezone.utc).isoformat()
+            assistant_msg = {
+                "role": "assistant",
+                "content": assistant_content,
+                "suggested_recipes": suggested_cards,
+                "timestamp": reply_time,
+            }
+            conversation["messages"].append(assistant_msg)
+            conversation["updated_at"] = reply_time
+            return {
+                "session_id": session_id,
+                "user_message": user_msg,
+                "assistant_message": assistant_msg,
+                "suggested_recipes": suggested_cards,
+                "metadata": {
+                    "intent": intent_name,
+                    "recipes_searched": bool(suggested_cards),
+                    "recipes_found": len(suggested_cards),
+                    "extracted_ingredients": [],
+                    "model": self.llm_client.model,
+                    "provider": "intent_router",
+                    "used_structured_fallback": False,
+                },
+            }
+
+        pantry_names = [it["name"] for it in self._resolve_pantry_items(user_pantry, user_context)]
+        wants_recipe, retrieved, active_ings = self._retrieve_for_turn(message, recipes, pantry_names)
+        structured_md = _build_structured_recipe_markdown(retrieved, pantry_names) if retrieved else ""
         suggested_cards = _extract_suggested_recipe_cards(retrieved)
 
         assistant_content = ""
         used_fallback = False
 
         if self.llm_client.is_configured:
-            llm_messages = self._build_llm_messages(conversation, wants_recipe, retrieved, user_pantry)
+            llm_messages = self._build_llm_messages(
+                conversation, wants_recipe, retrieved, pantry_names, user_context=user_context
+            )
             try:
                 assistant_content = self.llm_client.chat_completions(
                     llm_messages,
@@ -346,10 +571,10 @@ class ChatService:
                     used_fallback = True
             except Exception as exc:
                 logger.warning("[ChatService] LLM call failed (%s); falling back to RAG template.", exc)
-                assistant_content = structured_md or self._build_general_fallback(message, user_pantry)
+                assistant_content = structured_md or self._build_general_fallback(message, pantry_names)
                 used_fallback = True
         else:
-            assistant_content = structured_md or self._build_general_fallback(message, user_pantry)
+            assistant_content = structured_md or self._build_general_fallback(message, pantry_names)
             used_fallback = True
 
         reply_time = datetime.now(timezone.utc).isoformat()
@@ -368,6 +593,7 @@ class ChatService:
             "assistant_message": assistant_msg,
             "suggested_recipes": suggested_cards,
             "metadata": {
+                "intent": "recipe_rag" if wants_recipe else "general_chat",
                 "recipes_searched": wants_recipe,
                 "recipes_found": len(retrieved),
                 "extracted_ingredients": active_ings,
@@ -383,18 +609,39 @@ class ChatService:
         message: str,
         recipes: Optional[List[Dict[str, Any]]] = None,
         user_pantry: Optional[List[str]] = None,
+        user_context: Optional[Dict[str, Any]] = None,
     ) -> Iterator[str]:
         conversation = self._get_or_create_conversation(session_id)
         now = datetime.now(timezone.utc).isoformat()
         conversation["messages"].append({"role": "user", "content": message, "timestamp": now})
 
-        wants_recipe, retrieved, _ = self._retrieve_for_turn(message, recipes, user_pantry)
-        structured_md = _build_structured_recipe_markdown(retrieved, user_pantry) if retrieved else ""
+        routed = self._handle_context_intent(message, user_pantry, user_context, recipes)
+        if routed is not None:
+            _, direct_text, suggested_cards = routed
+            for line in direct_text.splitlines(keepends=True):
+                yield line
+            reply_time = datetime.now(timezone.utc).isoformat()
+            conversation["messages"].append(
+                {
+                    "role": "assistant",
+                    "content": direct_text.strip(),
+                    "suggested_recipes": suggested_cards,
+                    "timestamp": reply_time,
+                }
+            )
+            conversation["updated_at"] = reply_time
+            return
+
+        pantry_names = [it["name"] for it in self._resolve_pantry_items(user_pantry, user_context)]
+        wants_recipe, retrieved, _ = self._retrieve_for_turn(message, recipes, pantry_names)
+        structured_md = _build_structured_recipe_markdown(retrieved, pantry_names) if retrieved else ""
         suggested_cards = _extract_suggested_recipe_cards(retrieved)
 
         chunks: List[str] = []
         if self.llm_client.is_configured:
-            llm_messages = self._build_llm_messages(conversation, wants_recipe, retrieved, user_pantry)
+            llm_messages = self._build_llm_messages(
+                conversation, wants_recipe, retrieved, pantry_names, user_context=user_context
+            )
             try:
                 for token in self.llm_client.chat_completions_stream(
                     llm_messages,
@@ -405,11 +652,11 @@ class ChatService:
                     yield token
             except Exception as exc:
                 logger.warning("[ChatService] Stream LLM error (%s); streaming RAG fallback.", exc)
-                fallback_text = structured_md or self._build_general_fallback(message, user_pantry)
+                fallback_text = structured_md or self._build_general_fallback(message, pantry_names)
                 chunks.append(fallback_text)
                 yield fallback_text
         else:
-            fallback_text = structured_md or self._build_general_fallback(message, user_pantry)
+            fallback_text = structured_md or self._build_general_fallback(message, pantry_names)
             for line in fallback_text.splitlines(keepends=True):
                 chunks.append(line)
                 yield line

@@ -64,7 +64,13 @@ public class ChatController {
         }
         String userId = userIdResolver.resolve(httpRequest);
         return ResponseEntity.ok(ApiResponse.ok(
-                chatService.sendMessage(sessionId, request.getContent(), request.getUserPantry(), userId),
+                chatService.sendMessage(
+                        sessionId,
+                        request.getContent(),
+                        request.getUserPantry(),
+                        userId,
+                        request.getShoppingList()
+                ),
                 "Message sent successfully"
         ));
     }

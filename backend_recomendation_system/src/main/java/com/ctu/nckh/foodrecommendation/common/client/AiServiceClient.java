@@ -177,6 +177,18 @@ public class AiServiceClient {
             List<Map<String, Object>> recipes,
             List<String> userPantry
     ) {
+        return sendChatMessage(sessionId, sessionTitle, message, recipes, userPantry, Collections.emptyMap());
+    }
+
+    @SuppressWarnings("unchecked")
+    public ChatAiReply sendChatMessage(
+            String sessionId,
+            String sessionTitle,
+            String message,
+            List<Map<String, Object>> recipes,
+            List<String> userPantry,
+            Map<String, Object> userContext
+    ) {
         String chatBase = buildEndpoint("/api/ai/chat");
         String endpoint = chatBase + "/sessions/" + sessionId + "/messages";
 
@@ -184,6 +196,9 @@ public class AiServiceClient {
         payload.put("message", message);
         payload.put("recipes", recipes != null ? recipes : Collections.emptyList());
         payload.put("user_pantry", userPantry != null ? userPantry : Collections.emptyList());
+        if (userContext != null && !userContext.isEmpty()) {
+            payload.put("user_context", userContext);
+        }
 
         try {
             Map<String, Object> parsed = applyAuthHeader(

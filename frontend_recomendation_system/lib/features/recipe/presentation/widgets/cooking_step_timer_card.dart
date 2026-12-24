@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -150,13 +151,18 @@ class _CookingStepTimerCardState extends State<CookingStepTimerCard> {
     });
   }
 
-  void _adjustMinutes(int delta) {
+  Future<void> _openDurationPicker() async {
     if (_isRunning) return;
-    final int currentMinutes = (_totalSeconds / 60).round();
-    final int nextMinutes = (currentMinutes + delta).clamp(1, 180);
+    final int? picked = await showModalBottomSheet<int>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent,
+      builder: (_) => _DurationPickerSheet(initialSeconds: _totalSeconds),
+    );
+    if (picked == null || picked <= 0 || !mounted) return;
     setState(() {
-      _totalSeconds = nextMinutes * 60;
-      _remainingSeconds = _totalSeconds;
+      _totalSeconds = picked;
+      _remainingSeconds = picked;
       _isFinished = false;
     });
   }
@@ -209,26 +215,71 @@ class _CookingStepTimerCardState extends State<CookingStepTimerCard> {
                 ),
               ),
               const Spacer(),
-              if (!_isRunning) ...<Widget>[
-                _AdjustPill(
-                  label: '-1p',
-                  onTap: () => _adjustMinutes(-1),
+              if (!_isRunning)
+                InkWell(
+                  borderRadius: BorderRadius.circular(999),
+                  onTap: _openDurationPicker,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const Icon(
+                          Icons.tune_rounded,
+                          size: 13,
+                          color: AppColors.primary,
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          'Sửa giờ',
+                          style: AppTextStyles.label(
+                            fontSize: 11.5,
+                            color: AppColors.primary,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
-                const SizedBox(width: 6),
-                _AdjustPill(
-                  label: '+1p',
-                  onTap: () => _adjustMinutes(1),
-                ),
-              ],
             ],
           ),
-          const SizedBox(height: 10),
-          Text(
-            formatCountdown(_remainingSeconds),
-            style: AppTextStyles.mono(
-              fontSize: 30,
-              fontWeight: FontWeight.w700,
-              color: _isFinished ? AppColors.accent : AppColors.ink,
+          const SizedBox(height: 8),
+          InkWell(
+            borderRadius: BorderRadius.circular(14),
+            onTap: _isRunning ? null : _openDurationPicker,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: <Widget>[
+                  Text(
+                    formatCountdown(_remainingSeconds),
+                    style: AppTextStyles.mono(
+                      fontSize: 32,
+                      fontWeight: FontWeight.w700,
+                      color: _isFinished ? AppColors.accent : AppColors.ink,
+                    ),
+                  ),
+                  if (!_isRunning) ...<Widget>[
+                    const SizedBox(height: 2),
+                    Text(
+                      'Chạm để chỉnh giờ',
+                      style: AppTextStyles.caption(
+                        fontSize: 11,
+                        color: AppColors.inkMuted,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
             ),
           ),
           const SizedBox(height: 10),
@@ -282,29 +333,286 @@ class _CookingStepTimerCardState extends State<CookingStepTimerCard> {
   }
 }
 
-class _AdjustPill extends StatelessWidget {
-  const _AdjustPill({required this.label, required this.onTap});
+/// Bottom sheet chọn thời gian hẹn giờ bằng bánh xe cuộn Phút : Giây (00–180 : 00–59)
+/// kèm hàng chip chọn nhanh (`30s`, `3p`, `5p`, `10p`, `15p`, `30p`).
+class _DurationPickerSheet extends StatefulWidget {
+  const _DurationPickerSheet({required this.initialSeconds});
 
-  final String label;
-  final VoidCallback onTap;
+  final int initialSeconds;
+
+  @override
+  State<_DurationPickerSheet> createState() => _DurationPickerSheetState();
+}
+
+class _DurationPickerSheetState extends State<_DurationPickerSheet> {
+  static const int _maxMinutes = 180;
+  static const List<({String label, int seconds})> _presets =
+      <({String label, int seconds})>[
+        (label: '30s', seconds: 30),
+        (label: '3p', seconds: 180),
+        (label: '5p', seconds: 300),
+        (label: '10p', seconds: 600),
+        (label: '15p', seconds: 900),
+        (label: '30p', seconds: 1800),
+      ];
+
+  late int _minutes;
+  late int _seconds;
+  late final FixedExtentScrollController _minuteController;
+  late final FixedExtentScrollController _secondController;
+
+  @override
+  void initState() {
+    super.initState();
+    final int safeTotal = widget.initialSeconds.clamp(0, _maxMinutes * 60 + 59);
+    _minutes = (safeTotal ~/ 60).clamp(0, _maxMinutes);
+    _seconds = safeTotal % 60;
+    _minuteController = FixedExtentScrollController(initialItem: _minutes);
+    _secondController = FixedExtentScrollController(initialItem: _seconds);
+  }
+
+  @override
+  void dispose() {
+    _minuteController.dispose();
+    _secondController.dispose();
+    super.dispose();
+  }
+
+  void _applyPreset(int totalSeconds) {
+    final int m = (totalSeconds ~/ 60).clamp(0, _maxMinutes);
+    final int s = totalSeconds % 60;
+    setState(() {
+      _minutes = m;
+      _seconds = s;
+    });
+    _minuteController.jumpToItem(m);
+    _secondController.jumpToItem(s);
+  }
 
   @override
   Widget build(BuildContext context) {
-    return InkWell(
-      borderRadius: BorderRadius.circular(999),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-        decoration: BoxDecoration(
-          color: AppColors.surfaceMuted,
-          borderRadius: BorderRadius.circular(999),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Text(
-          label,
-          style: AppTextStyles.mono(
-            fontSize: 11,
-            color: AppColors.inkSecondary,
+    final int totalSeconds = _minutes * 60 + _seconds;
+
+    return Container(
+      decoration: const BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      child: SafeArea(
+        top: false,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 18),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: AppColors.border,
+                    borderRadius: BorderRadius.circular(999),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Row(
+                children: <Widget>[
+                  const Icon(
+                    Icons.timer_outlined,
+                    color: AppColors.primary,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'Chỉnh thời gian hẹn giờ',
+                      style: AppTextStyles.heading(
+                        fontSize: 17.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.ink,
+                      ),
+                    ),
+                  ),
+                  Text(
+                    formatCountdown(totalSeconds),
+                    style: AppTextStyles.mono(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: _presets.map((preset) {
+                  final bool selected = totalSeconds == preset.seconds;
+                  return InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => _applyPreset(preset.seconds),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 13,
+                        vertical: 7,
+                      ),
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(999),
+                        border: Border.all(
+                          color: selected
+                              ? AppColors.primary
+                              : AppColors.border,
+                        ),
+                      ),
+                      child: Text(
+                        preset.label,
+                        style: AppTextStyles.mono(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: selected
+                              ? Colors.white
+                              : AppColors.inkSecondary,
+                        ),
+                      ),
+                    ),
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    child: Text(
+                      'Phút',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Text(
+                      'Giây',
+                      textAlign: TextAlign.center,
+                      style: AppTextStyles.caption(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.inkSecondary,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Container(
+                height: 168,
+                decoration: BoxDecoration(
+                  color: AppColors.canvas,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: CupertinoPicker(
+                        scrollController: _minuteController,
+                        itemExtent: 40,
+                        useMagnifier: true,
+                        magnification: 1.12,
+                        onSelectedItemChanged: (int value) {
+                          setState(() => _minutes = value);
+                        },
+                        children: List<Widget>.generate(
+                          _maxMinutes + 1,
+                          (int i) => Center(
+                            child: Text(
+                              i.toString().padLeft(2, '0'),
+                              style: AppTextStyles.mono(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    Text(
+                      ':',
+                      style: AppTextStyles.mono(
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    Expanded(
+                      child: CupertinoPicker(
+                        scrollController: _secondController,
+                        itemExtent: 40,
+                        useMagnifier: true,
+                        magnification: 1.12,
+                        onSelectedItemChanged: (int value) {
+                          setState(() => _seconds = value);
+                        },
+                        children: List<Widget>.generate(
+                          60,
+                          (int i) => Center(
+                            child: Text(
+                              i.toString().padLeft(2, '0'),
+                              style: AppTextStyles.mono(
+                                fontSize: 22,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.ink,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+              Row(
+                children: <Widget>[
+                  Expanded(
+                    flex: 2,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.of(context).pop(),
+                      style: OutlinedButton.styleFrom(
+                        minimumSize: const Size(0, 46),
+                        side: const BorderSide(color: AppColors.border),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: const Text('Hủy'),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    flex: 3,
+                    child: GradientButton(
+                      height: 46,
+                      borderRadius: 14,
+                      label: 'Áp dụng',
+                      onPressed: totalSeconds > 0
+                          ? () => Navigator.of(context).pop<int>(totalSeconds)
+                          : null,
+                    ),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),

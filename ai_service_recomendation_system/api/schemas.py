@@ -115,3 +115,4 @@ class SendChatMessageRequest(BaseModel):
     message: str = Field(..., min_length=1)
     recipes: Optional[List[Dict[str, Any]]] = None
     user_pantry: Optional[List[str]] = None
+    user_context: Optional[Dict[str, Any]] = None

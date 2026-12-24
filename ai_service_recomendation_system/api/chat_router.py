@@ -113,6 +113,7 @@ async def send_chat_message(
             message=payload.message.strip(),
             recipes=payload.recipes,
             user_pantry=payload.user_pantry,
+            user_context=payload.user_context,
         )
         return JSONResponse(
             status_code=200,
@@ -146,6 +147,7 @@ async def stream_chat_message(
                 message=payload.message.strip(),
                 recipes=payload.recipes,
                 user_pantry=payload.user_pantry,
+                user_context=payload.user_context,
             ):
                 if chunk:
                     yield f"data: {json.dumps({'chunk': chunk}, ensure_ascii=False)}\n\n"

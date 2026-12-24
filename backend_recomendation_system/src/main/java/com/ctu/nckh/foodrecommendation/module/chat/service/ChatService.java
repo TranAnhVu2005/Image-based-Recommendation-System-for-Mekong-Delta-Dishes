@@ -12,5 +12,12 @@ public interface ChatService {
     List<Map<String, Object>> getMessages(String sessionId);
     Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry);
     Map<String, Object> sendMessage(String sessionId, String content, List<String> userPantry, String userId);
+    Map<String, Object> sendMessage(
+            String sessionId,
+            String content,
+            List<String> userPantry,
+            String userId,
+            List<Map<String, Object>> shoppingList
+    );
     Map<String, String> deleteSession(String sessionId);
 }

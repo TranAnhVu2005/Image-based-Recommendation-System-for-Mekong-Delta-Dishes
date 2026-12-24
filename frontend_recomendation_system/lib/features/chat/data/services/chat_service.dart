@@ -2,6 +2,8 @@ import 'package:http/http.dart' as http;
 
 import 'package:fe/core/config/api_config.dart';
 import 'package:fe/core/network/api_client.dart';
+import 'package:fe/features/pantry/data/models/shopping_list_item.dart';
+import 'package:fe/features/pantry/data/services/shopping_list_storage_service.dart';
 import '../models/chat_models.dart';
 
 /// Dịch vụ gọi API quản lý phiên chat và gửi tin nhắn tới trợ lý Opop (kèm `X-User-Id` để Backend nạp Tủ bếp).
@@ -73,10 +75,31 @@ class ChatService {
         (userId != null && userId.trim().isNotEmpty)
             ? userId.trim()
             : ApiConfig.defaultUserId;
+
+    List<Map<String, dynamic>> shoppingPayload = <Map<String, dynamic>>[];
+    try {
+      final List<ShoppingListItem> shoppingItems =
+          await ShoppingListStorageService.loadItems();
+      shoppingPayload = shoppingItems
+          .map(
+            (ShoppingListItem item) => <String, dynamic>{
+              'name': item.name,
+              'quantity': item.quantity,
+              'recipe_name': item.recipeName,
+            },
+          )
+          .toList();
+    } catch (_) {
+      shoppingPayload = <Map<String, dynamic>>[];
+    }
+
     final Map<String, dynamic> body = await ApiClient.postJson(
       '${ApiConfig.chatSessionsPath}/${Uri.encodeComponent(sessionId)}${ApiConfig.chatMessagesSuffix}',
       headers: <String, String>{'X-User-Id': effectiveUserId},
-      body: <String, String>{'content': content},
+      body: <String, dynamic>{
+        'content': content,
+        'shopping_list': shoppingPayload,
+      },
       expectedStatus: 200,
       client: _client,
     );

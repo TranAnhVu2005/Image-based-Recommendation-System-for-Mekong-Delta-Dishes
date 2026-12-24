@@ -264,7 +264,8 @@ class ApiContractIntegrationTest {
                 anyString(),
                 anyString(),
                 anyList(),
-                argThat(pantry -> pantry != null && pantry.contains("Cà chua"))
+                argThat(pantry -> pantry != null && pantry.contains("Cà chua")),
+                argThat(ctx -> ctx != null && ctx.containsKey("pantry_items"))
         )).thenReturn(new AiServiceClient.ChatAiReply(
                 "Với **Cà chua** trong tủ lạnh, bạn có thể nấu **Canh cà chua** rất nhanh!",
                 List.of(Map.of(
@@ -298,7 +299,7 @@ class ApiContractIntegrationTest {
                 .andExpect(jsonPath("$.data.session.message_count").value(2));
 
         // 7b. Chat fallback when AI Service unavailable
-        when(aiServiceClient.sendChatMessage(anyString(), anyString(), anyString(), anyList(), any()))
+        when(aiServiceClient.sendChatMessage(anyString(), anyString(), anyString(), anyList(), any(), any()))
                 .thenThrow(new AiServiceException("Offline", 503));
 
         mockMvc.perform(post("/api/chat/sessions/" + chatSessionId + "/messages")
